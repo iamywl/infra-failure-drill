@@ -44,7 +44,7 @@
 | 6 | `docs/stages/06-hardening.md` | Lynis 강화 지수 63 → 70~71, 드리프트 6건 중 5건 탐지 |
 | 7 | `docs/stages/07-rolling-patch.md` | 그냥 재부팅 842건 중 9건 실패, 미리 비우면 972건·963건 중 0건 |
 
-트러블슈팅 기록은 001~008이다. 그림은 `docs/figures/README.md`에 목록이 있다.
+트러블슈팅 기록은 001~009다(009는 12/2의 작업 디렉터리 이름 변경 기록). 작업 디렉터리는 `/home/ywlee/infra-failure-drill`이고, 옛 경로 `/home/ywlee/project`는 그리로 가는 링크다(옮길 때 돌던 세션이 끝나면 지운다). 보고서를 만드는 파이썬 환경과 node 모듈은 `~/.cache/ti-doc-tools/`에 있다. 그림은 `docs/figures/README.md`에 목록이 있다.
 수치를 다른 문서에 옮길 때는 `docs/reports/` 아래 결과 파일에서 다시 읽는다. 위 표도 옮겨 적기 전에 대조한다.
 
 ## 남은 일
