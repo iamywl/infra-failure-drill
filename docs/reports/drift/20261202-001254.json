@@ -1,0 +1,31 @@
+{
+  "run_id": "20261202-001254",
+  "ansible_exit_code": 0,
+  "drift": false,
+  "hosts": {
+    "ti-backup-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-db-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-lb-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-obs-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-web-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-web-2": {
+      "changed": [],
+      "failed": []
+    }
+  }
+}

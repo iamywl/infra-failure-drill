@@ -1,0 +1,68 @@
+{
+  "run_id": "20261201-111340",
+  "blocked_seconds": 369,
+  "pg_backup": {
+    "unit": {
+      "unit": "ti-pg-backup@delta",
+      "unit_state": "exit-code 124 failed",
+      "seconds_until_observed_done": 364.9
+    },
+    "status_file": {
+      "kind": "delta",
+      "host": "ti-db-1",
+      "started_at": 1796123622,
+      "finished_at": 1796123922,
+      "duration_seconds": 300,
+      "exit_code": 124,
+      "retention_exit_code": 0,
+      "latest_backup": ""
+    }
+  },
+  "file_backup": {
+    "unit": {
+      "unit": "ti-file-backup",
+      "unit_state": "exit-code 1 failed",
+      "seconds_until_observed_done": 366
+    },
+    "status_file": {
+      "kind": "file",
+      "host": "ti-db-1",
+      "started_at": 1796123622,
+      "finished_at": 1796123635,
+      "duration_seconds": 13,
+      "exit_code": 1,
+      "retention_exit_code": 0,
+      "latest_snapshot": ""
+    }
+  },
+  "backup_list_unchanged_after_failure": true,
+  "archiver": {
+    "before": {
+      "archived_count": 13,
+      "failed_count": 0,
+      "last_archived_wal": "0000000F000000000000006F.00000028.backup",
+      "last_failed_wal": null,
+      "ready_files": 0
+    },
+    "blocked": {
+      "archived_count": 13,
+      "failed_count": 0,
+      "last_archived_wal": "0000000F000000000000006F.00000028.backup",
+      "last_failed_wal": null,
+      "ready_files": 2
+    },
+    "after": {
+      "archived_count": 15,
+      "failed_count": 1,
+      "last_archived_wal": "0000000F0000000000000071",
+      "last_failed_wal": "0000000F0000000000000070",
+      "ready_files": 0
+    }
+  },
+  "seconds_unblock_to_wal_caught_up": 99.8,
+  "rerun": {
+    "systemctl_rc": 0,
+    "pg_exit_code": 0,
+    "file_exit_code": 0
+  }
+}

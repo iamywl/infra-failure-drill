@@ -1,0 +1,11 @@
+# 호스트의 사용자 systemd 유닛. scripts/install-restore-verify-timer.sh가 경로를 채워 설치한다.
+[Unit]
+Description=TOSS_INFRA nightly restore verification (restore latest backup into an isolated VM)
+
+[Service]
+Type=oneshot
+WorkingDirectory=@ROOT@
+# 사용자 systemd 관리자가 libvirt 그룹이 추가되기 전에 뜬 것이면 그룹이 없다. sg로 그룹을 얻어 실행한다.
+ExecStart=/usr/bin/sg libvirt -c "@ROOT@/backup/restore-verify.sh"
+# 검증 실패(종료 코드 1)는 유닛 실패로 남는다. `systemctl --user --failed`로 보인다.
+TimeoutStartSec=30min

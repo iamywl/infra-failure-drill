@@ -1,0 +1,2 @@
+{"name":"app-down","expected":["ServiceProbeFailed"],"hold_seconds":120,"t_inject":1796177831.130415752,"t_restore":1796177952.278515316,"t_end":1796178058.334844648}
+{"name":"db-down","expected":["PostgresDown","ServiceProbeFailed"],"hold_seconds":120,"t_inject":1796178058.347800060,"t_restore":1796178179.523872318,"t_end":1796178297.777158446}

@@ -1,0 +1,340 @@
+{
+  "uid": "ti-logs",
+  "title": "TOSS_INFRA 로그",
+  "tags": [
+    "ti"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "감사 기록: 누가 무엇을 바꿨는가",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "id": 1
+    },
+    {
+      "type": "logs",
+      "title": "백업 키와 접속 정보에 대한 접근(ti-backup-secret, ti-app-secret)",
+      "description": "",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "logs-audit"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "logs-audit"
+          },
+          "query": "log:\"ti-backup-secret\" OR log:\"ti-app-secret\"",
+          "queryType": "lucene",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "logs",
+              "settings": {
+                "limit": "200"
+              }
+            }
+          ],
+          "bucketAggs": [],
+          "timeField": "@timestamp"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "id": 2
+    },
+    {
+      "type": "logs",
+      "title": "계정·권한·접속 설정 변경",
+      "description": "",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "logs-audit"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "logs-audit"
+          },
+          "query": "log:\"ti-identity\" OR log:\"ti-privilege\" OR log:\"ti-sshd\"",
+          "queryType": "lucene",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "logs",
+              "settings": {
+                "limit": "200"
+              }
+            }
+          ],
+          "bucketAggs": [],
+          "timeField": "@timestamp"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "id": 3
+    },
+    {
+      "type": "row",
+      "title": "서비스",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 1
+      },
+      "id": 4
+    },
+    {
+      "type": "logs",
+      "title": "Nginx 5xx 응답",
+      "description": "",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "logs-nginx"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "logs-nginx"
+          },
+          "query": "code:[500 TO 599]",
+          "queryType": "lucene",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "logs",
+              "settings": {
+                "limit": "200"
+              }
+            }
+          ],
+          "bucketAggs": [],
+          "timeField": "@timestamp"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "id": 5
+    },
+    {
+      "type": "logs",
+      "title": "PostgreSQL 오류",
+      "description": "",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "logs-postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "logs-postgres"
+          },
+          "query": "log:\"ERROR\" OR log:\"FATAL\" OR log:\"PANIC\"",
+          "queryType": "lucene",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "logs",
+              "settings": {
+                "limit": "200"
+              }
+            }
+          ],
+          "bucketAggs": [],
+          "timeField": "@timestamp"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "id": 6
+    },
+    {
+      "type": "row",
+      "title": "시스템",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 1
+      },
+      "id": 7
+    },
+    {
+      "type": "logs",
+      "title": "백업 유닛 로그",
+      "description": "",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "logs-journal"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "logs-journal"
+          },
+          "query": "SYSTEMD_UNIT.keyword:ti-pg-backup* OR SYSTEMD_UNIT.keyword:ti-file-backup*",
+          "queryType": "lucene",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "logs",
+              "settings": {
+                "limit": "200"
+              }
+            }
+          ],
+          "bucketAggs": [],
+          "timeField": "@timestamp"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "id": 8
+    },
+    {
+      "type": "logs",
+      "title": "SSH와 sudo",
+      "description": "",
+      "datasource": {
+        "type": "grafana-opensearch-datasource",
+        "uid": "logs-journal"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "logs-journal"
+          },
+          "query": "SYSLOG_IDENTIFIER:sshd OR SYSLOG_IDENTIFIER:sudo",
+          "queryType": "lucene",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "logs",
+              "settings": {
+                "limit": "200"
+              }
+            }
+          ],
+          "bucketAggs": [],
+          "timeField": "@timestamp"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "id": 9
+    }
+  ]
+}

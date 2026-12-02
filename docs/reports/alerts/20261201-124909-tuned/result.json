@@ -1,0 +1,110 @@
+{
+  "scenarios": [
+    {
+      "scenario": "app-down",
+      "hold_seconds": 120,
+      "expected_alert_latency_seconds": {
+        "ServiceProbeFailed": 78.3
+      },
+      "first_detection_seconds": 78.3,
+      "missed": [],
+      "unexpected_alerts": [],
+      "notifications_firing": 1,
+      "notifications_resolved": 1,
+      "notifications_total": 2,
+      "distinct_alerts_fired": [
+        "ServiceProbeFailed"
+      ]
+    },
+    {
+      "scenario": "db-down",
+      "hold_seconds": 120,
+      "expected_alert_latency_seconds": {
+        "PostgresDown": 67.4,
+        "ServiceProbeFailed": null
+      },
+      "first_detection_seconds": 67.4,
+      "missed": [
+        "ServiceProbeFailed"
+      ],
+      "unexpected_alerts": [
+        "HighErrorRate"
+      ],
+      "notifications_firing": 2,
+      "notifications_resolved": 2,
+      "notifications_total": 4,
+      "distinct_alerts_fired": [
+        "HighErrorRate",
+        "PostgresDown"
+      ]
+    },
+    {
+      "scenario": "osd-down",
+      "hold_seconds": 150,
+      "expected_alert_latency_seconds": {
+        "CephOsdDown": 81.2,
+        "CephNotHealthy": null
+      },
+      "first_detection_seconds": 81.2,
+      "missed": [
+        "CephNotHealthy"
+      ],
+      "unexpected_alerts": [],
+      "notifications_firing": 1,
+      "notifications_resolved": 1,
+      "notifications_total": 2,
+      "distinct_alerts_fired": [
+        "CephOsdDown"
+      ]
+    },
+    {
+      "scenario": "s3-block",
+      "hold_seconds": 400,
+      "expected_alert_latency_seconds": {
+        "WalArchiveStuck": 180.4,
+        "BackupFailed": 415.3
+      },
+      "first_detection_seconds": 180.4,
+      "missed": [],
+      "unexpected_alerts": [],
+      "notifications_firing": 2,
+      "notifications_resolved": 2,
+      "notifications_total": 4,
+      "distinct_alerts_fired": [
+        "BackupFailed",
+        "WalArchiveStuck"
+      ]
+    },
+    {
+      "scenario": "verify-fail",
+      "hold_seconds": 60,
+      "expected_alert_latency_seconds": {
+        "RestoreVerifyFailed": 100.3
+      },
+      "first_detection_seconds": 100.3,
+      "missed": [],
+      "unexpected_alerts": [],
+      "notifications_firing": 1,
+      "notifications_resolved": 1,
+      "notifications_total": 2,
+      "distinct_alerts_fired": [
+        "RestoreVerifyFailed"
+      ]
+    },
+    {
+      "scenario": "app-restart",
+      "hold_seconds": 150,
+      "expected_alert_latency_seconds": {},
+      "first_detection_seconds": null,
+      "missed": [],
+      "unexpected_alerts": [],
+      "notifications_firing": 0,
+      "notifications_resolved": 0,
+      "notifications_total": 0,
+      "distinct_alerts_fired": []
+    }
+  ],
+  "notifications_total": 14,
+  "notifications_firing_total": 7,
+  "missed_total": 2
+}

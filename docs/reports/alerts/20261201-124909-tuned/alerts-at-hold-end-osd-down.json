@@ -1,0 +1,14 @@
+[
+  {
+    "alertname": "CephOsdDown",
+    "host": "ti-backup-1",
+    "state": "active",
+    "inhibited_by": 0
+  },
+  {
+    "alertname": "CephNotHealthy",
+    "host": "ti-backup-1",
+    "state": "suppressed",
+    "inhibited_by": 1
+  }
+]

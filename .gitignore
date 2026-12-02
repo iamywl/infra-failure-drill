@@ -1,0 +1,34 @@
+# Terraform
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/*.tfvars
+terraform/crash.log
+
+# Terraform이 생성하는 인벤토리
+ansible/inventory/hosts.yml
+
+# 비밀값
+ansible/.secrets/
+*.pem
+*.key
+.env
+
+# Ansible 실행 부산물
+ansible/.ansible/
+*.retry
+
+# 기타
+__pycache__/
+*.pyc
+.DS_Store
+# macOS가 다른 파일시스템에 남기는 확장 속성 파일(AppleDouble)
+._*
+
+# 복구 검증용 Terraform 상태
+terraform/restore/.terraform/
+terraform/restore/*.tfstate
+terraform/restore/*.tfstate.*
+
+# 복구 검증 실행 로그(리포트와 결과 JSON은 남긴다)
+docs/reports/**/*.log

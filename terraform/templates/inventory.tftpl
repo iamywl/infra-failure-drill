@@ -1,0 +1,18 @@
+# Terraform이 생성한 파일이다. 직접 고치지 말고 terraform/variables.tf의 vms를 수정한다.
+---
+all:
+  vars:
+    ansible_user: ops
+    ansible_ssh_private_key_file: ${private_key}
+    ansible_python_interpreter: /usr/bin/python3
+  children:
+%{ for group in groups ~}
+    ${group}:
+      hosts:
+%{ for name, vm in vms ~}
+%{ if vm.group == group ~}
+        ${vm.hostname}:
+          ansible_host: ${vm.ip}
+%{ endif ~}
+%{ endfor ~}
+%{ endfor ~}

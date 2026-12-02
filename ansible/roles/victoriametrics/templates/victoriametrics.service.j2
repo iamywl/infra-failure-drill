@@ -1,0 +1,28 @@
+# Ansible이 관리한다. 직접 고치지 않는다.
+[Unit]
+Description=VictoriaMetrics single-node (metrics storage and scraping)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=victoriametrics
+Group=victoriametrics
+ExecStart=/usr/local/bin/victoria-metrics-prod \
+  -storageDataPath=/var/lib/victoria-metrics \
+  -retentionPeriod={{ vm_retention }} \
+  -httpListenAddr=:{{ vm_port }} \
+  -promscrape.config=/etc/victoriametrics/scrape.yml \
+  -selfScrapeInterval={{ vm_scrape_interval }} \
+  -search.latencyOffset={{ vm_latency_offset }}
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2
+LimitNOFILE=65536
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/victoria-metrics
+
+[Install]
+WantedBy=multi-user.target

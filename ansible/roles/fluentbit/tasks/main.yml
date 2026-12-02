@@ -1,0 +1,77 @@
+---
+# 각 VM의 로그를 관측 서버의 OpenSearch로 보낸다.
+# systemd 저널(sshd, sudo, 앱, 백업 유닛), 감사 로그, 역할에 따라 Nginx와 PostgreSQL 로그 파일을 읽는다.
+- name: 저장소 등록에 필요한 패키지 설치
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+
+- name: Fluent Bit 저장소 등록
+  ansible.builtin.deb822_repository:
+    name: fluent-bit
+    types: deb
+    uris: https://packages.fluentbit.io/ubuntu/noble
+    suites: noble
+    components: main
+    signed_by: https://packages.fluentbit.io/fluentbit.key
+  register: fluentbit_repo
+
+- name: Fluent Bit 설치
+  ansible.builtin.apt:
+    name: fluent-bit
+    state: present
+    update_cache: "{{ fluentbit_repo is changed }}"
+
+- name: 읽은 위치를 기억할 디렉터리 생성
+  ansible.builtin.file:
+    path: /var/lib/fluent-bit
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Fluent Bit 설정 배포
+  ansible.builtin.template:
+    src: fluent-bit.yaml.j2
+    dest: /etc/fluent-bit/fluent-bit.yaml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart fluent-bit
+
+# 패키지의 기본 유닛은 fluent-bit.conf를 읽는다. YAML 설정을 읽도록 바꾼다.
+- name: 유닛 설정 디렉터리 생성
+  ansible.builtin.file:
+    path: /etc/systemd/system/fluent-bit.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: 유닛이 YAML 설정을 읽게 함
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/fluent-bit.service.d/10-ti.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Ansible이 관리한다.
+      [Service]
+      ExecStart=
+      ExecStart=/opt/fluent-bit/bin/fluent-bit -c /etc/fluent-bit/fluent-bit.yaml
+  notify: Restart fluent-bit
+
+- name: Fluent Bit 실행
+  ansible.builtin.systemd_service:
+    name: fluent-bit
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: 관측 서버에서 오는 Fluent Bit 지표 수집 허용
+  community.general.ufw:
+    rule: allow
+    port: "2020"
+    proto: tcp
+    from_ip: "{{ obs_host }}"
+    comment: metrics scrape

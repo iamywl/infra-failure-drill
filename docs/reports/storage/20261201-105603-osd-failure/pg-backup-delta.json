@@ -1,0 +1,10 @@
+{
+  "kind": "delta",
+  "host": "ti-db-1",
+  "started_at": 1796122641,
+  "finished_at": 1796122645,
+  "duration_seconds": 4,
+  "exit_code": 0,
+  "retention_exit_code": 0,
+  "latest_backup": "base_0000000F000000000000006C_D_0000000F0000000000000068"
+}

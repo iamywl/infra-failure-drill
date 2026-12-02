@@ -1,0 +1,47 @@
+---
+# 보안 점검(Lynis)을 모든 VM에서 돌리고 결과를 모은다. 설정을 바꾸지 않는다.
+# 직접 실행하지 않고 scripts/security-audit.sh가 호출한다.
+#
+# 필요한 변수(-e): result_file
+
+- name: 보안 점검
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Lynis 설치
+      ansible.builtin.apt:
+        name: lynis
+        state: present
+
+    - name: 점검 실행
+      ansible.builtin.command: lynis audit system --quick --no-colors --quiet
+      changed_when: false
+
+    - name: 결과 읽기
+      ansible.builtin.slurp:
+        src: /var/log/lynis-report.dat
+      register: lynis_report
+
+    - name: 결과 정리
+      ansible.builtin.set_fact:
+        lynis_summary:
+          hardening_index: "{{ report | regex_search('(?m)^hardening_index=(\\d+)', '\\1') | first | int }}"
+          tests_performed: "{{ report | regex_search('(?m)^lynis_tests_done=(\\d+)', '\\1') | first | int }}"
+          warnings: "{{ report | regex_findall('(?m)^warning\\[\\]=([^|]+)') }}"
+          suggestions: "{{ report | regex_findall('(?m)^suggestion\\[\\]=([^|]+)') }}"
+          lynis_version: "{{ report | regex_search('(?m)^lynis_version=(.+)$', '\\1') | first }}"
+      vars:
+        report: "{{ lynis_report.content | b64decode }}"
+
+- name: 결과 저장
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: 결과 파일 작성
+      ansible.builtin.copy:
+        dest: "{{ result_file }}"
+        mode: "0644"
+        content: "{{ summary | to_nice_json(indent=2) }}\n"
+      vars:
+        summary: "{{ dict(groups['all'] | sort | zip(groups['all'] | sort | map('extract', hostvars, 'lynis_summary'))) }}"

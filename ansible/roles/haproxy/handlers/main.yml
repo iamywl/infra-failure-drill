@@ -1,0 +1,6 @@
+---
+# 재시작이 아니라 다시 읽기다. 이미 맺은 연결을 끊지 않는다.
+- name: Reload haproxy
+  ansible.builtin.service:
+    name: haproxy
+    state: reloaded

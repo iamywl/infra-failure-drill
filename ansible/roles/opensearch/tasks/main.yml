@@ -1,0 +1,163 @@
+---
+# 로그 저장소. 단일 노드로 돌린다.
+# 보안 플러그인(TLS, 계정)은 끄고 방화벽으로 서비스 대역에서만 닿게 했다. 패키지의 데모 인증서는
+# 개인키가 공개돼 있어 쓰지 않는 편이 낫고, 제대로 된 인증서 체계는 이 프로젝트의 범위 밖이다(한계에 기록).
+- name: 저장소 등록에 필요한 패키지 설치
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+
+- name: OpenSearch 저장소 등록
+  ansible.builtin.deb822_repository:
+    name: opensearch
+    types: deb
+    uris: https://artifacts.opensearch.org/releases/bundle/opensearch/3.x/apt
+    suites: stable
+    components: main
+    signed_by: https://artifacts.opensearch.org/publickeys/opensearch-release.pgp
+  register: opensearch_repo
+
+# Elasticsearch 계열은 메모리 맵 영역을 많이 쓴다. 기본값으로는 시작 검사에서 거부된다.
+- name: 커널 설정 - 메모리 맵 영역 수
+  ansible.posix.sysctl:
+    name: vm.max_map_count
+    value: "262144"
+    sysctl_file: /etc/sysctl.d/60-opensearch.conf
+
+- name: OpenSearch 설치
+  ansible.builtin.apt:
+    name: opensearch
+    state: present
+    update_cache: "{{ opensearch_repo is changed }}"
+  environment:
+    OPENSEARCH_INITIAL_ADMIN_PASSWORD: "{{ opensearch_initial_password }}"
+  no_log: true
+
+- name: OpenSearch 설정 배포
+  ansible.builtin.copy:
+    dest: /etc/opensearch/opensearch.yml
+    owner: opensearch
+    group: opensearch
+    mode: "0640"
+    content: |
+      # Ansible이 관리한다. 직접 고치지 않는다.
+      cluster.name: ti-logs
+      node.name: {{ inventory_hostname }}
+      path.data: /var/lib/opensearch
+      path.logs: /var/log/opensearch
+      network.host: 0.0.0.0
+      http.port: {{ opensearch_port }}
+      discovery.type: single-node
+      plugins.security.disabled: true
+  notify: Restart opensearch
+
+- name: 힙 크기 제한
+  ansible.builtin.copy:
+    dest: /etc/opensearch/jvm.options.d/heap.options
+    owner: opensearch
+    group: opensearch
+    mode: "0640"
+    content: |
+      -Xms{{ opensearch_heap }}
+      -Xmx{{ opensearch_heap }}
+  notify: Restart opensearch
+
+- name: OpenSearch 실행
+  ansible.builtin.systemd_service:
+    name: opensearch
+    state: started
+    enabled: true
+
+- name: 설정 변경 반영
+  ansible.builtin.meta: flush_handlers
+
+- name: OpenSearch 응답 대기
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ opensearch_port }}/_cluster/health"
+  register: opensearch_health
+  until: opensearch_health.status == 200
+  retries: 30
+  delay: 5
+
+# 노드가 하나라 복제본을 둘 곳이 없다. 기본값(복제본 1)이면 모든 인덱스가 영원히 yellow다.
+  check_mode: false
+
+- name: 로그 인덱스 템플릿(복제본 0)
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ opensearch_port }}/_index_template/ti-logs"
+    method: PUT
+    body_format: json
+    body:
+      index_patterns: ["ti-*"]
+      template:
+        settings:
+          number_of_shards: 1
+          number_of_replicas: 0
+          plugins.index_state_management.policy_id: ti-retention
+    status_code: 200
+  changed_when: false
+
+- name: 보관 정책 존재 여부 확인
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ opensearch_port }}/_plugins/_ism/policies/ti-retention"
+    status_code: [200, 404]
+  register: ism_policy
+  check_mode: false
+
+- name: 보관 정책 생성(보관 기간이 지난 인덱스 삭제)
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ opensearch_port }}/_plugins/_ism/policies/ti-retention"
+    method: PUT
+    body_format: json
+    body:
+      policy:
+        description: "Delete log indices after {{ log_retention_days }} days"
+        default_state: hot
+        states:
+          - name: hot
+            actions: []
+            transitions:
+              - state_name: delete
+                conditions:
+                  min_index_age: "{{ log_retention_days }}d"
+          - name: delete
+            actions:
+              - delete: {}
+            transitions: []
+        ism_template:
+          - index_patterns: ["ti-*"]
+            priority: 100
+    status_code: 201
+  when: ism_policy.status == 404
+  changed_when: true
+
+# 보관 정책 플러그인이 만드는 내부 인덱스(설정, 실행 이력)도 복제본 1로 만들어진다.
+# 노드가 하나라 0으로 낮춘다. 낮추지 않으면 클러스터가 yellow에 머문다.
+- name: 앞으로 만들어질 이력 인덱스의 복제본 수 설정
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ opensearch_port }}/_cluster/settings"
+    method: PUT
+    body_format: json
+    body:
+      persistent:
+        plugins.index_state_management.history.number_of_replicas: 0
+    status_code: 200
+  changed_when: false
+
+- name: 이미 만들어진 내부 인덱스의 복제본 수 맞춤
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ opensearch_port }}/.opendistro-ism-*/_settings?expand_wildcards=all"
+    method: PUT
+    body_format: json
+    body:
+      index:
+        number_of_replicas: 0
+    status_code: 200
+  changed_when: false
+
+- name: 서비스 대역에서 오는 로그 입력과 조회 허용
+  community.general.ufw:
+    rule: allow
+    port: "{{ opensearch_port | string }}"
+    proto: tcp
+    from_ip: "{{ svc_cidr }}"

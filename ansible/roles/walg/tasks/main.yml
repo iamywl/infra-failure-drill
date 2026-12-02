@@ -1,0 +1,223 @@
+---
+- name: WAL-G 내려받기(체크섬 검증)
+  ansible.builtin.get_url:
+    url: "https://github.com/wal-g/wal-g/releases/download/{{ walg_version }}/{{ walg_asset }}.tar.gz"
+    dest: "/opt/{{ walg_asset }}-{{ walg_version }}.tar.gz"
+    checksum: "sha256:{{ walg_sha256 }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: walg_download
+
+- name: WAL-G 압축 풀기
+  ansible.builtin.unarchive:
+    src: "/opt/{{ walg_asset }}-{{ walg_version }}.tar.gz"
+    dest: /opt
+    remote_src: true
+    creates: "{{ omit if walg_download is changed else '/opt/' + walg_asset }}"
+
+- name: WAL-G 실행 파일 설치
+  ansible.builtin.copy:
+    src: "/opt/{{ walg_asset }}"
+    dest: /usr/local/bin/wal-g
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: WAL-G 설정 디렉터리 생성
+  ansible.builtin.file:
+    path: /etc/wal-g
+    state: directory
+    owner: root
+    group: postgres
+    mode: "0750"
+
+# 저장소 접근 키와 암호화 키가 들어 있으므로 postgres 계정만 읽을 수 있게 한다.
+- name: WAL-G 환경 파일 배포
+  ansible.builtin.template:
+    src: env.j2
+    dest: /etc/wal-g/env
+    owner: root
+    group: postgres
+    mode: "0640"
+  no_log: true
+
+- name: WAL-G 실행 래퍼 배포
+  ansible.builtin.copy:
+    dest: /usr/local/bin/walg
+    owner: root
+    group: root
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      # Ansible이 관리한다. 환경 파일을 읽은 뒤 wal-g를 실행한다.
+      set -a
+      . /etc/wal-g/env
+      set +a
+      exec /usr/local/bin/wal-g "$@"
+
+- name: 백업 실행 스크립트 배포
+  ansible.builtin.template:
+    src: ti-pg-backup.sh.j2
+    dest: /usr/local/bin/ti-pg-backup
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: 백업 결과 기록 디렉터리 생성
+  ansible.builtin.file:
+    path: "{{ backup_status_dir }}"
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0755"
+
+# archive_mode는 재시작해야 켜진다.
+- name: WAL 보관 설정
+  ansible.builtin.copy:
+    dest: "/etc/postgresql/{{ pg_version }}/main/conf.d/20-walg.conf"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+    content: |
+      # Ansible이 관리한다. 직접 고치지 않는다.
+      wal_level = replica
+      archive_mode = on
+      archive_command = '/usr/local/bin/walg wal-push "%p"'
+      archive_timeout = {{ walg_archive_timeout }}
+  notify: Restart postgresql
+
+- name: 설정 변경 즉시 반영
+  ansible.builtin.meta: flush_handlers
+
+# PostgreSQL을 (재)시작하면 체크포인트 프로세스가 처음 깨어날 때까지(최대 checkpoint_timeout, 기본 5분)
+# archive_timeout에 따른 WAL 자동 전환이 일어나지 않는 것을 실험으로 확인했다.
+# 그 사이의 변경은 저장소에 올라가지 않아, 디스크를 잃으면 설정한 RPO 목표와 무관하게 사라진다.
+# DB가 뜰 때마다 체크포인트를 한 번 일으켜 프로세스를 깨운다.
+# (docs/troubleshooting/005-archive-timeout-after-restart.md)
+- name: 시작 직후 체크포인트를 일으키는 스크립트 배포
+  ansible.builtin.copy:
+    dest: /usr/local/bin/ti-pg-wake-checkpointer
+    owner: root
+    group: root
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      # Ansible이 관리한다.
+      # 복구가 끝나 쓰기 가능한 상태가 되면 체크포인트를 한 번 실행하고 끝낸다. 최대 10분 기다린다.
+      i=0
+      while [ "$i" -lt 600 ]; do
+        if [ "$(psql -X -q -At -c 'SELECT pg_is_in_recovery()' postgres 2>/dev/null)" = "f" ]; then
+          exec psql -X -q -c 'CHECKPOINT' postgres
+        fi
+        i=$((i + 1))
+        sleep 1
+      done
+      echo "PostgreSQL이 쓰기 가능한 상태가 되지 않았다" >&2
+      exit 1
+
+# PostgreSQL 유닛이 시작될 때 함께 시작되지만, PostgreSQL의 시작을 기다리게 하지는 않는다.
+- name: 시작 직후 체크포인트 유닛 배포
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/ti-pg-wake-checkpointer.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Ansible이 관리한다.
+      [Unit]
+      Description=Wake the PostgreSQL checkpointer after start so archive_timeout takes effect
+      After=postgresql@{{ pg_version }}-main.service
+      PartOf=postgresql@{{ pg_version }}-main.service
+
+      [Service]
+      Type=oneshot
+      User=postgres
+      Group=postgres
+      ExecStart=/usr/local/bin/ti-pg-wake-checkpointer
+
+      [Install]
+      WantedBy=postgresql@{{ pg_version }}-main.service
+  notify: Reload systemd
+
+- name: 유닛 변경 반영
+  ansible.builtin.meta: flush_handlers
+
+- name: 시작 직후 체크포인트 유닛 활성화
+  ansible.builtin.systemd_service:
+    name: ti-pg-wake-checkpointer.service
+    enabled: true
+
+- name: 백업 서비스 유닛 배포
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/ti-pg-backup@.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Ansible이 관리한다. 인스턴스 이름(full 또는 delta)이 백업 종류가 된다.
+      [Unit]
+      Description=PostgreSQL %i backup to S3 (WAL-G)
+      After=postgresql.service network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=oneshot
+      User=postgres
+      Group=postgres
+      ExecStart=/usr/local/bin/ti-pg-backup %i
+  notify: Reload systemd
+
+- name: 백업 타이머 유닛 배포
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/ti-pg-backup-{{ item.kind }}.timer"
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Ansible이 관리한다.
+      [Unit]
+      Description=Schedule PostgreSQL {{ item.kind }} backup
+
+      [Timer]
+      OnCalendar={{ item.schedule }}
+      # 예정 시각에 VM이 꺼져 있었다면 켜진 뒤 바로 실행한다.
+      Persistent=true
+      Unit=ti-pg-backup@{{ item.kind }}.service
+
+      [Install]
+      WantedBy=timers.target
+  loop:
+    - { kind: full, schedule: "{{ walg_full_schedule }}" }
+    - { kind: delta, schedule: "{{ walg_delta_schedule }}" }
+  loop_control:
+    label: "{{ item.kind }}"
+  notify: Reload systemd
+
+- name: 유닛 변경 즉시 반영
+  ansible.builtin.meta: flush_handlers
+
+- name: 백업 타이머 켜기
+  ansible.builtin.systemd_service:
+    name: "ti-pg-backup-{{ item }}.timer"
+    state: started
+    enabled: true
+  loop:
+    - full
+    - delta
+
+# 전체 백업이 하나도 없으면 WAL만으로는 복구할 수 없다. 처음 구성할 때 한 번 받아 둔다.
+- name: 기존 백업 확인
+  ansible.builtin.command: /usr/local/bin/walg backup-list
+  become_user: postgres
+  register: walg_backup_list
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: 첫 전체 백업 실행
+  ansible.builtin.systemd_service:
+    name: ti-pg-backup@full.service
+    state: started
+  when: "'base_' not in walg_backup_list.stdout"

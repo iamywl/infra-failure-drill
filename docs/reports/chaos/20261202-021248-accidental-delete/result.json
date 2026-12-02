@@ -1,0 +1,48 @@
+{
+  "run_id": "20261202-021248",
+  "scenario": "accidental-delete",
+  "archive_timeout": "10s",
+  "warmup_seconds": "75",
+  "condition": "",
+  "target_time_utc": "2026-12-02T02:14:05.672512Z",
+  "requests": {
+    "sent": 547,
+    "acked": 485,
+    "failed": 62
+  },
+  "acked_before_boundary": 380,
+  "lost_acked_orders": 0,
+  "measured_rpo_seconds": 0.0,
+  "acked_after_boundary_discarded_by_design": 0,
+  "acked_missing_total": 9,
+  "acked_missing_after_recover_start": 9,
+  "boundary_minus_fault_seconds": 0.051,
+  "measured_rto_seconds": 14.4,
+  "service_outage_seconds": 12.4,
+  "recovery_playbook_seconds": 18.4,
+  "restore": {
+    "after": {
+      "last_order_at": "2026-12-02T11:14:21.062126+09:00",
+      "orders": 3738,
+      "timeline": 2
+    },
+    "backup_started_at": "2026-12-02T00:42:29.985239Z",
+    "backup_used": "base_00000001000000000000000E_D_000000010000000000000002",
+    "previous_data_kept": true,
+    "target_time": "2026-12-02T02:14:05.672512Z",
+    "timings_seconds": {
+      "backup_fetch": "5.3",
+      "follow_up_full_backup": "3.2",
+      "stop_and_prepare": "3.5",
+      "total_until_writable": "14.2",
+      "wal_replay_until_writable": "5.4"
+    }
+  },
+  "clock": {
+    "fault": "02:14:05.621",
+    "recover_start": "02:14:05.672",
+    "first_failure": "02:14:07.625",
+    "first_ok_after_recovery": "02:14:20.043",
+    "recover_playbook_end": "02:14:24.103"
+  }
+}

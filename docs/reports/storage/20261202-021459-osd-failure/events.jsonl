@@ -1,0 +1,26 @@
+{"t": 1796177702.596916819, "event": "start", "data": {"osd": 1, "pid": 6881}}
+{"t": 1796177702.918815743, "event": "osd_killed", "data": {"t_on_host": 1796177702.909721951}}
+{"t": 1796177703.867849503, "event": "osd_marked_down", "data": null}
+{"t": 1796177780.862380980, "event": "delta_backup", "data": {"systemctl_rc": 0, "status": {
+  "kind": "delta",
+  "host": "ti-db-1",
+  "started_at": 1796177778,
+  "finished_at": 1796177780,
+  "duration_seconds": 2,
+  "exit_code": 0,
+  "retention_exit_code": 0,
+  "latest_backup": "base_000000020000000000000045_D_000000020000000000000041"
+}}}
+{"t": 1796177784.571185489, "event": "file_backup", "data": {"systemctl_rc": 0, "status": {
+  "kind": "file",
+  "host": "ti-db-1",
+  "started_at": 1796177781,
+  "finished_at": 1796177783,
+  "duration_seconds": 2,
+  "exit_code": 0,
+  "retention_exit_code": 0,
+  "latest_snapshot": "26d07d08"
+}}}
+{"t": 1796177785.552750851, "event": "restore_verify", "data": {"rc": 1}}
+{"t": 1796177798.041449721, "event": "osd_revive", "data": {"method": "systemctl reload snap.microceph.osd"}}
+{"t": 1796177801.102296739, "event": "finished", "data": {"health": "HEALTH_OK"}}

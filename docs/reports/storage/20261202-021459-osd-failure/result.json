@@ -1,0 +1,13 @@
+{
+  "run_id": "20261202-021459",
+  "osd": 1,
+  "respawned_by_itself": false,
+  "seconds_until_marked_down": 0.957214769,
+  "health_while_degraded": "HEALTH_WARN",
+  "delta_backup_rc": "0",
+  "file_backup_rc": "0",
+  "restore_verify_rc": "1",
+  "revive_method": "systemctl reload snap.microceph.osd",
+  "seconds_degraded": 84,
+  "seconds_revive_to_health_ok": 12.035969569
+}

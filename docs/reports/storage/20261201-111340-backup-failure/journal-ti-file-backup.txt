@@ -1,0 +1,8 @@
+2026-12-01T20:13:42+09:00 ti-db-1 systemd[1]: Starting ti-file-backup.service - File backup to S3 (Restic)...
+2026-12-01T20:13:55+09:00 ti-db-1 ti-file-backup[56983]: Fatal: unable to open config file: Stat: Head "http://192.168.80.31:8080/file-backups/config": dial tcp 192.168.80.31:8080: connect: connection refused
+2026-12-01T20:13:55+09:00 ti-db-1 ti-file-backup[56983]: Is there a repository at the following location?
+2026-12-01T20:13:55+09:00 ti-db-1 ti-file-backup[56983]: s3:http://192.168.80.31:8080/file-backups
+2026-12-01T20:14:07+09:00 ti-db-1 ti-file-backup[56971]: 파일 백업 실패 (exit 1)
+2026-12-01T20:14:07+09:00 ti-db-1 systemd[1]: ti-file-backup.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-01T20:14:07+09:00 ti-db-1 systemd[1]: ti-file-backup.service: Failed with result 'exit-code'.
+2026-12-01T20:14:07+09:00 ti-db-1 systemd[1]: Failed to start ti-file-backup.service - File backup to S3 (Restic).

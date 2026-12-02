@@ -1,0 +1,10 @@
+[1/4] 격리 VM 생성 (run_id=20261202-021624)
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mfailed to connect: dial unix /var/run/libvirt/libvirt-sock: connect: permission denied[0m
+[31m│[0m [0m
+[31m│[0m [0m[0m  with provider["registry.terraform.io/dmacvicar/libvirt"],
+[31m│[0m [0m  on main.tf line 16, in provider "libvirt":
+[31m│[0m [0m  16: provider "libvirt" [4m{[0m[0m
+[31m│[0m [0m
+[31m╵[0m[0m
+[정리] 복구 검증 VM 삭제

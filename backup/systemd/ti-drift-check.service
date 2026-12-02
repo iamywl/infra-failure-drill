@@ -1,0 +1,10 @@
+# 호스트의 사용자 systemd 유닛. scripts/install-restore-verify-timer.sh가 경로를 채워 설치한다.
+[Unit]
+Description=TOSS_INFRA nightly configuration drift check (ansible --check)
+
+[Service]
+Type=oneshot
+WorkingDirectory=@ROOT@
+ExecStart=@ROOT@/scripts/drift-check.sh
+# 어긋남이 있으면 종료 코드 1로 유닛이 실패하고, ConfigDrift 알림이 나간다.
+TimeoutStartSec=30min

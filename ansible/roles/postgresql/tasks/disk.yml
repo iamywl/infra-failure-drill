@@ -1,0 +1,15 @@
+---
+# 데이터 디스크를 PostgreSQL 설치 전에 마운트한다.
+# 설치 후에 마운트하면 패키지가 만든 초기 클러스터가 마운트 아래로 가려진다.
+- name: 데이터 디스크에 파일시스템 생성
+  community.general.filesystem:
+    fstype: ext4
+    dev: "{{ pg_data_device }}"
+
+- name: 데이터 디스크 마운트
+  ansible.posix.mount:
+    path: "{{ pg_data_mount }}"
+    src: "{{ pg_data_device }}"
+    fstype: ext4
+    opts: defaults,noatime
+    state: mounted

@@ -1,0 +1,162 @@
+---
+# 웹 서버를 한 대씩 패치하고 재부팅한다.
+#
+#   ansible-playbook rolling-patch.yml                  # 무중단 절차: 미리 비우고(drain) → 패치 → 재부팅 → 확인 → 복귀
+#   ansible-playbook rolling-patch.yml -e drain=false   # 비교용: 로드밸런서와 맞추지 않고 그냥 패치하고 재부팅
+#   -e force_reboot=true                                # 재부팅이 필요 없어도 재부팅한다(절차 시험용)
+#   -e simulate_restart=true                            # 올릴 패키지가 없어도 앱과 Nginx를 다시 시작한다(절차 시험용)
+#
+# 한 대가 실패하면 거기서 멈춘다(any_errors_fatal). 남은 한 대가 서비스를 계속 받는다.
+
+- name: 웹 서버 롤링 패치
+  hosts: web
+  become: true
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    drain: true
+    force_reboot: false
+    lb: "{{ groups['lb'][0] }}"
+    backend: "app/{{ inventory_hostname }}"
+    haproxy_cmd: "socat stdio /run/haproxy/admin.sock"
+  tasks:
+    # 시작하기 전에 다른 서버가 요청을 받을 수 있는지 본다. 이미 한 대가 빠져 있는데 남은 한 대를 내리면 전체 중단이다.
+    # 6번째 열(srv_op_state)이 2면 상태 점검 통과, 7번째 열(srv_admin_state)이 0이면 비우기나 점검 중이 아니다.
+    # 상태 점검은 통과하지만 비워진(drain) 서버는 요청을 받지 않으므로 둘 다 봐야 한다.
+    # 다른 서버가 한 대도 보이지 않는 경우(백엔드 이름이 바뀐 경우 등)에도 멈춘다.
+    - name: 다른 웹 서버가 모두 정상인지 확인
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail;
+          echo "show servers state app" | {{ haproxy_cmd }}
+          | awk '$4 != "{{ inventory_hostname }}" && $4 ~ /^ti-web/ { n++; if ($6 != 2 || $7 != 0) bad++ }
+          END { exit (n == 0 || bad > 0) }'
+        executable: /bin/bash
+      delegate_to: "{{ lb }}"
+      changed_when: false
+
+    - name: 시각 기록 - 이 서버 작업 시작
+      ansible.builtin.set_fact:
+        t_begin: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+    # 새 요청을 이 서버로 보내지 않게 하고, 처리 중인 요청이 끝나기를 기다린다.
+    - name: 로드밸런서에서 이 서버 비우기
+      ansible.builtin.shell:
+        cmd: set -o pipefail; echo "set server {{ backend }} state drain" | {{ haproxy_cmd }}
+        executable: /bin/bash
+      delegate_to: "{{ lb }}"
+      changed_when: true
+      when: drain | bool
+
+    - name: 처리 중인 요청이 끝날 때까지 대기
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail;
+          echo "show stat" | {{ haproxy_cmd }}
+          | awk -F, '$1 == "app" && $2 == "{{ inventory_hostname }}" { print $5 }'
+        executable: /bin/bash
+      delegate_to: "{{ lb }}"
+      register: current_sessions
+      until: current_sessions.stdout | trim == '0'
+      retries: 30
+      delay: 1
+      changed_when: false
+      when: drain | bool
+
+    - name: 패키지 목록 갱신과 패치 적용
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+      register: patch_result
+
+    # 패치는 서비스를 다시 시작시킨다(첫 실행에서 재부팅 전에 502가 난 이유다).
+    # 올릴 패키지가 남아 있지 않을 때 같은 조건을 다시 만들기 위한 장치다.
+    - name: (시험용) 패치가 일으키는 서비스 재시작 재현
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: restarted
+      loop:
+        - tiapp
+        - nginx
+      when: simulate_restart | default(false) | bool
+
+    - name: 재부팅이 필요한지 확인
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_required
+
+    - name: 시각 기록 - 재부팅 직전
+      ansible.builtin.set_fact:
+        t_reboot: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+    - name: 재부팅
+      ansible.builtin.reboot:
+        reboot_timeout: 300
+      when: reboot_required.stat.exists or force_reboot | bool
+      register: reboot_result
+
+    # 서버가 떴다는 것과 요청을 받을 수 있다는 것은 다르다. 앱이 DB까지 닿는지 직접 확인한 뒤에 돌려보낸다.
+    - name: 이 서버의 상태 점검이 통과할 때까지 대기
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}/healthz"
+        status_code: 200
+      delegate_to: localhost
+      become: false
+      register: health
+      until: health.status == 200
+      retries: 60
+      delay: 2
+
+    - name: 로드밸런서에 이 서버 복귀
+      ansible.builtin.shell:
+        cmd: set -o pipefail; echo "set server {{ backend }} state ready" | {{ haproxy_cmd }}
+        executable: /bin/bash
+      delegate_to: "{{ lb }}"
+      changed_when: true
+      when: drain | bool
+
+    # 다음 서버로 넘어가기 전에 로드밸런서가 이 서버를 정상으로 보는지 확인한다.
+    - name: 로드밸런서가 이 서버를 정상으로 볼 때까지 대기
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail;
+          echo "show stat" | {{ haproxy_cmd }}
+          | awk -F, '$1 == "app" && $2 == "{{ inventory_hostname }}" { print $18 }'
+        executable: /bin/bash
+      delegate_to: "{{ lb }}"
+      register: lb_status
+      until: lb_status.stdout | trim == 'UP'
+      retries: 60
+      delay: 1
+      changed_when: false
+
+    - name: 시각 기록 - 이 서버 작업 끝
+      ansible.builtin.set_fact:
+        t_end: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+    - name: 서버별 결과 정리
+      ansible.builtin.set_fact:
+        patch_summary:
+          drained: "{{ drain | bool }}"
+          packages_changed: "{{ patch_result is changed }}"
+          rebooted: "{{ reboot_result is changed }}"
+          reboot_was_required: "{{ reboot_required.stat.exists }}"
+          t_begin: "{{ t_begin }}"
+          t_reboot: "{{ t_reboot }}"
+          t_end: "{{ t_end }}"
+          seconds_total: "{{ (t_end | float - t_begin | float) | round(1) }}"
+
+- name: 결과 저장
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: 결과 파일 작성
+      ansible.builtin.copy:
+        dest: "{{ result_file }}"
+        mode: "0644"
+        content: "{{ summary | to_nice_json(indent=2) }}\n"
+      vars:
+        web: "{{ groups['web'] | sort }}"
+        summary: "{{ dict(web | zip(web | map('extract', hostvars, 'patch_summary'))) }}"
+      when: result_file is defined

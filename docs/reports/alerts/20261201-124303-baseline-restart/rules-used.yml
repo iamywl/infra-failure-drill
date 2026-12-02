@@ -1,0 +1,103 @@
+# 알림 규칙. ansible/roles/victoriametrics가 관측 서버에 배포하고 vmalert가 평가한다.
+# 4단계의 기준선이다. 임계치와 대기 시간은 5단계에서 장애 시나리오로 측정하며 다듬는다.
+---
+groups:
+  - name: availability
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }} 지표를 {{ $labels.host }}에서 수집하지 못한다"
+      - alert: ServiceProbeFailed
+        expr: probe_success == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}의 상태 점검(/healthz)이 실패한다"
+      - alert: HighErrorRate
+        expr: |
+          sum by (host) (rate(tiapp_http_requests_total{status=~"5.."}[1m]))
+            / sum by (host) (rate(tiapp_http_requests_total[1m])) > 0.05
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}에서 5xx 응답 비율이 5%를 넘는다"
+
+  - name: database
+    rules:
+      - alert: PostgresDown
+        expr: ti_pg_up == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}의 PostgreSQL이 질의에 응답하지 않는다"
+      # 저장소에 닿지 못하면 보관 명령이 돌아오지 않아 실패 횟수가 오르지 않는다(트러블슈팅 006).
+      # 보관을 기다리는 파일이 줄지 않는 것으로 판단한다.
+      - alert: WalArchiveStuck
+        expr: ti_pg_archive_ready_files > 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}의 WAL이 2분 넘게 저장소로 올라가지 못하고 있다 (대기 {{ $value }}개)"
+
+  - name: backup
+    rules:
+      - alert: BackupFailed
+        expr: ti_backup_last_exit_code != 0
+        for: 0s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}의 {{ $labels.kind }} 백업이 실패했다 (종료 코드 {{ $value }})"
+      # 마지막으로 끝난 백업이 오래됐다면 백업이 돌지 않았거나 끝나지 않고 있는 것이다(실패로 끝난 경우는 BackupFailed가 잡는다). 하루 주기 + 2시간 여유.
+      - alert: BackupStale
+        expr: time() - ti_backup_last_finished_timestamp_seconds > 93600
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}의 {{ $labels.kind }} 백업이 26시간 넘게 끝나지 않았다"
+      - alert: RestoreVerifyFailed
+        # 검증 결과는 호스트가 실행할 때 한 번 밀어 넣는 값이라, 마지막 값을 길게 거슬러 올라가 읽는다.
+        expr: last_over_time(ti_restore_verify_passed[3d]) == 0
+        for: 0s
+        labels: { severity: critical }
+        annotations:
+          summary: "마지막 복구 검증이 실패했다. 지금 백업으로는 복구를 보장할 수 없다"
+      - alert: RestoreVerifyStale
+        expr: time() - last_over_time(ti_restore_verify_last_run_timestamp_seconds[30d]) > 93600
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "복구 검증이 26시간 넘게 돌지 않았다"
+
+  - name: storage
+    rules:
+      - alert: CephNotHealthy
+        expr: ceph_health_status != 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "백업 저장소(Ceph)가 HEALTH_OK가 아니다"
+      - alert: CephOsdDown
+        expr: ceph_osd_up == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "백업 저장소의 {{ $labels.ceph_daemon }}가 내려가 있다. 스스로 다시 뜨지 않는다"
+
+  - name: resources
+    rules:
+      - alert: DiskSpaceLow
+        expr: |
+          node_filesystem_avail_bytes{fstype=~"ext4|xfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs"} < 0.15
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.host }}의 {{ $labels.mountpoint }} 여유 공간이 15% 미만이다"
+      - alert: MemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.host }}의 사용 가능한 메모리가 10% 미만이다"

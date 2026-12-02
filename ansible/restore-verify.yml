@@ -1,0 +1,362 @@
+---
+# 복구 검증: 최신 백업을 격리 VM에 복원하고, 운영 DB의 기준값과 비교한다.
+# 직접 실행하지 않고 backup/restore-verify.sh가 VM을 만든 뒤 호출한다.
+#
+# 필요한 변수(-e): run_id, result_file, vm_create_seconds
+
+- name: 복구 검증 VM을 인벤토리에 추가
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: 격리 VM 등록
+      ansible.builtin.add_host:
+        name: ti-restore-1
+        groups: restore
+        ansible_host: "{{ restore_ip | default('192.168.81.10') }}"
+        # 격리 VM은 S3에 닿을 길이 없다. 이 SSH 연결이 살아 있는 동안에만,
+        # VM의 127.0.0.1:18080을 S3 게이트웨이 한 곳으로 이어 준다.
+        ansible_ssh_extra_args: "-R 18080:{{ s3_host }}:{{ s3_port }}"
+
+- name: 운영 DB에 기준점 기록
+  hosts: db
+  become: true
+  gather_facts: false
+  tasks:
+    # 표식을 넣는 것과 기준값을 읽는 것을 한 트랜잭션으로 묶고, 그동안 주문 쓰기를 잠깐 막는다.
+    # 막지 않으면 "읽는 순간 아직 커밋되지 않은 주문"이 복원본에만 나타나 거짓 불일치가 생긴다.
+    - name: 표식 삽입과 기준값 계산
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          psql -X -q -At -v ON_ERROR_STOP=1 -d {{ app_db_name }} <<'SQL'
+          BEGIN;
+          LOCK TABLE orders IN SHARE MODE;
+          INSERT INTO backup_canary (token) VALUES ('{{ run_id }}');
+          SELECT json_build_object(
+            'max_id', coalesce(max(id), 0),
+            'count', count(*),
+            'digest', coalesce(md5(string_agg(id || ':' || item || ':' || qty || ':' || checksum, '|' ORDER BY id)), ''),
+            'last_created_at', max(created_at)
+          ) FROM orders;
+          COMMIT;
+          SQL
+        executable: /bin/bash
+      become_user: postgres
+      register: ref_query
+      changed_when: true
+
+    - name: 기준 시각 기록
+      ansible.builtin.set_fact:
+        reference: "{{ ref_query.stdout | from_json }}"
+        t_reference: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+    # 표식이 담긴 WAL을 지금 닫아 저장소로 보내게 한다. 기다리기만 하면 최대 60초가 걸린다.
+    - name: WAL 세그먼트 전환
+      ansible.builtin.command: psql -X -q -At -c "SELECT pg_walfile_name(pg_switch_wal())"
+      become_user: postgres
+      register: wal_switch
+      changed_when: true
+
+    - name: 해당 WAL이 저장소에 올라갈 때까지 대기
+      ansible.builtin.command: >-
+        psql -X -q -At -c
+        "SELECT last_archived_wal >= '{{ wal_switch.stdout | trim }}' FROM pg_stat_archiver"
+      become_user: postgres
+      register: wal_archived
+      until: wal_archived.stdout | trim == 't'
+      retries: 45
+      delay: 2
+      changed_when: false
+
+    - name: WAL 보관 완료 시각 기록
+      ansible.builtin.set_fact:
+        t_archived: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+- name: 격리 VM에 복원하고 검증
+  hosts: restore
+  become: true
+  gather_facts: false
+  vars:
+    ref_host: "{{ groups['db'][0] }}"
+    reference: "{{ hostvars[ref_host].reference }}"
+    pgdata: "/var/lib/postgresql/{{ pg_version }}/main"
+    pgbin: "/usr/lib/postgresql/{{ pg_version }}/bin"
+    psql_restored: "psql -X -q -At -v ON_ERROR_STOP=1 -d {{ app_db_name }}"
+    # (시험용) INJECT_FAULT=wrong_key면 길이만 같은 엉뚱한 키를 쓴다. 키 없이는 백업을 읽을 수 없어야 한다.
+    restore_key: "{{ ('0' * 32) if inject_fault | default('') == 'wrong_key' else walg_encryption_key }}"
+  tasks:
+    - name: SSH 접속 대기
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Cloud-init 완료 대기
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: 시각 기록 - VM 접속 가능
+      ansible.builtin.set_fact:
+        t_vm_ready: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+    - name: 터널을 통해 S3 게이트웨이에 닿는지 확인
+      ansible.builtin.uri:
+        url: http://127.0.0.1:18080
+        status_code: 200
+
+    - name: WAL-G 설정 디렉터리 생성
+      ansible.builtin.file:
+        path: /etc/wal-g
+        state: directory
+        owner: root
+        group: postgres
+        mode: "0750"
+
+    # 읽기 전용 계정(restore)의 키를 쓴다. 이 VM에서는 백업을 지우거나 덮어쓸 수 없다.
+    - name: WAL-G 환경 파일 배포(읽기 전용 계정)
+      ansible.builtin.copy:
+        dest: /etc/wal-g/env
+        owner: root
+        group: postgres
+        mode: "0640"
+        content: |
+          AWS_ACCESS_KEY_ID={{ s3_users.restore.access_key }}
+          AWS_SECRET_ACCESS_KEY={{ s3_users.restore.secret_key }}
+          AWS_ENDPOINT=http://127.0.0.1:18080
+          AWS_REGION=us-east-1
+          AWS_S3_FORCE_PATH_STYLE=true
+          WALG_S3_PREFIX=s3://{{ s3_users.walg.bucket }}/{{ ref_host }}
+          WALG_LIBSODIUM_KEY={{ restore_key }}
+          WALG_LIBSODIUM_KEY_TRANSFORM=none
+          PGHOST=/var/run/postgresql
+          PGUSER=postgres
+          PGDATA={{ pgdata }}
+      no_log: true
+
+    - name: WAL-G 실행 래퍼 배포
+      ansible.builtin.copy:
+        dest: /usr/local/bin/walg
+        owner: root
+        group: root
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          set -a
+          . /etc/wal-g/env
+          set +a
+          exec /usr/local/bin/wal-g "$@"
+
+    - name: 복원에 쓸 백업 확인
+      ansible.builtin.command: /usr/local/bin/walg backup-list --detail --json
+      become_user: postgres
+      register: backup_list
+      changed_when: false
+
+    - name: PostgreSQL 중지
+      ansible.builtin.systemd_service:
+        name: "postgresql@{{ pg_version }}-main"
+        state: stopped
+
+    - name: 이미지에 들어 있던 빈 클러스터 삭제
+      ansible.builtin.file:
+        path: "{{ pgdata }}"
+        state: absent
+
+    - name: 데이터 디렉터리 생성
+      ansible.builtin.file:
+        path: "{{ pgdata }}"
+        state: directory
+        owner: postgres
+        group: postgres
+        mode: "0700"
+
+    - name: 시각 기록 - 백업 내려받기 시작
+      ansible.builtin.set_fact:
+        t_fetch_start: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+    - name: 최신 백업 내려받기
+      ansible.builtin.command: "timeout --kill-after=30 {{ walg_fetch_timeout }} /usr/local/bin/walg backup-fetch {{ pgdata }} LATEST"
+      become_user: postgres
+      changed_when: true
+
+    - name: 시각 기록 - 백업 내려받기 끝
+      ansible.builtin.set_fact:
+        t_fetch_end: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+    # archive_mode를 끈다. 복원본이 운영 백업 경로에 WAL을 올리면 운영 백업이 오염된다.
+    # (읽기 전용 키라 올릴 수도 없지만, 설정에서도 막아 둔다.)
+    - name: 복구 설정 배포
+      ansible.builtin.copy:
+        dest: "/etc/postgresql/{{ pg_version }}/main/conf.d/90-restore.conf"
+        owner: postgres
+        group: postgres
+        mode: "0644"
+        content: |
+          restore_command = '/usr/local/bin/walg wal-fetch "%f" "%p"'
+          recovery_target_timeline = 'latest'
+          archive_mode = off
+
+    - name: 복구 모드 표시 파일 생성
+      ansible.builtin.file:
+        path: "{{ pgdata }}/recovery.signal"
+        state: touch
+        owner: postgres
+        group: postgres
+        mode: "0600"
+
+    - name: PostgreSQL 시작(WAL 재생 시작)
+      ansible.builtin.systemd_service:
+        name: "postgresql@{{ pg_version }}-main"
+        state: started
+
+    - name: WAL 재생이 끝나고 쓰기 가능한 상태가 될 때까지 대기
+      ansible.builtin.command: psql -X -q -At -c "SELECT pg_is_in_recovery()"
+      become_user: postgres
+      register: in_recovery
+      until: in_recovery.rc == 0 and in_recovery.stdout | trim == 'f'
+      retries: 300
+      delay: 1
+      changed_when: false
+
+    - name: 시각 기록 - DB 사용 가능
+      ansible.builtin.set_fact:
+        t_ready: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+    # 검증기 자체를 시험하기 위한 장치. 격리 VM의 복원본 한 줄을 일부러 바꿔서,
+    # 검증이 이를 실패로 잡아내는지 본다. 운영 DB는 건드리지 않는다.
+    #   INJECT_FAULT=tamper_row backup/restore-verify.sh
+    - name: (시험용) 복원본의 주문 한 줄을 훼손
+      ansible.builtin.command: >-
+        {{ psql_restored }} -c "UPDATE orders SET qty = qty + 1
+        WHERE id = (SELECT min(id) FROM orders)"
+      become_user: postgres
+      when: inject_fault | default('') == 'tamper_row'
+      changed_when: true
+
+    # ---- 검증 ----------------------------------------------------------
+    # 하나가 실패해도 멈추지 않고 전부 실행한 뒤 리포트에 남긴다.
+    - name: 검증 1 - 표식이 복원됐는가
+      ansible.builtin.command: >-
+        {{ psql_restored }} -c "SELECT count(*) FROM backup_canary WHERE token = '{{ run_id }}'"
+      become_user: postgres
+      register: v_canary
+      changed_when: false
+      failed_when: false
+
+    - name: 검증 2, 3 - 기준 시점까지의 건수와 내용 요약값
+      ansible.builtin.command: >-
+        {{ psql_restored }} -c "SELECT json_build_object('count', count(*),
+        'digest', coalesce(md5(string_agg(id || ':' || item || ':' || qty || ':' || checksum, '|' ORDER BY id)), ''))
+        FROM orders WHERE id <= {{ reference.max_id }}"
+      become_user: postgres
+      register: v_agg
+      changed_when: false
+      failed_when: false
+
+    - name: 검증 4 - 행마다 저장된 체크섬이 내용과 맞는가
+      ansible.builtin.command: >-
+        {{ psql_restored }} -c "SELECT count(*) FROM orders
+        WHERE checksum <> encode(sha256(convert_to(item || '|' || qty::text, 'UTF8')), 'hex')"
+      become_user: postgres
+      register: v_rowsum
+      changed_when: false
+      failed_when: false
+
+    - name: 검증 5 준비 - 구조 검사 확장 설치
+      ansible.builtin.command: "{{ psql_restored }} -c 'CREATE EXTENSION IF NOT EXISTS amcheck'"
+      become_user: postgres
+      changed_when: false
+      failed_when: false
+
+    - name: 검증 5 - 테이블과 인덱스의 물리 구조 검사
+      ansible.builtin.command: "{{ pgbin }}/pg_amcheck --heapallindexed -d {{ app_db_name }}"
+      become_user: postgres
+      register: v_amcheck
+      changed_when: false
+      failed_when: false
+
+    - name: 참고 값 수집
+      ansible.builtin.command: >-
+        {{ psql_restored }} -c "SELECT json_build_object('total_rows', (SELECT count(*) FROM orders),
+        'last_created_at', (SELECT max(created_at) FROM orders),
+        'timeline', (SELECT timeline_id FROM pg_control_checkpoint()),
+        'archive_mode', current_setting('archive_mode'))"
+      become_user: postgres
+      register: v_info
+      changed_when: false
+      failed_when: false
+
+    - name: 시각 기록 - 검증 끝
+      ansible.builtin.set_fact:
+        t_verified: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+    - name: 결과 정리
+      ansible.builtin.set_fact:
+        restored_agg: "{{ (v_agg.stdout | from_json) if v_agg.rc == 0 else {'count': -1, 'digest': 'query failed'} }}"
+        restored_info: "{{ (v_info.stdout | from_json) if v_info.rc == 0 else {} }}"
+        backups: "{{ backup_list.stdout | from_json }}"
+
+    - name: 판정 항목 구성
+      ansible.builtin.set_fact:
+        checks:
+          - name: 표식 복원
+            detail: 검증 시작 때 운영 DB에 넣은 표식이 복원본에 있다
+            expected: "1"
+            actual: "{{ v_canary.stdout | default('query failed') | trim }}"
+          - name: 건수 일치
+            detail: "id {{ reference.max_id }} 이하 주문 건수가 운영 DB와 같다"
+            expected: "{{ reference.count | string }}"
+            actual: "{{ restored_agg.count | string }}"
+          - name: 내용 일치
+            detail: 같은 범위의 id, 품목, 수량, 체크섬을 이어 붙인 요약값(MD5)이 운영 DB와 같다
+            expected: "{{ reference.digest }}"
+            actual: "{{ restored_agg.digest }}"
+          - name: 행 무결성
+            detail: 저장된 체크섬이 내용으로 다시 계산한 값과 다른 행의 수
+            expected: "0"
+            actual: "{{ v_rowsum.stdout | default('query failed') | trim }}"
+          - name: 물리 구조
+            detail: pg_amcheck --heapallindexed 종료 코드
+            expected: "0"
+            actual: "{{ v_amcheck.rc | string }}"
+          - name: 운영 백업 보호
+            detail: 복원본의 archive_mode가 꺼져 있다
+            expected: "off"
+            actual: "{{ restored_info.archive_mode | default('unknown') }}"
+
+    # 통과 여부는 여기서 정하지 않는다. 리포트 생성기가 기대값과 실제값을 비교해 판정한다.
+    - name: 결과 파일 작성
+      ansible.builtin.copy:
+        dest: "{{ result_file }}"
+        mode: "0644"
+        content: "{{ result | to_nice_json(indent=2) }}\n"
+      delegate_to: localhost
+      become: false
+      vars:
+        t_ref: "{{ hostvars[ref_host].t_reference | float }}"
+        t_arch: "{{ hostvars[ref_host].t_archived | float }}"
+        result:
+          run_id: "{{ run_id }}"
+          injected_fault: "{{ inject_fault | default('') }}"
+          source_host: "{{ ref_host }}"
+          restore_host: "{{ inventory_hostname }} ({{ ansible_host }}, 격리 네트워크)"
+          backup_used: "{{ backups[-1].backup_name }}"
+          backup_finished_at: "{{ backups[-1].time }}"
+          backups_available: "{{ backups | length }}"
+          reference:
+            canary_token: "{{ run_id }}"
+            max_id: "{{ reference.max_id }}"
+            count: "{{ reference.count }}"
+            digest: "{{ reference.digest }}"
+            wal_segment: "{{ hostvars[ref_host].wal_switch.stdout | trim }}"
+          restored:
+            total_rows: "{{ restored_info.total_rows | default(-1) }}"
+            timeline: "{{ restored_info.timeline | default(-1) }}"
+          timings_seconds:
+            vm_create: "{{ vm_create_seconds | float | round(1) }}"
+            vm_boot_until_ssh: "{{ (t_vm_ready | float - vm_created_at | float) | round(1) }}"
+            wal_archive_wait: "{{ (t_arch | float - t_ref | float) | round(1) }}"
+            backup_fetch: "{{ (t_fetch_end | float - t_fetch_start | float) | round(1) }}"
+            wal_replay_until_writable: "{{ (t_ready | float - t_fetch_end | float) | round(1) }}"
+            verification: "{{ (t_verified | float - t_ready | float) | round(1) }}"
+            restore_start_to_writable: "{{ (t_ready | float - t_fetch_start | float) | round(1) }}"
+          checks: "{{ checks }}"

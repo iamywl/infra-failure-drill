@@ -1,0 +1,81 @@
+---
+# 전체 구성. 몇 번을 실행해도 결과가 같아야 한다(두 번째 실행은 changed=0).
+- name: 모든 VM 공통 구성
+  hosts: all
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: SSH 접속 대기
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Cloud-init 완료 대기
+      ansible.builtin.command: cloud-init status --wait
+      register: cloud_init_status
+      changed_when: false
+      check_mode: false
+      # cloud-init이 오류로 끝나도(종료 코드 1, 2) 멈추지 않는다. cloud-init에 기대는 것은 접속 계정뿐이고,
+      # 패키지를 포함한 나머지는 아래 역할들이 보장한다. 저장소 장애로 cloud-init의 패키지 설치가 실패한 적이 있다.
+      failed_when: cloud_init_status.rc not in [0, 1, 2]
+
+    - name: Cloud-init이 오류로 끝났으면 알림
+      ansible.builtin.debug:
+        msg: "cloud-init이 오류로 끝났다: {{ cloud_init_status.stdout | trim }}. 구성은 계속한다."
+      when: cloud_init_status.rc != 0
+
+    - name: 팩트 수집
+      ansible.builtin.setup:
+  roles:
+    - common
+    - hardening
+
+- name: 백업 저장소 (Ceph S3)
+  hosts: backup
+  become: true
+  roles:
+    - ceph
+
+- name: 데이터베이스
+  hosts: db
+  become: true
+  roles:
+    - postgresql
+    - walg
+
+- name: 웹/앱 서버
+  hosts: web
+  become: true
+  roles:
+    - app
+    - nginx
+
+- name: 설정 파일 백업 (Restic)
+  hosts: all
+  become: true
+  roles:
+    - restic
+
+- name: 로드밸런서
+  hosts: lb
+  become: true
+  roles:
+    - haproxy
+
+# 관측 서버를 먼저 올린다. 수집기가 보낼 곳이 있어야 한다.
+- name: 관측 스택 (지표, 알림, 로그, 대시보드)
+  hosts: obs
+  become: true
+  roles:
+    - victoriametrics
+    - alerting
+    - opensearch
+    - grafana
+
+- name: 지표와 로그 수집기
+  hosts: all
+  become: true
+  roles:
+    # 감사 규칙은 감시할 디렉터리(/etc/restic 등)가 만들어진 뒤에 건다.
+    - auditd
+    - node_exporter
+    - fluentbit

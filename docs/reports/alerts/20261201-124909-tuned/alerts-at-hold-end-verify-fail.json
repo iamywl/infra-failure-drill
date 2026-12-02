@@ -1,0 +1,8 @@
+[
+  {
+    "alertname": "RestoreVerifyFailed",
+    "host": null,
+    "state": "active",
+    "inhibited_by": 0
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "alertname": "HighErrorRate",
+    "host": "ti-web-1",
+    "state": "suppressed",
+    "inhibited_by": 1
+  },
+  {
+    "alertname": "ServiceProbeFailed",
+    "host": "ti-lb-1",
+    "state": "active",
+    "inhibited_by": 0
+  },
+  {
+    "alertname": "HighErrorRate",
+    "host": "ti-web-2",
+    "state": "suppressed",
+    "inhibited_by": 1
+  },
+  {
+    "alertname": "ServiceProbeFailed",
+    "host": "ti-web-2",
+    "state": "active",
+    "inhibited_by": 0
+  },
+  {
+    "alertname": "TargetDown",
+    "host": "ti-db-1",
+    "state": "active",
+    "inhibited_by": 0
+  },
+  {
+    "alertname": "ServiceProbeFailed",
+    "host": "ti-web-1",
+    "state": "active",
+    "inhibited_by": 0
+  },
+  {
+    "alertname": "TargetDown",
+    "host": "ti-db-1",
+    "state": "active",
+    "inhibited_by": 0
+  }
+]

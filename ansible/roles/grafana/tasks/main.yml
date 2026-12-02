@@ -1,0 +1,114 @@
+---
+# 대시보드. 데이터 소스와 대시보드를 파일로 넣어(프로비저닝), 화면에서 손으로 만든 것이 남지 않게 한다.
+- name: 저장소 등록에 필요한 패키지 설치
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+
+- name: Grafana 저장소 등록
+  ansible.builtin.deb822_repository:
+    name: grafana
+    types: deb
+    uris: https://apt.grafana.com
+    suites: stable
+    components: main
+    signed_by: https://apt.grafana.com/gpg.key
+  register: grafana_repo
+
+- name: Grafana 설치
+  ansible.builtin.apt:
+    name: grafana
+    state: present
+    update_cache: "{{ grafana_repo is changed }}"
+
+# 관리자 비밀번호는 처음 시작할 때만 적용된다. 그래서 첫 시작 전에 넣는다.
+- name: Grafana 기본 설정
+  community.general.ini_file:
+    path: /etc/grafana/grafana.ini
+    section: "{{ item.section }}"
+    option: "{{ item.option }}"
+    value: "{{ item.value }}"
+    owner: root
+    group: grafana
+    mode: "0640"
+  loop:
+    - { section: security, option: admin_password, value: "{{ grafana_admin_password }}" }
+    - { section: server, option: http_port, value: "{{ grafana_port }}" }
+    - { section: analytics, option: reporting_enabled, value: "false" }
+    - { section: analytics, option: check_for_updates, value: "false" }
+    - { section: users, option: allow_sign_up, value: "false" }
+  loop_control:
+    label: "{{ item.section }}.{{ item.option }}"
+  no_log: true
+  notify: Restart grafana
+
+- name: OpenSearch 데이터 소스 플러그인 설치
+  ansible.builtin.command: grafana cli --homepath /usr/share/grafana plugins install grafana-opensearch-datasource
+  args:
+    creates: /var/lib/grafana/plugins/grafana-opensearch-datasource
+  notify: Restart grafana
+
+- name: 플러그인 디렉터리 소유자 맞춤
+  ansible.builtin.file:
+    path: /var/lib/grafana/plugins
+    state: directory
+    owner: grafana
+    group: grafana
+    recurse: true
+
+- name: 데이터 소스 설정 배포
+  ansible.builtin.template:
+    src: datasources.yml.j2
+    dest: /etc/grafana/provisioning/datasources/ti.yml
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Restart grafana
+
+- name: 대시보드 공급자 설정 배포
+  ansible.builtin.copy:
+    dest: /etc/grafana/provisioning/dashboards/ti.yml
+    owner: root
+    group: grafana
+    mode: "0640"
+    content: |
+      # Ansible이 관리한다.
+      apiVersion: 1
+      providers:
+        - name: ti
+          folder: TOSS_INFRA
+          type: file
+          allowUiUpdates: false
+          options:
+            path: /etc/grafana/dashboards
+  notify: Restart grafana
+
+- name: 대시보드 디렉터리 생성
+  ansible.builtin.file:
+    path: /etc/grafana/dashboards
+    state: directory
+    owner: root
+    group: grafana
+    mode: "0750"
+
+# 대시보드 파일은 Grafana가 주기적으로 다시 읽는다. 재시작이 필요 없다.
+- name: 대시보드 배포
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../observability/dashboards/"
+    dest: /etc/grafana/dashboards/
+    owner: root
+    group: grafana
+    mode: "0640"
+
+- name: Grafana 실행
+  ansible.builtin.systemd_service:
+    name: grafana-server
+    state: started
+    enabled: true
+
+- name: 서비스 대역에서 오는 Grafana 접속 허용
+  community.general.ufw:
+    rule: allow
+    port: "{{ grafana_port | string }}"
+    proto: tcp
+    from_ip: "{{ svc_cidr }}"

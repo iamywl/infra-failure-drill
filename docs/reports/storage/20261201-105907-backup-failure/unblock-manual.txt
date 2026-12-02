@@ -1,0 +1,9 @@
+Rule deleted
+1796123390
+Status: active
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] 22/tcp                     ALLOW IN    192.168.80.0/24           
+[ 2] 8080/tcp                   ALLOW IN    192.168.80.0/24           
+

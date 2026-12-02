@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Ansible이 관리한다.
+# PostgreSQL 백업을 실행하고, 성공하든 실패하든 결과를 파일로 남긴다.
+#   ti-pg-backup full    전체 백업
+#   ti-pg-backup delta   직전 백업 이후 바뀐 부분만 백업
+# 결과 파일: {{ backup_status_dir }}/pg-backup-<종류>.json
+set -uo pipefail
+
+kind="${1:-delta}"
+case "${kind}" in
+  full) args=(--full) ;;
+  delta) args=() ;;
+  *) echo "사용법: ti-pg-backup full|delta" >&2; exit 2 ;;
+esac
+
+set -a
+# shellcheck disable=SC1091
+. /etc/wal-g/env
+set +a
+
+status_file="{{ backup_status_dir }}/pg-backup-${kind}.json"
+start="$(date +%s)"
+
+# 저장소에 닿지 못하면 WAL-G는 오류를 내지 않고 계속 다시 시도한다(10분 넘게 멈춰 있는 것을 확인했다).
+# 제한 시간을 넘기면 끊고 실패로 기록한다. 이때 종료 코드는 124다.
+# (docs/troubleshooting/006-backup-hangs-when-storage-unreachable.md)
+timeout --kill-after=30 {{ walg_backup_timeout }} /usr/local/bin/wal-g backup-push "${args[@]}" "${PGDATA}"
+rc=$?
+
+retention_rc=0
+if [[ "${rc}" -eq 0 ]]; then
+  # 백업이 성공했을 때만 오래된 백업을 지운다. 실패한 날에 지우면 복구할 수 있는 지점이 줄어든다.
+  timeout --kill-after=30 {{ walg_backup_timeout }} /usr/local/bin/wal-g delete retain FULL {{ walg_retain_full }} --confirm
+  retention_rc=$?
+fi
+
+end="$(date +%s)"
+latest="$(timeout 60 /usr/local/bin/wal-g backup-list 2>/dev/null | tail -n 1 | awk '{print $1}')"
+
+# 임시 파일에 쓴 뒤 이름을 바꿔서, 읽는 쪽이 반쯤 쓰인 파일을 보지 않게 한다.
+tmp="$(mktemp "${status_file}.XXXXXX")"
+cat > "${tmp}" <<JSON
+{
+  "kind": "${kind}",
+  "host": "$(hostname)",
+  "started_at": ${start},
+  "finished_at": ${end},
+  "duration_seconds": $((end - start)),
+  "exit_code": ${rc},
+  "retention_exit_code": ${retention_rc},
+  "latest_backup": "${latest}"
+}
+JSON
+chmod 0644 "${tmp}"
+mv "${tmp}" "${status_file}"
+
+if [[ "${rc}" -ne 0 ]]; then
+  echo "백업 실패 (exit ${rc})" >&2
+  exit "${rc}"
+fi
+exit "${retention_rc}"

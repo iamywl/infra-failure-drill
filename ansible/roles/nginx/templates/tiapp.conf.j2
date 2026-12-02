@@ -1,0 +1,23 @@
+# Ansible이 관리한다. 직접 고치지 않는다.
+server {
+    listen 80 default_server;
+    server_name _;
+
+    server_tokens off;
+
+    # 지표는 관측 서버에만 보여 준다.
+    location = /metrics {
+        allow {{ obs_host }};
+        deny all;
+        proxy_pass http://127.0.0.1:{{ app_port }};
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:{{ app_port }};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 10s;
+    }
+}

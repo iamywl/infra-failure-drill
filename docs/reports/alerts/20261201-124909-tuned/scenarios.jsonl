@@ -1,0 +1,6 @@
+{"name":"app-down","expected":["ServiceProbeFailed"],"hold_seconds":120,"t_inject":1796129349.969578112,"t_restore":1796129470.827363598,"t_end":1796129581.914322863}
+{"name":"db-down","expected":["PostgresDown","ServiceProbeFailed"],"hold_seconds":120,"t_inject":1796129581.930276742,"t_restore":1796129702.994365252,"t_end":1796129866.720509837}
+{"name":"osd-down","expected":["CephOsdDown","CephNotHealthy"],"hold_seconds":150,"t_inject":1796129866.736244732,"t_restore":1796130017.736476176,"t_end":1796130143.952225747}
+{"name":"s3-block","expected":["WalArchiveStuck","BackupFailed"],"hold_seconds":400,"t_inject":1796130143.956977128,"t_restore":1796130545.825744278,"t_end":1796130863.951767152}
+{"name":"verify-fail","expected":["RestoreVerifyFailed"],"hold_seconds":60,"t_inject":1796130863.955071525,"t_restore":1796130987.908619191,"t_end":1796131161.012117260}
+{"name":"app-restart","expected":[],"hold_seconds":150,"t_inject":1796131161.027849592,"t_restore":1796131312.136641924,"t_end":1796131387.158442223}

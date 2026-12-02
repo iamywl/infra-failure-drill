@@ -1,0 +1,39 @@
+---
+# 웹 서버 앞의 로드밸런서. 상태 점검으로 죽은 서버를 빼고, 패치할 서버를 미리 비울 수 있게 한다(7단계).
+- name: HAProxy 설치
+  ansible.builtin.apt:
+    name:
+      - haproxy
+      - socat # 실행 중인 HAProxy에 명령을 보낼 때 쓴다(서버 비우기, 상태 조회)
+    state: present
+
+- name: HAProxy 설정 배포
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: /etc/haproxy/haproxy.cfg
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/haproxy -c -f %s
+  notify: Reload haproxy
+
+- name: HAProxy 실행
+  ansible.builtin.service:
+    name: haproxy
+    state: started
+    enabled: true
+
+- name: 서비스 대역에서 오는 HTTP 허용
+  community.general.ufw:
+    rule: allow
+    port: "80"
+    proto: tcp
+    from_ip: "{{ svc_cidr }}"
+
+- name: 관측 서버에서 오는 HAProxy 지표 수집 허용
+  community.general.ufw:
+    rule: allow
+    port: "{{ haproxy_metrics_port | string }}"
+    proto: tcp
+    from_ip: "{{ obs_host }}"
+    comment: metrics scrape

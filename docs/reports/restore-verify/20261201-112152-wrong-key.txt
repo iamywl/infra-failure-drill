@@ -1,0 +1,23 @@
+# INJECT_FAULT=wrong_key 실행(20261201-112152)의 로그 발췌. 시각은 격리 VM의 KST.
+# backup-fetch가 9분 넘게 끝나지 않아 SIGQUIT으로 중단했다(중단 시각 epoch 1796124723).
+    INFO: 2026/12/01 20:22:44.253966 LATEST backup is: 'base_0000000F0000000000000072_D_0000000F000000000000006F'
+    INFO: 2026/12/01 20:22:44.313023 Delta from base_0000000F000000000000006F_D_0000000F000000000000006C at LSN 0/6F000028
+    INFO: 2026/12/01 20:22:44.393672 Delta from base_0000000F000000000000006C_D_0000000F0000000000000068 at LSN 0/6C000028
+    INFO: 2026/12/01 20:22:44.461669 Delta from base_0000000F0000000000000068 at LSN 0/68000180
+    INFO: 2026/12/01 20:22:44.652233 Finished extraction of part_001.tar.lz4
+    ERROR: 2026/12/01 20:22:44.652281 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk
+    WARNING: 2026/12/01 20:22:44.652485 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.
+    WARNING: 2026/12/01 20:22:44.652520 retries left: 14
+    INFO: 2026/12/01 20:23:44.726843 Finished extraction of part_001.tar.lz4
+    ERROR: 2026/12/01 20:23:44.726869 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk
+    WARNING: 2026/12/01 20:23:44.726977 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.
+    WARNING: 2026/12/01 20:23:44.727005 retries left: 13
+    INFO: 2026/12/01 20:25:44.737756 Finished extraction of part_001.tar.lz4
+    ERROR: 2026/12/01 20:25:44.737775 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk
+    WARNING: 2026/12/01 20:25:44.737868 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.
+    WARNING: 2026/12/01 20:25:44.737879 retries left: 12
+    INFO: 2026/12/01 20:29:44.747405 Finished extraction of part_001.tar.lz4
+    ERROR: 2026/12/01 20:29:44.747421 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk
+    WARNING: 2026/12/01 20:29:44.748955 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.
+    WARNING: 2026/12/01 20:29:44.748979 retries left: 11
+    SIGQUIT: quit

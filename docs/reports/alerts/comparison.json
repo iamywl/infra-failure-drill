@@ -1,0 +1,194 @@
+{
+  "before_runs": [
+    "20261201-120034-baseline",
+    "20261201-124303-baseline-restart"
+  ],
+  "after_runs": [
+    "20261201-124909-tuned",
+    "20261201-132636-tuned-2"
+  ],
+  "scenarios": {
+    "app-down": {
+      "before": {
+        "run": "20261201-120034-baseline",
+        "cause_latency_seconds": {
+          "ServiceProbeFailed": 98.9
+        },
+        "cause_missed": [],
+        "firing_notifications": 2,
+        "resolved_notifications": 2,
+        "alerts_notified": [
+          "ServiceProbeFailed",
+          "TargetDown"
+        ],
+        "alerts_suppressed": null
+      },
+      "after": {
+        "run": "20261201-132636-tuned-2",
+        "cause_latency_seconds": {
+          "ServiceProbeFailed": 92.7
+        },
+        "cause_missed": [],
+        "firing_notifications": 1,
+        "resolved_notifications": 1,
+        "alerts_notified": [
+          "ServiceProbeFailed"
+        ],
+        "alerts_suppressed": [
+          "TargetDown"
+        ]
+      }
+    },
+    "db-down": {
+      "before": {
+        "run": "20261201-120034-baseline",
+        "cause_latency_seconds": {
+          "PostgresDown": 97.8
+        },
+        "cause_missed": [],
+        "firing_notifications": 5,
+        "resolved_notifications": 5,
+        "alerts_notified": [
+          "HighErrorRate",
+          "PostgresDown",
+          "ServiceProbeFailed"
+        ],
+        "alerts_suppressed": null
+      },
+      "after": {
+        "run": "20261201-132636-tuned-2",
+        "cause_latency_seconds": {
+          "PostgresDown": 78.0
+        },
+        "cause_missed": [],
+        "firing_notifications": 1,
+        "resolved_notifications": 1,
+        "alerts_notified": [
+          "PostgresDown"
+        ],
+        "alerts_suppressed": [
+          "ServiceProbeFailed"
+        ]
+      }
+    },
+    "osd-down": {
+      "before": {
+        "run": "20261201-120034-baseline",
+        "cause_latency_seconds": {
+          "CephOsdDown": 96.7
+        },
+        "cause_missed": [],
+        "firing_notifications": 2,
+        "resolved_notifications": 2,
+        "alerts_notified": [
+          "CephNotHealthy",
+          "CephOsdDown"
+        ],
+        "alerts_suppressed": null
+      },
+      "after": {
+        "run": "20261201-124909-tuned",
+        "cause_latency_seconds": {
+          "CephOsdDown": 81.2
+        },
+        "cause_missed": [],
+        "firing_notifications": 1,
+        "resolved_notifications": 1,
+        "alerts_notified": [
+          "CephOsdDown"
+        ],
+        "alerts_suppressed": [
+          "CephNotHealthy"
+        ]
+      }
+    },
+    "s3-block": {
+      "before": {
+        "run": "20261201-120034-baseline",
+        "cause_latency_seconds": {
+          "WalArchiveStuck": 195.7,
+          "BackupFailed": 430.6
+        },
+        "cause_missed": [],
+        "firing_notifications": 2,
+        "resolved_notifications": 2,
+        "alerts_notified": [
+          "BackupFailed",
+          "WalArchiveStuck"
+        ],
+        "alerts_suppressed": null
+      },
+      "after": {
+        "run": "20261201-124909-tuned",
+        "cause_latency_seconds": {
+          "WalArchiveStuck": 180.4,
+          "BackupFailed": 415.3
+        },
+        "cause_missed": [],
+        "firing_notifications": 2,
+        "resolved_notifications": 2,
+        "alerts_notified": [
+          "BackupFailed",
+          "WalArchiveStuck"
+        ],
+        "alerts_suppressed": []
+      }
+    },
+    "verify-fail": {
+      "before": {
+        "run": "20261201-120034-baseline",
+        "cause_latency_seconds": {
+          "RestoreVerifyFailed": 97.8
+        },
+        "cause_missed": [],
+        "firing_notifications": 1,
+        "resolved_notifications": 1,
+        "alerts_notified": [
+          "RestoreVerifyFailed"
+        ],
+        "alerts_suppressed": null
+      },
+      "after": {
+        "run": "20261201-124909-tuned",
+        "cause_latency_seconds": {
+          "RestoreVerifyFailed": 100.3
+        },
+        "cause_missed": [],
+        "firing_notifications": 1,
+        "resolved_notifications": 1,
+        "alerts_notified": [
+          "RestoreVerifyFailed"
+        ],
+        "alerts_suppressed": []
+      }
+    },
+    "app-restart": {
+      "before": {
+        "run": "20261201-124303-baseline-restart",
+        "cause_latency_seconds": {},
+        "cause_missed": [],
+        "firing_notifications": 0,
+        "resolved_notifications": 0,
+        "alerts_notified": [],
+        "alerts_suppressed": null
+      },
+      "after": {
+        "run": "20261201-124909-tuned",
+        "cause_latency_seconds": {},
+        "cause_missed": [],
+        "firing_notifications": 0,
+        "resolved_notifications": 0,
+        "alerts_notified": [],
+        "alerts_suppressed": []
+      }
+    }
+  },
+  "firing_notifications_total": {
+    "before": 12,
+    "after": 6
+  },
+  "cause_missed_total": {
+    "before": 0,
+    "after": 0
+  }
+}

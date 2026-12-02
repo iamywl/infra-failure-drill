@@ -1,0 +1,45 @@
+{
+  "run_id": "20261201-104104",
+  "scenario": "disk-loss",
+  "archive_timeout": "10s",
+  "warmup_seconds": "46.4",
+  "condition": "",
+  "target_time_utc": null,
+  "requests": {
+    "sent": 410,
+    "acked": 346,
+    "failed": 64
+  },
+  "acked_before_boundary": 234,
+  "lost_acked_orders": 32,
+  "measured_rpo_seconds": 6.3,
+  "acked_after_boundary_discarded_by_design": 0,
+  "measured_rto_seconds": 12.9,
+  "service_outage_seconds": 12.8,
+  "recovery_playbook_seconds": 19.9,
+  "restore": {
+    "after": {
+      "last_order_at": "2026-12-01T19:42:07.647748+09:00",
+      "orders": 4145,
+      "timeline": 10
+    },
+    "backup_started_at": "2026-12-01T10:40:44.669748Z",
+    "backup_used": "base_000000090000000000000049",
+    "previous_data_kept": false,
+    "target_time": "최신 시점",
+    "timings_seconds": {
+      "backup_fetch": "6.7",
+      "follow_up_full_backup": "5.0",
+      "stop_and_prepare": "3.3",
+      "total_until_writable": "13.9",
+      "wal_replay_until_writable": "4.0"
+    }
+  },
+  "clock": {
+    "fault": "10:41:52.359",
+    "recover_start": "10:41:52.577",
+    "first_failure": "10:41:52.423",
+    "first_ok_after_recovery": "10:42:05.268",
+    "recover_playbook_end": "10:42:12.465"
+  }
+}

@@ -1,0 +1,17 @@
+# 드리프트 점검: 20261201-135912
+
+- 판정: **어긋남 있음**
+
+| 호스트 | 어긋난 작업 | 실패한 작업 |
+|---|---|---|
+| ti-backup-1 | 1 | 0 |
+| ti-db-1 | 1 | 0 |
+| ti-obs-1 | 0 | 1 |
+| ti-web-1 | 2 | 0 |
+| ti-web-2 | 1 | 0 |
+  어긋남  ti-backup-1: hardening : 커널 매개변수 (Network Configuration, Additional Process Hardening)
+  어긋남  ti-db-1: walg : 백업 타이머 켜기
+  실패    ti-obs-1: auditd : 적재 결과 확인
+  어긋남  ti-web-1: common : SSH 보안 설정
+  어긋남  ti-web-1: hardening : Restart ssh
+  어긋남  ti-web-2: hardening : 예약 작업 설정의 권한 (Configure cron)

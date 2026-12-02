@@ -1,0 +1,41 @@
+# Ansible이 관리한다. 직접 고치지 않는다.
+global
+    log /dev/log local0
+    user haproxy
+    group haproxy
+    daemon
+    # 실행 중에 서버를 비우거나(drain) 상태를 조회하는 통로. 이 VM의 root만 쓸 수 있다.
+    stats socket /run/haproxy/admin.sock mode 660 level admin
+    stats timeout 30s
+
+defaults
+    log global
+    mode http
+    option httplog
+    option dontlognull
+    timeout connect 3s
+    timeout client 30s
+    timeout server 15s
+    # 서버에 연결하지 못했으면 다른 서버로 한 번 다시 보낸다. 연결조차 안 된 요청은 다시 보내도 중복되지 않는다.
+    retries 2
+    option redispatch
+
+frontend web
+    bind :80
+    default_backend app
+
+backend app
+    balance roundrobin
+    # DB까지 확인하는 /healthz로 점검한다. 2초마다, 2번 실패하면 빼고 2번 성공하면 다시 넣는다.
+    option httpchk GET /healthz
+    http-check expect status 200
+    default-server inter 2s fall 2 rise 2
+{% for host in groups['web'] | sort %}
+    server {{ host }} {{ hostvars[host].ansible_host }}:80 check
+{% endfor %}
+
+# 지표(Prometheus 형식). 관측 서버만 수집한다(방화벽).
+frontend metrics
+    bind :{{ haproxy_metrics_port }}
+    http-request use-service prometheus-exporter if { path /metrics }
+    no log

@@ -1,0 +1,20 @@
+#cloud-config
+hostname: ${hostname}
+manage_etc_hosts: true
+timezone: Asia/Seoul
+
+ssh_pwauth: false
+disable_root: true
+users:
+  - name: ops
+    gecos: Operations
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+# 인터넷이 없으므로 패키지를 받지 않는다. 필요한 것은 이미지에 미리 넣어 두었다.
+package_update: false
+package_upgrade: false

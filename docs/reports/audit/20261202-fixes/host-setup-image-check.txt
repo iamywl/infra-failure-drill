@@ -1,0 +1,21 @@
+# host-setup.sh 이미지 검증 시험 (2026-12-02 01:44:21 UTC)
+## 1) 해시 기록이 없는 기존 캐시로 실행
+[1/3] 클라우드 이미지
+  이미 있음(현재 SHA256SUMS와 일치, 해시 기록함): /home/ywlee/.cache/ti/noble-server-cloudimg-amd64.img
+[2/3] SSH 키
+  이미 있음: /home/ywlee/.ssh/ti_ed25519
+[3/3] AppArmor 규칙
+  이미 있음: /etc/apparmor.d/local/abstractions/libvirt-qemu
+완료
+종료 코드 0
+noble-server-cloudimg-amd64.img
+noble-server-cloudimg-amd64.img.sha256
+restore-base.qcow2
+## 2) 다시 실행(기록한 해시와 대조)
+[1/3] 클라우드 이미지
+  이미 있음(검증 당시의 해시와 일치): /home/ywlee/.cache/ti/noble-server-cloudimg-amd64.img
+[2/3] SSH 키
+## 3) 기록된 해시가 이미지와 다를 때(기록 파일을 잠시 다른 값으로 바꿔 시험, 시험 뒤 원복)
+[1/3] 클라우드 이미지
+  캐시된 이미지가 검증 당시의 해시와 다르다: /home/ywlee/.cache/ti/noble-server-cloudimg-amd64.img
+종료 코드 1

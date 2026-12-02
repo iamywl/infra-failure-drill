@@ -1,0 +1,86 @@
+---
+# 알림 경로: vmalert(규칙 평가) → Alertmanager(묶기, 반복 억제) → 수신기.
+# 이 환경은 외부로 알림을 보내지 않는다. 대신 수신기가 받은 알림을 파일에 한 줄씩 적어,
+# "실제로 사람에게 갔을 알림이 몇 건인가"를 셀 수 있게 한다(5단계 비교의 근거).
+- name: Alertmanager 설치
+  ansible.builtin.apt:
+    name: prometheus-alertmanager
+    state: present
+
+- name: 알림 수신기 계정 생성
+  ansible.builtin.user:
+    name: ti-alert-sink
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: 알림 기록 디렉터리 생성
+  ansible.builtin.file:
+    path: "{{ alert_sink_log | dirname }}"
+    state: directory
+    owner: ti-alert-sink
+    group: ti-alert-sink
+    mode: "0755"
+
+- name: 알림 수신기 배포
+  ansible.builtin.copy:
+    src: ti-alert-sink.py
+    dest: /usr/local/bin/ti-alert-sink
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart ti-alert-sink
+
+- name: 알림 수신기 유닛 배포
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/ti-alert-sink.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Ansible이 관리한다.
+      [Unit]
+      Description=Alert webhook receiver that appends notifications to a JSONL file
+      After=network.target
+
+      [Service]
+      User=ti-alert-sink
+      Group=ti-alert-sink
+      ExecStart=/usr/local/bin/ti-alert-sink --port {{ alert_sink_port }} --out {{ alert_sink_log }}
+      Restart=on-failure
+      NoNewPrivileges=true
+      ProtectSystem=strict
+      ProtectHome=true
+      PrivateTmp=true
+      ReadWritePaths={{ alert_sink_log | dirname }}
+
+      [Install]
+      WantedBy=multi-user.target
+  notify: Restart ti-alert-sink
+
+- name: Alertmanager 설정 배포
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../observability/alertmanager.yml"
+    dest: /etc/prometheus/alertmanager.yml
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/bin/amtool check-config %s
+  notify: Restart alertmanager
+
+- name: 서비스 실행
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  loop:
+    - ti-alert-sink
+    - prometheus-alertmanager
+
+- name: 서비스 대역에서 오는 Alertmanager 조회 허용
+  community.general.ufw:
+    rule: allow
+    port: "{{ alertmanager_port | string }}"
+    proto: tcp
+    from_ip: "{{ svc_cidr }}"

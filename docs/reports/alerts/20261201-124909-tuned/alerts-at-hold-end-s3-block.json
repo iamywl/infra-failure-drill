@@ -1,0 +1,14 @@
+[
+  {
+    "alertname": "WalArchiveStuck",
+    "host": "ti-db-1",
+    "state": "active",
+    "inhibited_by": 0
+  },
+  {
+    "alertname": "BackupFailed",
+    "host": "ti-db-1",
+    "state": "active",
+    "inhibited_by": 0
+  }
+]

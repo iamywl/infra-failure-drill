@@ -1,0 +1,12 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadOnlyForRestoreVerification",
+      "Effect": "Allow",
+      "Principal": {"AWS": [{% for reader in item.value.readers %}"arn:aws:iam:::user/{{ reader }}"{{ "," if not loop.last }}{% endfor %}]},
+      "Action": ["s3:GetObject", "s3:ListBucket", "s3:GetBucketLocation"],
+      "Resource": ["arn:aws:s3:::{{ item.value.bucket }}", "arn:aws:s3:::{{ item.value.bucket }}/*"]
+    }
+  ]
+}

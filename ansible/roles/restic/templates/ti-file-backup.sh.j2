@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Ansible이 관리한다.
+# 설정 파일을 백업하고, 성공하든 실패하든 결과를 파일로 남긴다.
+# 결과 파일: {{ backup_status_dir }}/file-backup.json
+set -uo pipefail
+
+set -a
+# shellcheck disable=SC1091
+. /etc/restic/env
+set +a
+
+host="$(hostname)"
+status_file="{{ backup_status_dir }}/file-backup.json"
+start="$(date +%s)"
+
+# 저장소에 닿지 못해 멈추는 경우에 대비해 제한 시간을 둔다. 넘기면 종료 코드 124로 실패를 기록한다.
+timeout --kill-after=30 {{ restic_backup_timeout }} /usr/bin/restic backup {{ restic_paths | join(' ') }} \
+  --host "${host}" --tag scheduled --exclude-file /etc/restic/excludes --quiet
+rc=$?
+
+forget_rc=0
+if [[ "${rc}" -eq 0 ]]; then
+  # 보관 기간이 지난 스냅샷의 목록만 지운다. 실제 데이터 정리(prune)는 주간 유지보수에서 한다.
+  timeout --kill-after=30 {{ restic_backup_timeout }} /usr/bin/restic forget --host "${host}" --tag scheduled \
+    --keep-daily {{ restic_keep_daily }} --keep-weekly {{ restic_keep_weekly }} --quiet
+  forget_rc=$?
+fi
+
+end="$(date +%s)"
+snapshot="$(timeout 60 /usr/bin/restic snapshots --host "${host}" --latest 1 --json 2>/dev/null | jq -r '.[0].short_id // ""')"
+
+tmp="$(mktemp "${status_file}.XXXXXX")"
+cat > "${tmp}" <<JSON
+{
+  "kind": "file",
+  "host": "${host}",
+  "started_at": ${start},
+  "finished_at": ${end},
+  "duration_seconds": $((end - start)),
+  "exit_code": ${rc},
+  "retention_exit_code": ${forget_rc},
+  "latest_snapshot": "${snapshot}"
+}
+JSON
+chmod 0644 "${tmp}"
+mv "${tmp}" "${status_file}"
+
+if [[ "${rc}" -ne 0 ]]; then
+  echo "파일 백업 실패 (exit ${rc})" >&2
+  exit "${rc}"
+fi
+exit "${forget_rc}"

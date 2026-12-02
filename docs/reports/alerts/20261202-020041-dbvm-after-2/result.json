@@ -1,0 +1,26 @@
+{
+  "scenarios": [
+    {
+      "scenario": "db-vm-down",
+      "hold_seconds": 150,
+      "expected_alert_latency_seconds": {
+        "PostgresDown": 57.6
+      },
+      "first_detection_seconds": 57.6,
+      "missed": [],
+      "unexpected_alerts": [
+        "TargetDown"
+      ],
+      "notifications_firing": 2,
+      "notifications_resolved": 2,
+      "notifications_total": 4,
+      "distinct_alerts_fired": [
+        "PostgresDown",
+        "TargetDown"
+      ]
+    }
+  ],
+  "notifications_total": 4,
+  "notifications_firing_total": 2,
+  "missed_total": 0
+}

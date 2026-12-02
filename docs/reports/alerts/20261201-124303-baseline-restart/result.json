@@ -1,0 +1,19 @@
+{
+  "scenarios": [
+    {
+      "scenario": "app-restart",
+      "hold_seconds": 150,
+      "expected_alert_latency_seconds": {},
+      "first_detection_seconds": null,
+      "missed": [],
+      "unexpected_alerts": [],
+      "notifications_firing": 0,
+      "notifications_resolved": 0,
+      "notifications_total": 0,
+      "distinct_alerts_fired": []
+    }
+  ],
+  "notifications_total": 0,
+  "notifications_firing_total": 0,
+  "missed_total": 0
+}

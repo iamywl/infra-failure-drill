@@ -1,0 +1,44 @@
+{
+  "run_id": "20261201-103345",
+  "scenario": "disk-loss",
+  "target_time_utc": null,
+  "requests": {
+    "sent": 546,
+    "acked": 481,
+    "failed": 65
+  },
+  "acked_before_boundary": 375,
+  "lost_acked_orders": 0,
+  "measured_rpo_seconds": 0.0,
+  "acked_after_boundary_discarded_by_design": 1,
+  "measured_rto_seconds": 13.9,
+  "service_outage_seconds": 13.0,
+  "recovery_playbook_seconds": 18.0,
+  "restore": {
+    "after": {
+      "last_order_at": "2026-12-01T19:35:17.003556+09:00",
+      "orders": 2855,
+      "timeline": 6
+    },
+    "backup_started_at": "2026-12-01T10:25:01.537991Z",
+    "backup_used": "base_000000050000000000000018",
+    "previous_data_kept": false,
+    "target_time": "최신 시점",
+    "timings_seconds": {
+      "backup_fetch": "6.1",
+      "follow_up_full_backup": "3.9",
+      "stop_and_prepare": "3.3",
+      "total_until_writable": "13.2",
+      "wal_replay_until_writable": "3.8"
+    }
+  },
+  "clock": {
+    "fault": "10:35:01.479",
+    "recover_start": "10:35:02.582",
+    "first_failure": "10:35:02.378",
+    "first_ok_after_recovery": "10:35:15.407",
+    "recover_playbook_end": "10:35:20.598"
+  },
+  "archive_timeout": "10s",
+  "condition": "장애 시각을 호스트에서 기록(약 0.9초 앞섬)"
+}

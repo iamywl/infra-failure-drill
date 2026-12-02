@@ -1,0 +1,23 @@
+  cluster:
+    id:     471711cf-04cf-4a8c-9ad5-cb3396294b45
+    health: HEALTH_OK
+ 
+  services:
+    mon: 1 daemons, quorum ti-backup-1 (age 2h)
+    mgr: ti-backup-1(active, since 2h)
+    osd: 3 osds: 3 up (since 8m), 3 in (since 2h)
+    rgw: 1 daemon active (1 hosts, 1 zones)
+ 
+  data:
+    pools:   7 pools, 162 pgs
+    objects: 366 objects, 24 MiB
+    usage:   216 MiB used, 45 GiB / 45 GiB avail
+    pgs:     162 active+clean
+ 
+
+ID  CLASS  WEIGHT   TYPE NAME             STATUS  REWEIGHT  PRI-AFF
+-1         0.04376  root default                                   
+-2         0.04376      host ti-backup-1                           
+ 2         0.01459          osd.2             up   1.00000  1.00000
+ 3         0.01459          osd.3             up   1.00000  1.00000
+ 1    hdd  0.01459          osd.1             up   1.00000  1.00000

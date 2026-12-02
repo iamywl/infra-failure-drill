@@ -1,0 +1,20 @@
+2026-12-01T20:11:36+09:00 ti-db-1 ti-pg-backup[53195]: INFO: 2026/12/01 20:11:36.431342 backup_label
+2026-12-01T20:11:36+09:00 ti-db-1 ti-pg-backup[53195]: INFO: 2026/12/01 20:11:36.431386 tablespace_map
+2026-12-01T20:11:36+09:00 ti-db-1 ti-pg-backup[53195]: INFO: 2026/12/01 20:11:36.431929 Finished writing part 3 of backup base_0000000F000000000000006F_D_0000000F000000000000006C.
+2026-12-01T20:11:36+09:00 ti-db-1 ti-pg-backup[53195]: INFO: 2026/12/01 20:11:36.450307 Querying pg_database
+2026-12-01T20:11:36+09:00 ti-db-1 ti-pg-backup[53195]: {base_0000000F000000000000006F_D_0000000F000000000000006C default}
+2026-12-01T20:11:36+09:00 ti-db-1 ti-pg-backup[53195]: INFO: 2026/12/01 20:11:36.500018 Wrote backup with name base_0000000F000000000000006F_D_0000000F000000000000006C to storage default
+2026-12-01T20:11:36+09:00 ti-db-1 ti-pg-backup[53195]: INFO: 2026/12/01 20:11:36.500027 WAL journal counting mode is disabled: option is disabled
+2026-12-01T20:11:36+09:00 ti-db-1 ti-pg-backup[54118]: INFO: 2026/12/01 20:11:36.520143 Backup to delete will be searched in storages: [default]
+2026-12-01T20:11:37+09:00 ti-db-1 ti-pg-backup[54118]: INFO: 2026/12/01 20:11:37.991942 Start delete
+2026-12-01T20:11:38+09:00 ti-db-1 ti-pg-backup[54118]: INFO: 2026/12/01 20:11:38.940551 Evaluating objects for deletion...
+2026-12-01T20:11:38+09:00 ti-db-1 ti-pg-backup[54118]: INFO: 2026/12/01 20:11:38.942120 No objects matched the deletion criteria.
+2026-12-01T20:11:39+09:00 ti-db-1 systemd[1]: ti-pg-backup@delta.service: Deactivated successfully.
+2026-12-01T20:11:39+09:00 ti-db-1 systemd[1]: Finished ti-pg-backup@delta.service - PostgreSQL delta backup to S3 (WAL-G).
+2026-12-01T20:13:42+09:00 ti-db-1 systemd[1]: Starting ti-pg-backup@delta.service - PostgreSQL delta backup to S3 (WAL-G)...
+2026-12-01T20:13:42+09:00 ti-db-1 ti-pg-backup[56976]: INFO: 2026/12/01 20:13:42.792723 Backup will be pushed to storage: default
+2026-12-01T20:18:42+09:00 ti-db-1 ti-pg-backup[56976]: ERROR: 2026/12/01 20:18:42.775938 list folder in storage "default": failed to list s3 folder: 'ti-db-1/basebackups_005/': operation error S3: ListObjectsV2, context canceled
+2026-12-01T20:19:42+09:00 ti-db-1 ti-pg-backup[56970]: 백업 실패 (exit 124)
+2026-12-01T20:19:42+09:00 ti-db-1 systemd[1]: ti-pg-backup@delta.service: Main process exited, code=exited, status=124/n/a
+2026-12-01T20:19:42+09:00 ti-db-1 systemd[1]: ti-pg-backup@delta.service: Failed with result 'exit-code'.
+2026-12-01T20:19:42+09:00 ti-db-1 systemd[1]: Failed to start ti-pg-backup@delta.service - PostgreSQL delta backup to S3 (WAL-G).

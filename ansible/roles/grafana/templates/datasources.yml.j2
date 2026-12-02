@@ -1,0 +1,24 @@
+# Ansible이 관리한다.
+apiVersion: 1
+datasources:
+  - name: VictoriaMetrics
+    uid: victoriametrics
+    type: prometheus
+    access: proxy
+    url: http://127.0.0.1:{{ vm_port }}
+    isDefault: true
+    jsonData:
+      timeInterval: {{ vm_scrape_interval }}
+{% for tag in ['journal', 'audit', 'nginx', 'postgres'] %}
+  - name: Logs-{{ tag }}
+    uid: logs-{{ tag }}
+    type: grafana-opensearch-datasource
+    access: proxy
+    url: http://127.0.0.1:{{ opensearch_port }}
+    jsonData:
+      database: "ti-{{ tag }}-*"
+      timeField: "@timestamp"
+      flavor: opensearch
+      version: "3.0.0"
+      maxConcurrentShardRequests: 5
+{% endfor %}

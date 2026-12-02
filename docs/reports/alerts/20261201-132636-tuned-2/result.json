@@ -1,0 +1,42 @@
+{
+  "scenarios": [
+    {
+      "scenario": "db-down",
+      "hold_seconds": 120,
+      "expected_alert_latency_seconds": {
+        "PostgresDown": 78.0,
+        "ServiceProbeFailed": null
+      },
+      "first_detection_seconds": 78.0,
+      "missed": [
+        "ServiceProbeFailed"
+      ],
+      "unexpected_alerts": [],
+      "notifications_firing": 1,
+      "notifications_resolved": 1,
+      "notifications_total": 2,
+      "distinct_alerts_fired": [
+        "PostgresDown"
+      ]
+    },
+    {
+      "scenario": "app-down",
+      "hold_seconds": 120,
+      "expected_alert_latency_seconds": {
+        "ServiceProbeFailed": 92.7
+      },
+      "first_detection_seconds": 92.7,
+      "missed": [],
+      "unexpected_alerts": [],
+      "notifications_firing": 1,
+      "notifications_resolved": 1,
+      "notifications_total": 2,
+      "distinct_alerts_fired": [
+        "ServiceProbeFailed"
+      ]
+    }
+  ],
+  "notifications_total": 4,
+  "notifications_firing_total": 2,
+  "missed_total": 1
+}

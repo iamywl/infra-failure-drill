@@ -1,0 +1,15 @@
+# Alertmanager 설정. ansible/roles/alerting이 관측 서버에 배포한다.
+# 4단계의 기준선이다. 묶기와 억제 규칙은 5단계에서 측정하며 다듬는다.
+---
+route:
+  receiver: sink
+  group_by: [alertname, host]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: sink
+    webhook_configs:
+      - url: http://127.0.0.1:9099/
+        send_resolved: true

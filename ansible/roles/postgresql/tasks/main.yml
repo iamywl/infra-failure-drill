@@ -1,0 +1,82 @@
+---
+# 디스크 준비는 별도 파일로 둔다. 디스크를 잃은 뒤의 복구 플레이북(pitr-restore.yml)도 같은 작업을 쓴다.
+- name: 데이터 디스크 준비
+  ansible.builtin.import_tasks: disk.yml
+
+- name: PostgreSQL 설치
+  ansible.builtin.apt:
+    name:
+      - "postgresql-{{ pg_version }}"
+      - python3-psycopg2
+    state: present
+
+- name: PostgreSQL 설정
+  ansible.builtin.copy:
+    dest: "/etc/postgresql/{{ pg_version }}/main/conf.d/10-ti.conf"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+    content: |
+      # Ansible이 관리한다. 직접 고치지 않는다.
+      listen_addresses = '*'
+      password_encryption = 'scram-sha-256'
+      log_connections = on
+      log_disconnections = on
+      log_line_prefix = '%m [%p] %q%u@%d/%a '
+  notify: Restart postgresql
+
+- name: 앱 계정의 접속을 서비스 대역에서만 허용
+  community.postgresql.postgresql_pg_hba:
+    dest: "/etc/postgresql/{{ pg_version }}/main/pg_hba.conf"
+    contype: host
+    databases: "{{ app_db_name }}"
+    users: "{{ app_db_user }}"
+    source: "{{ svc_cidr }}"
+    method: scram-sha-256
+  notify: Reload postgresql
+
+- name: PostgreSQL 실행
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+# 설정이 바뀌었다면 계정을 만들기 전에 반영한다.
+- name: 대기 중인 핸들러 실행
+  ansible.builtin.meta: flush_handlers
+
+- name: 앱 DB 계정 생성
+  community.postgresql.postgresql_user:
+    name: "{{ app_db_user }}"
+    password: "{{ app_db_password }}"
+  become_user: postgres
+  no_log: true
+
+- name: 앱 데이터베이스 생성
+  community.postgresql.postgresql_db:
+    name: "{{ app_db_name }}"
+    owner: "{{ app_db_user }}"
+    encoding: UTF8
+  become_user: postgres
+
+# 스키마 파일이 바뀌었을 때만 핸들러가 적용한다. SQL 자체도 IF NOT EXISTS로 작성해 다시 실행해도 안전하다.
+- name: 스키마 파일 복사
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../app/schema.sql"
+    dest: /var/lib/postgresql/schema.sql
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify: Apply schema
+
+- name: 스키마 변경 즉시 반영
+  ansible.builtin.meta: flush_handlers
+
+- name: 웹 서버에서 오는 DB 접속만 허용
+  community.general.ufw:
+    rule: allow
+    port: "5432"
+    proto: tcp
+    from_ip: "{{ hostvars[item].ansible_host }}"
+    comment: "{{ item }}"
+  loop: "{{ groups['web'] }}"

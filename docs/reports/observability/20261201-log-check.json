@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-12-01T12:33:07Z",
+  "audit_read_of_backup_key": {
+    "hits": 1,
+    "sample": "type=SYSCALL msg=audit(1796128623.448:7721): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffeaa76eedd a2=0 a3=0 items=1 ppid=90537 pid=90538 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=377 comm=\"cat\" exe=\"/usr/bin/cat\" subj=unconfined key=\"ti-backup-secret\"\u001dARCH=x86_64 SYSCALL=openat AUID=\"ops\" UID=\"root\" GID=\"root\" EUID=\"root\" SUID=\"root\" FSUID=\"root\" EGID=\"root\" SGID=\"root\" FSGID=\"root\"",
+    "checked_at": "2026-12-01T12:37:03Z"
+  },
+  "nginx": {
+    "hits_5xx_during_db_down": 17,
+    "by_host": {
+      "ti-web-2": 9,
+      "ti-web-1": 8
+    },
+    "by_code": {
+      "503": 17
+    }
+  },
+  "postgres_shutdown_lines_during_db_down": 1,
+  "journal_lines_for_pg_backup_delta_unit": 31,
+  "audit_read_of_backup_key_before_fix": {
+    "hits": 0,
+    "sample": null
+  }
+}

@@ -1,0 +1,55 @@
+---
+# 누가 무엇을 바꿨는지 남긴다. 규칙은 "사고 뒤에 물어볼 질문"에서 거꾸로 골랐다:
+# 계정과 권한이 바뀌었는가, 접속 설정이 바뀌었는가, 백업 키를 누가 읽었는가, 누가 root 권한으로 무엇을 실행했는가.
+- name: Auditd 설치
+  ansible.builtin.apt:
+    name:
+      - auditd
+      - audispd-plugins
+    state: present
+
+- name: 감사 규칙 배포
+  ansible.builtin.template:
+    src: 50-ti.rules.j2
+    dest: /etc/audit/rules.d/50-ti.rules
+    owner: root
+    group: root
+    mode: "0640"
+  register: audit_rules_file
+
+- name: Auditd 실행
+  ansible.builtin.service:
+    name: auditd
+    state: started
+    enabled: true
+
+# 규칙 적재를 핸들러에 맡기지 않는다. 파일을 바꾼 실행이 다른 작업에서 실패하면 핸들러가 돌지 않고,
+# 다음 실행에서는 파일이 그대로라 다시 불리지도 않는다. 그 결과 커널에는 옛 규칙이 남는다
+# (docs/troubleshooting/007-audit-rules-not-loaded.md). 커널에 실제로 올라간 규칙을 매번 확인한다.
+- name: 커널에 적재된 규칙 확인
+  ansible.builtin.shell:
+    cmd: set -o pipefail; auditctl -l | grep -c -- 'ti-' || true
+    executable: /bin/bash
+  register: audit_loaded
+  changed_when: false
+  check_mode: false
+
+- name: 파일에 적힌 규칙 수 확인
+  ansible.builtin.command: grep -c '^-' /etc/audit/rules.d/50-ti.rules
+  register: audit_expected
+  changed_when: false
+  check_mode: false
+
+- name: 감사 규칙 적재
+  ansible.builtin.command: augenrules --load
+  when: audit_rules_file is changed or audit_loaded.stdout | trim != audit_expected.stdout | trim
+  changed_when: true
+
+- name: 적재 결과 확인
+  ansible.builtin.shell:
+    cmd: set -o pipefail; auditctl -l | grep -c -- 'ti-' || true
+    executable: /bin/bash
+  register: audit_loaded_after
+  changed_when: false
+  check_mode: false
+  failed_when: audit_loaded_after.stdout | trim != audit_expected.stdout | trim

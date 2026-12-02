@@ -1,0 +1,37 @@
+#cloud-config
+hostname: ${hostname}
+fqdn: ${hostname}.${domain}
+manage_etc_hosts: true
+timezone: Asia/Seoul
+
+# 비밀번호 로그인은 처음부터 막고, 키로만 접속하는 운영 계정 하나만 만든다.
+ssh_pwauth: false
+disable_root: true
+users:
+  - name: ops
+    gecos: Operations
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+# 기본 저장소(archive, security)가 응답하지 않으면 첫 부팅의 패키지 설치가 멈춘다(트러블슈팅 008).
+# 그래서 처음부터 미러를 쓴다. 보안 업데이트도 같은 미러에서 받는다.
+apt:
+  primary:
+    - arches: [default]
+      uri: ${apt_mirror}
+  security:
+    - arches: [default]
+      uri: ${apt_mirror}
+
+# Ansible이 접속해 일할 수 있는 최소한만 설치한다. 나머지 구성은 전부 Ansible이 맡는다.
+package_update: true
+packages:
+  - python3
+  - qemu-guest-agent
+
+runcmd:
+  - systemctl enable --now qemu-guest-agent

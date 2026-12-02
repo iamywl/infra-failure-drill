@@ -1,0 +1,119 @@
+---
+# 지표 저장소(VictoriaMetrics 단일 노드)와 알림 규칙 평가기(vmalert).
+# 수집도 VictoriaMetrics가 직접 한다. VM 5대 규모에서 수집기를 따로 둘 이유가 없다.
+- name: 서비스 계정 생성
+  ansible.builtin.user:
+    name: victoriametrics
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/lib/victoria-metrics
+    create_home: false
+
+- name: 디렉터리 생성
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "0755"
+  loop:
+    - { path: "/opt/victoriametrics-{{ vm_version }}", owner: root }
+    - { path: /etc/victoriametrics, owner: root }
+    - { path: /etc/victoriametrics/rules, owner: root }
+    - { path: /var/lib/victoria-metrics, owner: victoriametrics }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: 배포 파일 내려받기(체크섬 검증)
+  ansible.builtin.get_url:
+    url: "https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/{{ vm_version }}/{{ item.name }}-linux-amd64-{{ vm_version }}.tar.gz"
+    dest: "/opt/{{ item.name }}-linux-amd64-{{ vm_version }}.tar.gz"
+    checksum: "sha256:{{ item.sha256 }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { name: victoria-metrics, sha256: "{{ vm_sha256 }}" }
+    - { name: vmutils, sha256: "{{ vmutils_sha256 }}" }
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: 압축 풀기
+  ansible.builtin.unarchive:
+    src: "/opt/{{ item.name }}-linux-amd64-{{ vm_version }}.tar.gz"
+    dest: "/opt/victoriametrics-{{ vm_version }}"
+    remote_src: true
+    creates: "/opt/victoriametrics-{{ vm_version }}/{{ item.creates }}"
+  loop:
+    - { name: victoria-metrics, creates: victoria-metrics-prod }
+    - { name: vmutils, creates: vmalert-prod }
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: 실행 파일 연결
+  ansible.builtin.file:
+    src: "/opt/victoriametrics-{{ vm_version }}/{{ item }}"
+    dest: "/usr/local/bin/{{ item }}"
+    state: link
+  loop:
+    - victoria-metrics-prod
+    - vmalert-prod
+  notify:
+    - Restart victoriametrics
+    - Restart vmalert
+
+- name: 외부에서 서비스를 두드려 보는 탐침 설치
+  ansible.builtin.apt:
+    name: prometheus-blackbox-exporter
+    state: present
+
+- name: 수집 대상 설정 배포
+  ansible.builtin.template:
+    src: scrape.yml.j2
+    dest: /etc/victoriametrics/scrape.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload victoriametrics
+
+- name: 알림 규칙 배포
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../observability/rules/"
+    dest: /etc/victoriametrics/rules/
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart vmalert
+
+- name: 유닛 배포
+  ansible.builtin.template:
+    src: "{{ item }}.service.j2"
+    dest: "/etc/systemd/system/{{ item }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - victoriametrics
+    - vmalert
+  notify:
+    - Restart victoriametrics
+    - Restart vmalert
+
+- name: 서비스 실행
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  loop:
+    - victoriametrics
+    - vmalert
+    - prometheus-blackbox-exporter
+
+# 호스트(192.168.80.1)도 이 대역에 있다. 복구 검증 결과를 호스트가 밀어 넣고, 사람이 조회한다.
+- name: 서비스 대역에서 오는 지표 조회와 입력 허용
+  community.general.ufw:
+    rule: allow
+    port: "{{ vm_port | string }}"
+    proto: tcp
+    from_ip: "{{ svc_cidr }}"

@@ -1,0 +1,28 @@
+# Ansible이 관리한다. 직접 고치지 않는다.
+[Unit]
+Description=vmalert (evaluates alert rules against VictoriaMetrics)
+After=victoriametrics.service
+Wants=victoriametrics.service
+
+[Service]
+User=victoriametrics
+Group=victoriametrics
+# remoteWrite/remoteRead: 알림의 상태(ALERTS 시계열)를 저장해 두었다가, 재시작해도 "for" 대기 시간을 이어 간다.
+ExecStart=/usr/local/bin/vmalert-prod \
+  -rule=/etc/victoriametrics/rules/*.yml \
+  -datasource.url=http://127.0.0.1:{{ vm_port }} \
+  -remoteWrite.url=http://127.0.0.1:{{ vm_port }} \
+  -remoteRead.url=http://127.0.0.1:{{ vm_port }} \
+  -notifier.url=http://127.0.0.1:{{ alertmanager_port }} \
+  -evaluationInterval=15s \
+  -rule.evalDelay={{ vm_latency_offset }} \
+  -httpListenAddr=127.0.0.1:8880
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

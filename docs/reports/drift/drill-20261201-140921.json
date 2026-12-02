@@ -1,0 +1,93 @@
+{
+  "run_id": "20261201-140921",
+  "injected": [
+    {
+      "name": "sshd-file",
+      "host": "ti-web-1",
+      "kind": "관리하는 파일의 내용"
+    },
+    {
+      "name": "crontab-mode",
+      "host": "ti-web-2",
+      "kind": "파일 권한"
+    },
+    {
+      "name": "timer-stopped",
+      "host": "ti-db-1",
+      "kind": "서비스 상태"
+    },
+    {
+      "name": "audit-rules",
+      "host": "ti-obs-1",
+      "kind": "커널에 적재된 감사 규칙"
+    },
+    {
+      "name": "sysctl-runtime",
+      "host": "ti-backup-1",
+      "kind": "커널 매개변수의 실행 중 값(파일은 그대로)"
+    },
+    {
+      "name": "extra-fw-rule",
+      "host": "ti-db-1",
+      "kind": "코드에 없는 방화벽 규칙 추가"
+    }
+  ],
+  "first_check": {
+    "file": "20261201-140925",
+    "exit_code": 1,
+    "found": [
+      {
+        "host": "ti-backup-1",
+        "changed": [
+          "hardening : 커널 매개변수 (Network Configuration, Additional Process Hardening)"
+        ],
+        "failed": []
+      },
+      {
+        "host": "ti-db-1",
+        "changed": [
+          "walg : 백업 타이머 켜기"
+        ],
+        "failed": []
+      },
+      {
+        "host": "ti-obs-1",
+        "changed": [],
+        "failed": [
+          "auditd : 적재 결과 확인"
+        ]
+      },
+      {
+        "host": "ti-web-1",
+        "changed": [
+          "common : SSH 보안 설정",
+          "hardening : Restart ssh"
+        ],
+        "failed": []
+      },
+      {
+        "host": "ti-web-2",
+        "changed": [
+          "hardening : 예약 작업 설정의 권한 (Configure cron)"
+        ],
+        "failed": []
+      }
+    ]
+  },
+  "smoke_while_drifted": {
+    "exit_code": 1,
+    "failed_checks": [
+      "호스트에서 DB 5432 차단",
+      "결과: 실패 항목 있음"
+    ]
+  },
+  "after_make_config": {
+    "extra_firewall_rule_still_present": true,
+    "send_redirects_runtime_value": "0"
+  },
+  "second_check": {
+    "file": "20261201-141301",
+    "exit_code": 0,
+    "drift": false
+  }
+}

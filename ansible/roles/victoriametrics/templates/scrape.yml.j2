@@ -1,0 +1,74 @@
+# Ansible이 관리한다. 수집 대상은 인벤토리에서 만든다. VM을 추가하면 다시 적용하기만 하면 된다.
+global:
+  scrape_interval: {{ vm_scrape_interval }}
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+{% for host in groups['all'] | sort %}
+      - targets: ['{{ hostvars[host].ansible_host }}:{{ node_exporter_port }}']
+        labels: { host: '{{ host }}', role: '{{ hostvars[host].group_names | first }}' }
+{% endfor %}
+
+  - job_name: app
+    metrics_path: /metrics
+    static_configs:
+{% for host in groups['web'] | sort %}
+      - targets: ['{{ hostvars[host].ansible_host }}:80']
+        labels: { host: '{{ host }}' }
+{% endfor %}
+
+  # 서비스 바깥에서 상태 점검 주소를 두드린다. 프로세스가 떠 있어도 DB에 닿지 못하면 실패로 잡힌다.
+  - job_name: probe
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+{% for host in groups['web'] | sort %}
+      - targets: ['http://{{ hostvars[host].ansible_host }}/healthz']
+        labels: { host: '{{ host }}' }
+{% endfor %}
+{% for host in groups['lb'] | default([]) | sort %}
+      # 사용자가 실제로 들어오는 길. 웹 서버가 한 대 빠져도 이 주소는 성공해야 한다.
+      - targets: ['http://{{ hostvars[host].ansible_host }}/healthz']
+        labels: { host: '{{ host }}' }
+{% endfor %}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: target
+      - target_label: __address__
+        replacement: 127.0.0.1:9115
+
+  - job_name: ceph
+    static_configs:
+{% for host in groups['backup'] | sort %}
+      - targets: ['{{ hostvars[host].ansible_host }}:{{ ceph_exporter_port }}']
+        labels: { host: '{{ host }}' }
+{% endfor %}
+
+  - job_name: haproxy
+    static_configs:
+{% for host in groups['lb'] | default([]) | sort %}
+      - targets: ['{{ hostvars[host].ansible_host }}:{{ haproxy_metrics_port }}']
+        labels: { host: '{{ host }}' }
+{% endfor %}
+
+  - job_name: fluentbit
+    metrics_path: /api/v2/metrics/prometheus
+    static_configs:
+{% for host in groups['all'] | sort %}
+      - targets: ['{{ hostvars[host].ansible_host }}:2020']
+        labels: { host: '{{ host }}' }
+{% endfor %}
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ['127.0.0.1:{{ alertmanager_port }}']
+        labels: { host: '{{ groups['obs'][0] }}' }
+
+  - job_name: vmalert
+    static_configs:
+      - targets: ['127.0.0.1:8880']
+        labels: { host: '{{ groups['obs'][0] }}' }

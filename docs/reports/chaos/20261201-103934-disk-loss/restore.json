@@ -1,0 +1,18 @@
+{
+  "after": {
+    "last_order_at": "2026-12-01T19:40:44.220296+09:00",
+    "orders": 3832,
+    "timeline": 9
+  },
+  "backup_started_at": "2026-12-01T10:39:14.442674Z",
+  "backup_used": "base_000000080000000000000040",
+  "previous_data_kept": false,
+  "target_time": "\ucd5c\uc2e0 \uc2dc\uc810",
+  "timings_seconds": {
+    "backup_fetch": "6.4",
+    "follow_up_full_backup": "4.9",
+    "stop_and_prepare": "3.3",
+    "total_until_writable": "13.6",
+    "wal_replay_until_writable": "3.9"
+  }
+}

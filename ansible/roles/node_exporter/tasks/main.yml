@@ -1,0 +1,74 @@
+---
+# 모든 VM의 시스템 지표를 내보낸다. Ubuntu 패키지를 써서 보안 업데이트를 apt로 받는다.
+- name: Node exporter 설치
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    state: present
+
+- name: Node exporter 실행
+  ansible.builtin.service:
+    name: prometheus-node-exporter
+    state: started
+    enabled: true
+
+- name: 관측 서버에서 오는 수집만 허용
+  community.general.ufw:
+    rule: allow
+    port: "{{ node_exporter_port | string }}"
+    proto: tcp
+    from_ip: "{{ obs_host }}"
+    comment: metrics scrape
+
+# 백업 결과 파일과 WAL 보관 상태를 지표로 바꾼다.
+# 종료 코드만 보면 "끝나지 않는 백업"과 "돌아오지 않는 보관 명령"을 놓친다(트러블슈팅 006).
+# 그래서 마지막 성공 시각과 보관 대기 파일 수를 함께 내보낸다.
+- name: 백업 상태를 지표로 바꾸는 스크립트 배포
+  ansible.builtin.template:
+    src: ti-metrics-textfile.sh.j2
+    dest: /usr/local/bin/ti-metrics-textfile
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: 지표 갱신 유닛 배포
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0644"
+    content: "{{ item.content }}"
+  loop:
+    - name: ti-metrics-textfile.service
+      content: |
+        # Ansible이 관리한다.
+        [Unit]
+        Description=Export backup and WAL archive state as node exporter textfile metrics
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/bin/ti-metrics-textfile
+    - name: ti-metrics-textfile.timer
+      content: |
+        # Ansible이 관리한다. 수집 주기({{ vm_scrape_interval }})와 같은 간격으로 갱신한다.
+        [Unit]
+        Description=Refresh backup and WAL archive metrics
+
+        [Timer]
+        OnBootSec=20s
+        OnUnitActiveSec=15s
+        AccuracySec=1s
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Reload systemd
+
+- name: 유닛 변경 반영
+  ansible.builtin.meta: flush_handlers
+
+- name: 지표 갱신 타이머 켜기
+  ansible.builtin.systemd_service:
+    name: ti-metrics-textfile.timer
+    state: started
+    enabled: true

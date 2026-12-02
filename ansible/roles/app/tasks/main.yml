@@ -1,0 +1,70 @@
+---
+- name: 앱 실행에 필요한 패키지 설치
+  ansible.builtin.apt:
+    name:
+      - gunicorn
+      - python3-flask
+      - python3-prometheus-client
+      - python3-psycopg2
+    state: present
+
+- name: 앱 전용 시스템 계정 생성
+  ansible.builtin.user:
+    name: "{{ app_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ app_dir }}"
+    create_home: false
+
+- name: 앱 디렉터리 생성
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0750"
+
+- name: 앱 코드 배포
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../app/app.py"
+    dest: "{{ app_dir }}/app.py"
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+  notify: Restart tiapp
+
+# DB 접속 정보는 코드와 분리해 앱 계정만 읽을 수 있는 파일에 둔다.
+- name: 환경 파일 디렉터리 생성
+  ansible.builtin.file:
+    path: /etc/tiapp
+    state: directory
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0750"
+
+- name: 환경 파일 배포
+  ansible.builtin.copy:
+    dest: /etc/tiapp/env
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+    content: |
+      DATABASE_URL=postgresql://{{ app_db_user }}:{{ app_db_password }}@{{ db_host }}:5432/{{ app_db_name }}
+  no_log: true
+  notify: Restart tiapp
+
+- name: Systemd 유닛 배포
+  ansible.builtin.template:
+    src: tiapp.service.j2
+    dest: /etc/systemd/system/tiapp.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart tiapp
+
+- name: 앱 서비스 실행
+  ansible.builtin.systemd_service:
+    name: tiapp
+    state: started
+    enabled: true
+    daemon_reload: true

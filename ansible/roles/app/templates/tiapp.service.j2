@@ -1,0 +1,27 @@
+# Ansible이 관리한다. 직접 고치지 않는다.
+[Unit]
+Description=TI sample order API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User={{ app_user }}
+Group={{ app_user }}
+WorkingDirectory={{ app_dir }}
+EnvironmentFile=/etc/tiapp/env
+# 워커들이 지표를 함께 적는 디렉터리(/run/tiapp). 서비스를 다시 시작하면 비워진다.
+RuntimeDirectory=tiapp
+Environment=PROMETHEUS_MULTIPROC_DIR=/run/tiapp
+ExecStart=/usr/bin/gunicorn --workers {{ app_workers }} --bind 127.0.0.1:{{ app_port }} --access-logfile - app:app
+Restart=on-failure
+RestartSec=2
+
+# 앱이 탈취돼도 시스템을 건드리지 못하도록 권한을 줄인다.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target

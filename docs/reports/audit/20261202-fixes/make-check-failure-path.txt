@@ -1,0 +1,15 @@
+# make check 실패 경로 시험 (2026-12-02 01:43:21)
+조건: ANSIBLE_VAULT_PASSWORD_FILE=/nonexistent (플레이북이 플레이를 시작하지 못하고 끝난다)
+
+## 로그(/tmp/ti-check.log)
+[WARNING]: Error getting vault password file (default): The vault password file
+/nonexistent was not found
+ERROR! The vault password file /nonexistent was not found
+
+## 고치기 전의 판정식을 같은 로그에 적용
+통과: 모든 호스트 changed=0   <- 거짓 통과
+
+## 고친 뒤(make check)
+실패: 플레이북이 종료 코드 1로 끝났다(/tmp/ti-check.log)
+make: *** [Makefile:26: check] Error 1
+종료 코드 2

@@ -1,0 +1,152 @@
+---
+# 단일 VM에 MicroCeph로 Ceph를 올리고 S3 게이트웨이(RGW)를 연다.
+# 명령형 도구(microceph, radosgw-admin)를 쓰므로, 작업마다 현재 상태를 먼저 확인해 멱등성을 지킨다.
+
+- name: S3 버킷 관리에 필요한 패키지 설치
+  ansible.builtin.apt:
+    name: python3-boto3
+    state: present
+
+- name: MicroCeph 설치
+  community.general.snap:
+    name: microceph
+    channel: "{{ ceph_channel }}"
+
+# snap은 기본적으로 스스로 업데이트한다. 스토리지가 예고 없이 재시작되지 않도록 막고,
+# 업그레이드는 사람이 계획해서 한다.
+- name: MicroCeph 자동 업데이트 보류 여부 확인
+  ansible.builtin.command: snap refresh --hold microceph
+  changed_when: false
+  check_mode: false
+
+- name: 클러스터 초기화 여부 확인
+  ansible.builtin.command: microceph status
+  register: ceph_status
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: 클러스터 초기화
+  ansible.builtin.command: microceph cluster bootstrap
+  when: ceph_status.rc != 0
+  changed_when: true
+
+- name: 현재 OSD 개수 확인
+  ansible.builtin.command: microceph.ceph osd ls
+  register: ceph_osd_ls
+  changed_when: false
+  check_mode: false
+
+- name: 디스크를 OSD로 추가
+  ansible.builtin.command: "microceph disk add {{ ceph_osd_devices | join(' ') }} --wipe"
+  when: ceph_osd_ls.stdout_lines | length == 0
+  changed_when: true
+
+- name: OSD 메모리 목표치 확인
+  ansible.builtin.command: microceph.ceph config get osd osd_memory_target
+  register: ceph_mem_target
+  changed_when: false
+  check_mode: false
+
+- name: OSD 메모리 목표치 설정
+  ansible.builtin.command: "microceph.ceph config set osd osd_memory_target {{ ceph_osd_memory_target }}"
+  when: ceph_mem_target.stdout | trim != ceph_osd_memory_target | string
+  changed_when: true
+
+- name: S3 게이트웨이 실행 여부 확인
+  ansible.builtin.command: microceph status
+  register: ceph_status_services
+  changed_when: false
+  check_mode: false
+
+- name: S3 게이트웨이(RGW) 켜기
+  ansible.builtin.command: "microceph enable rgw --port {{ s3_port }}"
+  when: "'rgw' not in ceph_status_services.stdout"
+  changed_when: true
+
+- name: 클러스터가 정상 상태가 될 때까지 대기
+  ansible.builtin.command: microceph.ceph health
+  register: ceph_health
+  until: "'HEALTH_OK' in ceph_health.stdout"
+  retries: 30
+  delay: 10
+  changed_when: false
+  check_mode: false
+
+- name: S3 계정 존재 여부 확인
+  ansible.builtin.command: "microceph.radosgw-admin user info --uid={{ item.key }}"
+  register: s3_user_info
+  loop: "{{ s3_users | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  no_log: true
+
+- name: S3 계정 생성
+  ansible.builtin.command: >-
+    microceph.radosgw-admin user create
+    --uid={{ item.item.key }}
+    --display-name="{{ item.item.value.display_name }}"
+    --access-key={{ item.item.value.access_key }}
+    --secret-key={{ item.item.value.secret_key }}
+  loop: "{{ s3_user_info.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when: item.rc != 0
+  changed_when: true
+  no_log: true
+
+- name: S3 게이트웨이 응답 대기
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ s3_port }}"
+    status_code: 200
+  register: s3_ready
+  until: s3_ready.status == 200
+  retries: 12
+  delay: 5
+
+# readers에 적힌 계정에는 버킷 정책으로 읽기와 목록 조회만 허용한다.
+  check_mode: false
+
+- name: 계정별 버킷 생성과 읽기 전용 정책 적용
+  amazon.aws.s3_bucket:
+    name: "{{ item.value.bucket }}"
+    endpoint_url: "http://127.0.0.1:{{ s3_port }}"
+    access_key: "{{ item.value.access_key }}"
+    secret_key: "{{ item.value.secret_key }}"
+    ceph: true
+    state: present
+    policy: "{{ lookup('ansible.builtin.template', 'bucket-policy.json.j2') if item.value.readers | default([]) else omit }}"
+  loop: "{{ s3_users | dict2items | selectattr('value.bucket', 'defined') }}"
+  loop_control:
+    label: "{{ item.value.bucket }}"
+  no_log: true
+
+- name: 서비스 대역에서 오는 S3 접속 허용
+  community.general.ufw:
+    rule: allow
+    port: "{{ s3_port | string }}"
+    proto: tcp
+    from_ip: "{{ svc_cidr }}"
+
+# Ceph 관리 데몬의 지표 내보내기(클러스터 상태, OSD up/down, 용량)
+- name: 지표 모듈 상태 확인
+  ansible.builtin.command: microceph.ceph mgr module ls --format json
+  register: ceph_mgr_modules
+  changed_when: false
+  check_mode: false
+
+- name: 지표 모듈 켜기
+  ansible.builtin.command: microceph.ceph mgr module enable prometheus
+  when: "'prometheus' not in (ceph_mgr_modules.stdout | from_json).enabled_modules"
+  changed_when: true
+
+- name: 관측 서버에서 오는 Ceph 지표 수집 허용
+  community.general.ufw:
+    rule: allow
+    port: "{{ ceph_exporter_port | string }}"
+    proto: tcp
+    from_ip: "{{ obs_host }}"
+    comment: metrics scrape

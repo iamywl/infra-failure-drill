@@ -1,0 +1,7 @@
+1796123379
+ExecMainStartTimestamp=Tue 2026-12-01 19:59:09 KST
+ActiveState=activating
+  53195     630 /usr/local/bin/wal-g backup-push /var/lib/postgresql/16/main
+  53218     426 /usr/local/bin/wal-g wal-push pg_wal/0000000F000000000000006E
+2026-12-01T19:59:09+09:00 ti-db-1 systemd[1]: Starting ti-pg-backup@delta.service - PostgreSQL delta backup to S3 (WAL-G)...
+2026-12-01T19:59:09+09:00 ti-db-1 ti-pg-backup[53195]: INFO: 2026/12/01 19:59:09.576978 Backup will be pushed to storage: default

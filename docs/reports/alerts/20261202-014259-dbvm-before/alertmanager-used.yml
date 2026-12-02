@@ -1,0 +1,33 @@
+# Alertmanager 설정. ansible/roles/alerting이 관측 서버에 배포한다.
+# 5단계에서 측정하며 다듬은 판이다. 4단계의 기준선은 observability/baseline/에 남겨 두었다.
+# 바꾼 이유와 전후 측정값: docs/stages/05-alert-tuning.md
+---
+route:
+  receiver: sink
+  # 같은 알림이 여러 호스트에서 나면 통지 하나로 묶는다(웹 서버 2대의 상태 점검이 같이 실패하는 경우).
+  group_by: [alertname]
+  # 첫 통지를 보내기 전에 기다리는 시간. 이 사이에 원인 알림이 도착하면 증상 알림은 억제된다.
+  # 원인 쪽 지표(textfile)는 갱신과 수집에 최대 30초가 걸려 증상보다 늦게 올 수 있다. 그 차이를 덮는 값이다.
+  group_wait: 20s
+  group_interval: 1m
+  repeat_interval: 4h
+
+# 원인이 알려진 동안에는 그 증상을 따로 알리지 않는다.
+# 억제는 원인 알림이 발생 중일 때만 걸린다. 원인이 풀렸는데 증상이 남아 있으면 그때 통지된다.
+inhibit_rules:
+  # DB가 내려가면 모든 웹 서버의 상태 점검과 요청이 실패한다.
+  - source_matchers: [alertname = PostgresDown]
+    target_matchers: [alertname =~ "ServiceProbeFailed|HighErrorRate"]
+  # 상태 점검이 실패하는 서버에서는 앱 지표 수집과 오류율도 같이 나빠진다.
+  - source_matchers: [alertname = ServiceProbeFailed]
+    target_matchers: [alertname =~ "TargetDown|HighErrorRate"]
+    equal: [host]
+  # OSD가 내려가면 클러스터 상태는 당연히 HEALTH_WARN이다.
+  - source_matchers: [alertname = CephOsdDown]
+    target_matchers: [alertname = CephNotHealthy]
+
+receivers:
+  - name: sink
+    webhook_configs:
+      - url: http://127.0.0.1:9099/
+        send_resolved: true

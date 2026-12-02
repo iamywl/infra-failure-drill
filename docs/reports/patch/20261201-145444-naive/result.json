@@ -1,0 +1,39 @@
+{
+  "run": "20261201-145444-naive",
+  "mode": "naive",
+  "rate_per_second": 10.0,
+  "requests_total": 842,
+  "requests_failed": 9,
+  "failure_ratio_percent": 1.069,
+  "failed_by_status": {
+    "502": 5,
+    "0": 4
+  },
+  "failures_outside_patch_window": 0,
+  "latency_ok_p50_ms": 29.0,
+  "latency_ok_p99_ms": 79.0,
+  "latency_ok_max_ms": 439.0,
+  "patch_seconds_total": 52.7,
+  "servers": {
+    "ti-web-1": {
+      "drained": false,
+      "packages_changed": false,
+      "rebooted": true,
+      "reboot_was_required": false,
+      "seconds_total": 24.9,
+      "failed_requests": 4,
+      "first_failure_after_reboot_seconds": -1.2,
+      "last_failure_after_reboot_seconds": 5.2
+    },
+    "ti-web-2": {
+      "drained": false,
+      "packages_changed": false,
+      "rebooted": true,
+      "reboot_was_required": false,
+      "seconds_total": 25.6,
+      "failed_requests": 5,
+      "first_failure_after_reboot_seconds": -1.1,
+      "last_failure_after_reboot_seconds": 4.4
+    }
+  }
+}

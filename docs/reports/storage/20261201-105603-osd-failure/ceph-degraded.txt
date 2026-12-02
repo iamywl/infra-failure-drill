@@ -1,0 +1,27 @@
+  cluster:
+    id:     875bfc89-1c06-4e3e-b61f-e6002bb55ae5
+    health: HEALTH_WARN
+            1 osds down
+            Degraded data redundancy: 385/1155 objects degraded (33.333%), 113 pgs degraded, 193 pgs undersized
+ 
+  services:
+    mon: 1 daemons, quorum ti-backup-1 (age 2h)
+    mgr: ti-backup-1(active, since 2h)
+    osd: 3 osds: 2 up (since 72s), 3 in (since 2h)
+    rgw: 1 daemon active (1 hosts, 1 zones)
+ 
+  data:
+    pools:   7 pools, 193 pgs
+    objects: 385 objects, 63 MiB
+    usage:   350 MiB used, 45 GiB / 45 GiB avail
+    pgs:     385/1155 objects degraded (33.333%)
+             113 active+undersized+degraded
+             80  active+undersized
+ 
+
+ID  CLASS  WEIGHT   TYPE NAME             STATUS  REWEIGHT  PRI-AFF
+-1         0.04376  root default                                   
+-2         0.04376      host ti-backup-1                           
+ 1         0.01459          osd.1           down   1.00000  1.00000
+ 2         0.01459          osd.2             up   1.00000  1.00000
+ 3         0.01459          osd.3             up   1.00000  1.00000

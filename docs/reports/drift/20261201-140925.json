@@ -1,0 +1,58 @@
+{
+  "run_id": "20261201-140925",
+  "ansible_exit_code": 2,
+  "drift": true,
+  "hosts": {
+    "ti-backup-1": {
+      "changed": [
+        {
+          "task": "hardening : 커널 매개변수 (Network Configuration, Additional Process Hardening)",
+          "diff": []
+        }
+      ],
+      "failed": []
+    },
+    "ti-db-1": {
+      "changed": [
+        {
+          "task": "walg : 백업 타이머 켜기",
+          "diff": []
+        }
+      ],
+      "failed": []
+    },
+    "ti-obs-1": {
+      "changed": [],
+      "failed": [
+        {
+          "task": "auditd : 적재 결과 확인",
+          "msg": ""
+        }
+      ]
+    },
+    "ti-web-1": {
+      "changed": [
+        {
+          "task": "common : SSH 보안 설정",
+          "diff": [
+            "- PermitRootLogin yes"
+          ]
+        },
+        {
+          "task": "hardening : Restart ssh",
+          "diff": []
+        }
+      ],
+      "failed": []
+    },
+    "ti-web-2": {
+      "changed": [
+        {
+          "task": "hardening : 예약 작업 설정의 권한 (Configure cron)",
+          "diff": []
+        }
+      ],
+      "failed": []
+    }
+  }
+}

@@ -1,0 +1,15 @@
+version: 2
+ethernets:
+  nic0:
+    match:
+      macaddress: "${mac}"
+    set-name: eth0
+    dhcp4: false
+    addresses:
+      - ${ip}/${prefix}
+    routes:
+      - to: default
+        via: ${gateway}
+    nameservers:
+      addresses:
+        - ${gateway}

@@ -1,0 +1,18 @@
+---
+extends: default
+rules:
+  # 한글 주석과 Jinja 표현식 때문에 80자는 너무 짧다.
+  line-length:
+    max: 160
+  comments:
+    min-spaces-from-content: 1
+  # ansible-lint가 요구하는 형식과 맞춘다.
+  comments-indentation: false
+  braces:
+    max-spaces-inside: 1
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true
+ignore: |
+  ansible/.secrets/
+  terraform/.terraform/

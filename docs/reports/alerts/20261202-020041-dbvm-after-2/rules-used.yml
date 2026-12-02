@@ -1,0 +1,148 @@
+# 알림 규칙. ansible/roles/victoriametrics가 관측 서버에 배포하고 vmalert가 평가한다.
+# 5단계에서 장애 시나리오로 측정하며 다듬은 판이다. 4단계의 기준선은 observability/baseline/에 남겨 두었다.
+# 원칙: 원인을 알리는 규칙은 대기 시간을 짧게, 증상을 알리는 규칙은 그보다 길게 둔다.
+# 그래야 Alertmanager가 증상 통지를 보내기 전에 원인 알림이 먼저 도착해 억제할 수 있다.
+---
+groups:
+  - name: availability
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }} 지표를 {{ $labels.host }}에서 수집하지 못한다"
+      - alert: ServiceProbeFailed
+        expr: probe_success == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}의 상태 점검(/healthz)이 실패한다"
+      - alert: HighErrorRate
+        # 최근 3분 안에 DB가 내려간 적이 있으면 알리지 않는다. 그 5xx는 PostgresDown이 이미 알린 장애의 흔적이다.
+        # Alertmanager의 억제만으로는 부족했다. DB가 돌아와 억제가 풀린 뒤에도 1분 평균에는 오류가 남아,
+        # 복구 40초 뒤에 이 알림이 뒤늦게 나갔다(docs/stages/05-alert-tuning.md).
+        # DB 서버 자체가 죽었을 때는 ti_pg_up이 0이 아니라 사라지므로 DB 서버의 수집 상태도 함께 본다
+        # (12/2 훈련 dbvm-after에서 DB 서버를 되살린 78초 뒤에 이 알림이 나갔다).
+        expr: |
+          (
+            sum by (host) (rate(tiapp_http_requests_total{status=~"5.."}[1m]))
+              / sum by (host) (rate(tiapp_http_requests_total[1m])) > 0.05
+          ) unless on () (min_over_time(ti_pg_up[3m]) == 0 or min_over_time(up{job="node", role="db"}[3m]) == 0)
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}에서 5xx 응답 비율이 5%를 넘는다"
+
+  - name: database
+    rules:
+      # ti_pg_up은 DB 서버 안의 수집기가 내는 값이다. DB 서버 자체가 죽으면 0이 되는 것이 아니라 값이 사라진다.
+      # 그래서 "0이다"와 "DB 서버의 수집이 내려가 있다"를 함께 본다. 둘째가 없으면 VM이 죽었을 때
+      # 원인 알림이 울리지 않고 증상 알림(상태 점검 실패)만 나간다(12/2 감사, 훈련으로 확인).
+      - alert: PostgresDown
+        expr: ti_pg_up == 0 or up{job="node", role="db"} == 0
+        # 원인 알림이다. 연속 두 번의 평가(15초)만 확인하고 알린다.
+        for: 15s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}의 PostgreSQL이 질의에 응답하지 않는다"
+      # 저장소에 닿지 못하면 보관 명령이 돌아오지 않아 실패 횟수가 오르지 않는다(트러블슈팅 006).
+      # 보관을 기다리는 파일이 줄지 않는 것으로 판단한다.
+      - alert: WalArchiveStuck
+        expr: ti_pg_archive_ready_files > 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}의 WAL이 2분 넘게 저장소로 올라가지 못하고 있다 (대기 {{ $value }}개)"
+
+  - name: backup
+    rules:
+      - alert: BackupFailed
+        expr: ti_backup_last_exit_code != 0
+        for: 0s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}의 {{ $labels.kind }} 백업이 실패했다 (종료 코드 {{ $value }})"
+      # 마지막으로 끝난 백업이 오래됐다면 백업이 돌지 않았거나 끝나지 않고 있는 것이다(실패로 끝난 경우는 BackupFailed가 잡는다). 하루 주기 + 2시간 여유.
+      - alert: BackupStale
+        expr: time() - ti_backup_last_finished_timestamp_seconds > 93600
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.host }}의 {{ $labels.kind }} 백업이 26시간 넘게 끝나지 않았다"
+      # 위 두 규칙은 지표가 있을 때만 판단한다. 수집은 되는데 백업 지표가 없는 서버는
+      # 백업이 한 번도 돌지 않았거나 결과 파일이 사라진 것이다. 새로 만든 직후를 넘기려고 30분 기다린다.
+      - alert: BackupMetricMissing
+        expr: up{job="node"} == 1 unless on (host) ti_backup_last_finished_timestamp_seconds{kind="file"}
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.host }}에 설정 파일 백업의 결과 지표가 없다"
+      - alert: RestoreVerifyFailed
+        # 검증 결과는 호스트가 실행할 때 한 번 밀어 넣는 값이라, 마지막 값을 길게 거슬러 올라가 읽는다.
+        expr: last_over_time(ti_restore_verify_passed[3d]) == 0
+        for: 0s
+        labels: { severity: critical }
+        annotations:
+          summary: "마지막 복구 검증이 실패했다. 지금 백업으로는 복구를 보장할 수 없다"
+      - alert: RestoreVerifyStale
+        expr: time() - last_over_time(ti_restore_verify_last_run_timestamp_seconds[30d]) > 93600
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "복구 검증이 26시간 넘게 돌지 않았다"
+
+  - name: storage
+    rules:
+      - alert: CephNotHealthy
+        expr: ceph_health_status != 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "백업 저장소(Ceph)가 HEALTH_OK가 아니다"
+      - alert: CephOsdDown
+        expr: ceph_osd_up == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "백업 저장소의 {{ $labels.ceph_daemon }}가 내려가 있다. 스스로 다시 뜨지 않는다"
+
+  - name: resources
+    rules:
+      - alert: DiskSpaceLow
+        expr: |
+          node_filesystem_avail_bytes{fstype=~"ext4|xfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs"} < 0.15
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.host }}의 {{ $labels.mountpoint }} 여유 공간이 15% 미만이다"
+      - alert: MemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.host }}의 사용 가능한 메모리가 10% 미만이다"
+
+  - name: configuration
+    rules:
+      # 드리프트 점검(scripts/drift-check.sh)이 호스트에서 밀어 넣는 값이라 마지막 값을 거슬러 읽는다.
+      - alert: ConfigDrift
+        expr: last_over_time(ti_drift_changed_tasks[2d]) + last_over_time(ti_drift_failed_tasks[2d]) > 0
+        for: 0s
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.host }}의 실제 설정이 코드와 어긋나 있다 ({{ $value }}개 작업). docs/reports/drift/latest.md"
+      # 점검이 돌지 않으면 마지막 결과가 "어긋남 없음"인 채로 남는다. 복구 검증과 같은 방식으로 신선도를 본다.
+      - alert: DriftCheckStale
+        expr: time() - last_over_time(ti_drift_last_run_timestamp_seconds[30d]) > 93600
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "드리프트 점검이 26시간 넘게 끝나지 않았다"
+      # 점검 자체가 오류로 끝난 경우(접속 실패, 플레이북 오류). 호스트별 값이 없을 수 있어 따로 본다.
+      - alert: DriftCheckFailed
+        expr: last_over_time(ti_drift_ansible_exit_code[2d]) != 0
+        for: 0s
+        labels: { severity: warning }
+        annotations:
+          summary: "드리프트 점검이 오류로 끝났다 (Ansible 종료 코드 {{ $value }}). 점검되지 않은 서버가 있을 수 있다"

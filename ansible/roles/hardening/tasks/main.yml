@@ -1,0 +1,237 @@
+---
+# CIS Ubuntu Linux 24.04 벤치마크의 항목 가운데 이 환경에 뜻이 있는 것을 골라 적용한다.
+# 전부 적용하지 않은 이유와 뺀 항목은 docs/stages/06-hardening.md에 적었다.
+# 각 작업 이름 끝의 괄호는 벤치마크의 절 제목이다(번호는 판마다 달라 적지 않았다).
+
+# ---- 커널과 네트워크 ----
+# ufw는 자기 설정 파일의 커널 매개변수를 방화벽을 다시 읽을 때마다 덮어쓴다. 기본값이 log_martians=0이라,
+# 아래에서 1로 올려도 다음 ufw 작업에서 0으로 돌아갔다(멱등성 검사가 잡았다). 덮어쓰는 쪽의 값을 고친다.
+- name: 방화벽이 덮어쓰는 커널 매개변수 맞춤 (Network Configuration)
+  ansible.builtin.lineinfile:
+    path: /etc/ufw/sysctl.conf
+    regexp: "^{{ item }}="
+    line: "{{ item }}=1"
+  loop:
+    - net/ipv4/conf/all/log_martians
+    - net/ipv4/conf/default/log_martians
+
+- name: 커널 매개변수 (Network Configuration, Additional Process Hardening)
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/60-ti-hardening.conf
+  loop:
+    # 이 VM들은 라우터가 아니다. 경로를 바꾸라는 패킷을 보내지도 받지도 않는다.
+    - { name: net.ipv4.conf.all.send_redirects, value: "0" }
+    - { name: net.ipv4.conf.default.send_redirects, value: "0" }
+    - { name: net.ipv4.conf.all.accept_redirects, value: "0" }
+    - { name: net.ipv4.conf.default.accept_redirects, value: "0" }
+    - { name: net.ipv4.conf.all.secure_redirects, value: "0" }
+    - { name: net.ipv4.conf.default.secure_redirects, value: "0" }
+    - { name: net.ipv6.conf.all.accept_redirects, value: "0" }
+    - { name: net.ipv6.conf.default.accept_redirects, value: "0" }
+    - { name: net.ipv4.conf.all.accept_source_route, value: "0" }
+    - { name: net.ipv4.conf.default.accept_source_route, value: "0" }
+    # 출발지 주소를 속인 패킷을 버리고, 그런 패킷이 왔다는 것을 남긴다.
+    - { name: net.ipv4.conf.all.rp_filter, value: "1" }
+    - { name: net.ipv4.conf.default.rp_filter, value: "1" }
+    - { name: net.ipv4.conf.all.log_martians, value: "1" }
+    - { name: net.ipv4.conf.default.log_martians, value: "1" }
+    - { name: net.ipv4.icmp_echo_ignore_broadcasts, value: "1" }
+    - { name: net.ipv4.icmp_ignore_bogus_error_responses, value: "1" }
+    - { name: net.ipv4.tcp_syncookies, value: "1" }
+    - { name: net.ipv6.conf.all.accept_ra, value: "0" }
+    - { name: net.ipv6.conf.default.accept_ra, value: "0" }
+    # 다른 프로세스의 메모리를 들여다보는 것과 커널 주소 노출을 막는다.
+    - { name: kernel.yama.ptrace_scope, value: "1" }
+    - { name: kernel.kptr_restrict, value: "2" }
+    - { name: kernel.dmesg_restrict, value: "1" }
+    - { name: kernel.randomize_va_space, value: "2" }
+    - { name: fs.suid_dumpable, value: "0" }
+    - { name: fs.protected_hardlinks, value: "1" }
+    - { name: fs.protected_symlinks, value: "1" }
+  loop_control:
+    label: "{{ item.name }}={{ item.value }}"
+
+# conf.default는 그 뒤에 생기는 인터페이스에만 적용된다. 이미 있는 인터페이스(eth0)는 부팅 때의 값을 그대로 갖는다.
+# 그리고 커널은 all과 인터페이스 값을 합쳐서 판단한다(send_redirects는 둘 중 하나만 1이어도 보내고,
+# rp_filter는 둘 중 큰 값을 쓴다). all만 맞추면 실제 인터페이스에는 일부만 걸린다(12/2 감사에서 확인).
+- name: 실제 인터페이스의 커널 매개변수 (Network Configuration)
+  ansible.posix.sysctl:
+    name: "{{ item.0 }}.{{ ansible_default_ipv4.interface }}.{{ item.1 }}"
+    value: "{{ item.2 }}"
+    sysctl_file: /etc/sysctl.d/60-ti-hardening.conf
+  loop:
+    - [net.ipv4.conf, send_redirects, "0"]
+    - [net.ipv4.conf, accept_redirects, "0"]
+    - [net.ipv4.conf, secure_redirects, "0"]
+    - [net.ipv4.conf, accept_source_route, "0"]
+    - [net.ipv4.conf, rp_filter, "1"]
+    - [net.ipv4.conf, log_martians, "1"]
+    - [net.ipv6.conf, accept_redirects, "0"]
+    - [net.ipv6.conf, accept_ra, "0"]
+  loop_control:
+    label: "{{ item.0 }}.{{ ansible_default_ipv4.interface }}.{{ item.1 }}={{ item.2 }}"
+
+- name: 쓰지 않는 파일시스템과 프로토콜 모듈 차단 (Filesystem Kernel Modules, Network Kernel Modules)
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/60-ti-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Ansible이 관리한다. 직접 고치지 않는다.
+      install cramfs /bin/false
+      install freevxfs /bin/false
+      install hfs /bin/false
+      install hfsplus /bin/false
+      install jffs2 /bin/false
+      install udf /bin/false
+      install usb-storage /bin/false
+      install dccp /bin/false
+      install sctp /bin/false
+      install rds /bin/false
+      install tipc /bin/false
+
+# ---- 코어 덤프 ----
+# 죽은 프로세스의 메모리에는 DB 비밀번호나 백업 키가 들어 있을 수 있다.
+- name: 코어 덤프 제한 (Additional Process Hardening)
+  ansible.builtin.copy:
+    dest: /etc/security/limits.d/60-ti-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Ansible이 관리한다.
+      * hard core 0
+
+- name: Systemd 코어 덤프 설정 디렉터리 생성
+  ansible.builtin.file:
+    path: /etc/systemd/coredump.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Systemd 코어 덤프 저장 끄기 (Additional Process Hardening)
+  ansible.builtin.copy:
+    dest: /etc/systemd/coredump.conf.d/60-ti-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Ansible이 관리한다.
+      [Coredump]
+      Storage=none
+      ProcessSizeMax=0
+  notify: Reload systemd
+
+- name: 오류 보고 서비스 끄기 (Additional Process Hardening)
+  ansible.builtin.systemd_service:
+    name: apport.service
+    state: stopped
+    enabled: false
+
+# ---- SSH ----
+# 1단계의 기본 설정(키 인증만, root 로그인 차단, ops만 허용)에 더한다.
+- name: SSH 추가 설정 (Configure SSH Server)
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/11-ti-hardening-cis.conf
+    owner: root
+    group: root
+    mode: "0600"
+    validate: /usr/sbin/sshd -t -f %s
+    content: |
+      # Ansible이 관리한다. 직접 고치지 않는다.
+      LoginGraceTime 60
+      MaxSessions 4
+      MaxStartups 10:30:60
+      # 이 VM들을 거쳐 다른 곳으로 포트를 넘길 일이 없다.
+      AllowTcpForwarding no
+      AllowAgentForwarding no
+      PermitUserEnvironment no
+      HostbasedAuthentication no
+      IgnoreRhosts yes
+      PermitEmptyPasswords no
+      LogLevel VERBOSE
+      Banner /etc/issue.net
+      # SHA-1 기반 MAC과 NIST 곡선 키 교환을 뺀다.
+      Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr
+      MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,umac-128-etm@openssh.com
+      KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group16-sha512
+  notify: Restart ssh
+
+- name: SSH 설정 파일 권한 (Configure SSH Server)
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: 접속 경고문 (Command Line Warning Banners)
+  ansible.builtin.copy:
+    dest: "{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      Authorized use only. Activity on this system is logged and monitored.
+  loop:
+    - /etc/issue
+    - /etc/issue.net
+
+# ---- 계정과 파일 권한 ----
+- name: 새 파일의 기본 권한과 비밀번호 수명 (Shadow Password Suite Parameters)
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: "^#?\\s*{{ item.key }}\\s"
+    line: "{{ item.key }}\t{{ item.value }}"
+  loop:
+    - { key: UMASK, value: "027" }
+    - { key: PASS_MAX_DAYS, value: "365" }
+    - { key: PASS_MIN_DAYS, value: "1" }
+    - { key: PASS_WARN_AGE, value: "14" }
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: 예약 작업 설정의 권한 (Configure cron)
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /etc/crontab, mode: "0600" }
+    - { path: /etc/cron.d, mode: "0700" }
+    - { path: /etc/cron.daily, mode: "0700" }
+    - { path: /etc/cron.hourly, mode: "0700" }
+    - { path: /etc/cron.weekly, mode: "0700" }
+    - { path: /etc/cron.monthly, mode: "0700" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: 임시 메모리 파일시스템에서 실행 금지 (Configure /dev/shm)
+  ansible.posix.mount:
+    path: /dev/shm
+    src: tmpfs
+    fstype: tmpfs
+    opts: rw,nosuid,nodev,noexec
+    state: mounted
+
+# ---- 보안 업데이트 ----
+# 보안 패치는 자동으로 받되 재부팅은 하지 않는다. 재부팅이 필요한 패치는 7단계의 롤링 절차로 사람이 계획해서 한다.
+# 웹 서버는 예외다. 자동 적용은 로드밸런서에서 비우지 않은 채 Nginx와 앱을 다시 시작시키므로 끈다.
+# 웹 서버의 패치는 ansible/rolling-patch.yml로만 올린다. 목록 갱신은 그대로 두어 대기 중인 갱신 수는 보인다.
+# 대가: 웹 서버의 보안 패치는 사람이 롤링 패치를 돌려야 올라간다.
+- name: 보안 업데이트 자동 적용 (Configure Software and Patch Management)
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52-ti-unattended-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      // Ansible이 관리한다.
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "{{ '0' if inventory_hostname in groups['web'] else '1' }}";
+      Unattended-Upgrade::Automatic-Reboot "false";
+      Unattended-Upgrade::Remove-Unused-Dependencies "false";

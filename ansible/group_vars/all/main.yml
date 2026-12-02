@@ -1,0 +1,145 @@
+---
+# 서비스 네트워크 대역. terraform/variables.tf의 svc_cidr과 같아야 한다.
+svc_cidr: 192.168.80.0/24
+
+# 패키지 저장소. 기본 저장소(archive.ubuntu.com)의 장애에 묶이지 않도록 국내 미러를 쓴다.
+apt_mirror: http://kr.archive.ubuntu.com/ubuntu
+
+# PostgreSQL
+pg_version: 16
+pg_data_device: /dev/vdb
+pg_data_mount: /var/lib/postgresql
+app_db_name: orders
+app_db_user: tiapp
+
+# 비밀번호는 처음 실행할 때 무작위로 만들어 ansible/.secrets/에 저장한다(gitignore 대상).
+# 이후 실행에서는 같은 파일을 읽으므로 값이 바뀌지 않는다.
+app_db_password: "{{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/app_db_password', length=32, chars=['ascii_letters', 'digits']) }}"
+
+# 샘플 앱
+app_user: tiapp
+app_dir: /opt/tiapp
+app_port: 8000
+app_workers: 2
+
+# 그룹의 첫 번째 DB 호스트 주소
+db_host: "{{ hostvars[groups['db'][0]].ansible_host }}"
+
+# Ceph (MicroCeph) S3 저장소
+ceph_channel: squid/stable
+ceph_osd_devices:
+  - /dev/vdb
+  - /dev/vdc
+  - /dev/vdd
+# OSD 하나가 쓰는 메모리 목표치. 기본값 4GB는 6GB짜리 VM에 OSD 3개를 올리기에 너무 크다.
+ceph_osd_memory_target: 1073741824
+s3_port: 8080
+s3_host: "{{ hostvars[groups['backup'][0]].ansible_host }}"
+s3_endpoint: "http://{{ s3_host }}:{{ s3_port }}"
+
+# 용도별로 S3 계정과 버킷을 나눈다. 버킷은 만든 계정만 접근할 수 있으므로,
+# DB 서버의 키가 유출돼도 파일 백업 버킷은 읽을 수 없다.
+s3_users:
+  walg:
+    display_name: PostgreSQL WAL-G backups
+    bucket: pg-backups
+    readers:
+      - restore
+    access_key: "{{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/s3_walg_access_key', length=20, chars=['ascii_uppercase', 'digits']) }}"
+    secret_key: "{{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/s3_walg_secret_key', length=40, chars=['ascii_letters', 'digits']) }}"
+  # 복구 검증 전용. 자기 버킷이 없고, pg-backups를 읽을 권한만 받는다.
+  # 복구 검증 VM이 탈취되거나 스크립트가 잘못돼도 백업을 지우거나 덮어쓸 수 없다.
+  restore:
+    display_name: Restore verification (read-only)
+    access_key: "{{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/s3_restore_access_key', length=20, chars=['ascii_uppercase', 'digits']) }}"
+    secret_key: "{{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/s3_restore_secret_key', length=40, chars=['ascii_letters', 'digits']) }}"
+  restic:
+    display_name: Restic file backups
+    bucket: file-backups
+    access_key: "{{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/s3_restic_access_key', length=20, chars=['ascii_uppercase', 'digits']) }}"
+    secret_key: "{{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/s3_restic_secret_key', length=40, chars=['ascii_letters', 'digits']) }}"
+
+# WAL-G (PostgreSQL 백업과 시점 복구)
+walg_version: v3.0.10
+walg_asset: wal-g-pg-24.04-amd64
+# 릴리스 페이지의 .sha256 파일 값. 버전을 올릴 때 함께 바꾼다.
+walg_sha256: 03ead332e08282be8e57dc10762fd2c418ba6a38262f6e3d096252ef45339fd5
+walg_s3_prefix: "s3://{{ s3_users.walg.bucket }}/{{ inventory_hostname }}"
+# 전체 백업 사이에 허용할 변경분(델타) 백업의 최대 연속 횟수
+walg_delta_max_steps: 4
+# 보관할 전체 백업 개수. 그보다 오래된 백업과 WAL은 지운다.
+walg_retain_full: 7
+# 트래픽이 없어도 이 시간(초)마다 WAL을 강제로 내보낸다. 잃을 수 있는 데이터의 상한(RPO 목표)이 된다.
+walg_archive_timeout: 10
+# 백업 한 번에 허용하는 시간(초). 넘기면 끊고 실패로 기록한다.
+# 지금 DB는 전체 백업이 몇 초면 끝난다. 데이터가 커지면 실제 소요 시간의 몇 배로 다시 잡아야 한다.
+walg_backup_timeout: 300
+# 백업 내려받기에 허용하는 시간(초). 키가 틀리거나 백업이 깨져 있으면 WAL-G는 바로 실패하지 않고
+# 간격을 늘려 가며 15번까지 다시 시도한다(9분 넘게 끝나지 않는 것을 확인했다). 넘기면 끊고 실패로 처리한다.
+walg_fetch_timeout: 300
+walg_full_schedule: "*-*-* 02:00:00"
+walg_delta_schedule: "*-*-* 08,14,20:00:00"
+# 백업을 저장소에 올리기 전에 DB 서버에서 암호화하는 키(32바이트).
+# 이 키를 잃으면 백업을 복구할 수 없다. ansible/.secrets/를 별도로 안전하게 보관해야 한다.
+walg_encryption_key: "{{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/walg_encryption_key', length=32, chars=['ascii_letters', 'digits']) }}"
+backup_status_dir: /var/lib/ti-backup
+
+# Restic (설정 파일 백업)
+restic_repository: "s3:{{ s3_endpoint }}/{{ s3_users.restic.bucket }}"
+# 저장소 암호. 이 값을 잃으면 파일 백업을 복구할 수 없다.
+restic_password: "{{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/restic_password', length=40, chars=['ascii_letters', 'digits']) }}"
+restic_paths:
+  - /etc
+# 모든 VM이 저장소 하나를 같이 쓰므로, 다른 VM이 읽으면 안 되는 비밀 파일은 백업에서 뺀다.
+# 이 파일들은 Ansible이 다시 만들 수 있다.
+restic_excludes:
+  - /etc/restic
+  - /etc/wal-g
+  - /etc/tiapp/env
+  - /etc/shadow
+  - /etc/shadow-
+  - /etc/gshadow
+  - /etc/gshadow-
+  - /etc/ssh/ssh_host_*_key
+restic_keep_daily: 7
+restic_keep_weekly: 4
+restic_backup_timeout: 300
+restic_schedule: "*-*-* 03:00:00"
+restic_maintenance_schedule: "Sun *-*-* 04:00:00"
+
+# 관측 스택 (4단계)
+obs_host: "{{ hostvars[groups['obs'][0]].ansible_host }}"
+# VictoriaMetrics. 릴리스 페이지의 _checksums.txt 값. 버전을 올릴 때 함께 바꾼다.
+vm_version: v1.157.0
+vm_sha256: 7b31192da6cf805b8b9244a904b022948e8022a067a822c30cb9f94600d0c387
+vmutils_sha256: f797ecaa5045a8f8095a813a3b3e2ef697e4086affcc174547cf559768044862
+vm_port: 8428
+vm_retention: 30d
+vm_scrape_interval: 15s
+# 수집한 값이 질의에 보이기까지 일부러 두는 지연. 기본값 30초는 여러 수집기가 늦게 보내는 큰 환경을 위한 것이다.
+# 여기서는 수집을 VictoriaMetrics가 직접 하므로 줄였다. 알림 규칙 평가(vmalert)도 같은 값만큼 과거를 본다.
+# 기본값일 때 감지 시간에 30초가 그대로 더해졌다(docs/stages/05-alert-tuning.md).
+vm_latency_offset: 5s
+alertmanager_port: 9093
+# 알림을 받아 파일에 적는 수신기. 외부로 알림을 보내지 않는 실습 환경에서 "알림이 몇 건 나갔는가"를 세는 근거가 된다.
+alert_sink_port: 9099
+alert_sink_log: /var/log/ti-alerts/notifications.jsonl
+node_exporter_port: 9100
+node_textfile_dir: /var/lib/prometheus/node-exporter
+ceph_exporter_port: 9283
+opensearch_port: 9200
+# 8GB VM에서 Grafana, VictoriaMetrics와 같이 돌므로 힙을 2GB로 제한한다.
+opensearch_heap: 2g
+log_retention_days: 14
+grafana_port: 3000
+grafana_admin_password: >-
+  {{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/grafana_admin_password',
+  length=24, chars=['ascii_letters', 'digits']) }}
+# OpenSearch 패키지가 설치할 때 요구하는 초기 관리자 비밀번호. 보안 플러그인을 끄므로 실제로 쓰이지는 않는다.
+opensearch_initial_password: >-
+  {{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/opensearch_initial_password',
+  length=24, chars=['ascii_letters', 'digits']) }}Aa1!
+
+# 로드밸런서 (7단계)
+lb_host: "{{ hostvars[groups['lb'][0]].ansible_host }}"
+haproxy_metrics_port: 8405

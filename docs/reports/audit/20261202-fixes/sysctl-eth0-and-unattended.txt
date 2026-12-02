@@ -1,0 +1,11 @@
+# 인터페이스별 커널 매개변수와 자동 업데이트 설정 (2026-12-02 01:53:22 UTC, make config 뒤 조회)
+고치기 전(감사 때 ti-web-1의 eth0): send_redirects=1 accept_redirects=1 secure_redirects=1 accept_source_route=1 rp_filter=2 log_martians=0, ipv6 accept_redirects=1
+
+ti-web-1 eth0: send_redirects=0 accept_redirects=0 secure_redirects=0 accept_source_route=0 rp_filter=1 log_martians=1 ipv6.accept_redirects=0 ipv6.accept_ra=0 | APT::Periodic::Unattended-Upgrade "0";
+ti-web-2 eth0: send_redirects=0 accept_redirects=0 secure_redirects=0 accept_source_route=0 rp_filter=1 log_martians=1 ipv6.accept_redirects=0 ipv6.accept_ra=0 | APT::Periodic::Unattended-Upgrade "0";
+ti-db-1 eth0: send_redirects=0 accept_redirects=0 secure_redirects=0 accept_source_route=0 rp_filter=1 log_martians=1 ipv6.accept_redirects=0 ipv6.accept_ra=0 | APT::Periodic::Unattended-Upgrade "1";
+ti-backup-1 eth0: send_redirects=0 accept_redirects=0 secure_redirects=0 accept_source_route=0 rp_filter=1 log_martians=1 ipv6.accept_redirects=0 ipv6.accept_ra=0 | APT::Periodic::Unattended-Upgrade "1";
+ti-obs-1 eth0: send_redirects=0 accept_redirects=0 secure_redirects=0 accept_source_route=0 rp_filter=1 log_martians=1 ipv6.accept_redirects=0 ipv6.accept_ra=0 | APT::Periodic::Unattended-Upgrade "1";
+ti-lb-1 eth0: send_redirects=0 accept_redirects=0 secure_redirects=0 accept_source_route=0 rp_filter=1 log_martians=1 ipv6.accept_redirects=0 ipv6.accept_ra=0 | APT::Periodic::Unattended-Upgrade "1";
+
+make check: 6대 changed=0

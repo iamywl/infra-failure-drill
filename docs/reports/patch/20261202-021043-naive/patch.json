@@ -1,0 +1,22 @@
+{
+  "ti-web-1": {
+    "drained": false,
+    "packages_changed": false,
+    "reboot_was_required": false,
+    "rebooted": true,
+    "seconds_total": "26.3",
+    "t_begin": "1796177465.3551576",
+    "t_end": "1796177491.625374",
+    "t_reboot": "1796177471.4000065"
+  },
+  "ti-web-2": {
+    "drained": false,
+    "packages_changed": false,
+    "reboot_was_required": false,
+    "rebooted": true,
+    "seconds_total": "25.9",
+    "t_begin": "1796177491.9053345",
+    "t_end": "1796177517.8350203",
+    "t_reboot": "1796177497.5663269"
+  }
+}

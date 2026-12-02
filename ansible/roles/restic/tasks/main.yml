@@ -1,0 +1,179 @@
+---
+- name: Restic 설치
+  ansible.builtin.apt:
+    name: restic
+    state: present
+
+- name: Restic 설정 디렉터리 생성
+  ansible.builtin.file:
+    path: /etc/restic
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Restic 환경 파일 배포
+  ansible.builtin.template:
+    src: env.j2
+    dest: /etc/restic/env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: 백업 제외 목록 배포
+  ansible.builtin.copy:
+    dest: /etc/restic/excludes
+    owner: root
+    group: root
+    mode: "0644"
+    content: "{{ restic_excludes | join('\n') }}\n"
+
+- name: Restic 실행 래퍼 배포
+  ansible.builtin.copy:
+    dest: /usr/local/bin/ti-restic
+    owner: root
+    group: root
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      # Ansible이 관리한다. 환경 파일을 읽은 뒤 restic을 실행한다.
+      set -a
+      . /etc/restic/env
+      set +a
+      exec /usr/bin/restic "$@"
+
+# 소유자는 지정하지 않는다. DB 서버에서는 walg 역할이 이 디렉터리를 postgres 소유로 만든다.
+- name: 백업 결과 기록 디렉터리 생성
+  ansible.builtin.file:
+    path: "{{ backup_status_dir }}"
+    state: directory
+    mode: "0755"
+
+# 저장소는 한 번만 만든다. 여러 VM이 동시에 초기화하면 충돌하므로 한 대에서만 실행한다.
+- name: 저장소 초기화 여부 확인
+  ansible.builtin.command: /usr/local/bin/ti-restic cat config
+  register: restic_repo_check
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  run_once: true
+
+- name: 저장소 초기화
+  ansible.builtin.command: /usr/local/bin/ti-restic init
+  when: restic_repo_check.rc != 0
+  changed_when: true
+  run_once: true
+
+- name: 백업 실행 스크립트 배포
+  ansible.builtin.template:
+    src: ti-file-backup.sh.j2
+    dest: /usr/local/bin/ti-file-backup
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: 백업 서비스와 타이머 유닛 배포
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0644"
+    content: "{{ item.content }}"
+  loop:
+    - name: ti-file-backup.service
+      content: |
+        # Ansible이 관리한다.
+        [Unit]
+        Description=File backup to S3 (Restic)
+        After=network-online.target
+        Wants=network-online.target
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/bin/ti-file-backup
+    - name: ti-file-backup.timer
+      content: |
+        # Ansible이 관리한다.
+        [Unit]
+        Description=Schedule file backup
+
+        [Timer]
+        OnCalendar={{ restic_schedule }}
+        # 모든 VM이 같은 순간에 저장소로 몰리지 않도록 시작을 흩뜨린다.
+        RandomizedDelaySec=600
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Reload systemd for restic
+
+# 정리(prune)와 무결성 검사는 저장소를 독점으로 잠그므로 한 대에서만, 백업 시간과 겹치지 않게 돌린다.
+- name: 저장소 유지보수 유닛 배포
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0644"
+    content: "{{ item.content }}"
+  loop:
+    - name: ti-restic-maintenance.service
+      content: |
+        # Ansible이 관리한다.
+        [Unit]
+        Description=Restic repository prune and integrity check
+        After=network-online.target
+        Wants=network-online.target
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/bin/ti-restic prune
+        ExecStart=/usr/local/bin/ti-restic check
+    - name: ti-restic-maintenance.timer
+      content: |
+        # Ansible이 관리한다.
+        [Unit]
+        Description=Schedule Restic repository maintenance
+
+        [Timer]
+        OnCalendar={{ restic_maintenance_schedule }}
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+  when: inventory_hostname in groups['backup']
+  notify: Reload systemd for restic
+
+- name: 유닛 변경 즉시 반영
+  ansible.builtin.meta: flush_handlers
+
+- name: 백업 타이머 켜기
+  ansible.builtin.systemd_service:
+    name: ti-file-backup.timer
+    state: started
+    enabled: true
+
+- name: 유지보수 타이머 켜기
+  ansible.builtin.systemd_service:
+    name: ti-restic-maintenance.timer
+    state: started
+    enabled: true
+  when: inventory_hostname in groups['backup']
+
+- name: 이 호스트의 기존 스냅샷 확인
+  ansible.builtin.command: "/usr/local/bin/ti-restic snapshots --host {{ inventory_hostname }} --json"
+  register: restic_snapshots
+  changed_when: false
+  check_mode: false
+
+# 첫 실행을 동시에 하면 저장소 인덱스 갱신이 겹치므로 한 대씩 차례로 돌린다.
+- name: 첫 백업 실행
+  ansible.builtin.systemd_service:
+    name: ti-file-backup.service
+    state: started
+  when: restic_snapshots.stdout | from_json | length == 0
+  throttle: 1

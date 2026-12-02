@@ -1,0 +1,10 @@
+{
+  "kind": "file",
+  "host": "ti-db-1",
+  "started_at": 1796124096,
+  "finished_at": 1796124098,
+  "duration_seconds": 2,
+  "exit_code": 0,
+  "retention_exit_code": 0,
+  "latest_snapshot": "e935cd37"
+}
