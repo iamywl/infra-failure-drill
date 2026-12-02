@@ -70,7 +70,7 @@ make down             # 전부 삭제
 
 ## 문서
 
-- **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (초록, 배경 개념, 배경 지식 → 문제 인식 → 솔루션 → 평가의 순서, 참고 문헌, 부록. 그림 44개와 표 59개)
+- **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (초록, 배경 개념, 배경 지식 → 문제 인식 → 솔루션 → 평가의 순서, 참고 문헌, 부록. 그림 53개와 표 65개)
 - 제출용 보고서: [PDF](deliverables/infra-failure-drill-report.pdf) · [Word](deliverables/infra-failure-drill-report.docx) (두 단 논문 조판. `deliverables/gen_docx.py`가 paper.md에서 만든다. 직접 고치지 않는다)
 - 발표 자료: [deliverables/infra-failure-drill-slides.pptx](deliverables/infra-failure-drill-slides.pptx) (28장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
 - 단계별 기록: [docs/stages/](docs/stages/README.md)

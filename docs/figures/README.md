@@ -4,12 +4,12 @@
 
 | 구분 | 위치 | 쓰는 문서 | 수 |
 |---|---|---|---|
-| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md` → `deliverables/`의 docx·pdf), 레포 첫 화면(`README.md`) | 44 |
+| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md` → `deliverables/`의 docx·pdf), 레포 첫 화면(`README.md`) | 53 |
 | 내부 문서용 | `docs/figures/internal/` | 단계 문서(`docs/stages/`), 이 문서 | 37 |
 
 `gen_paper_figures.py`가 `paper_parts/part_*.py`의 함수로 배치를 정하고 [FigCraft](https://github.com/storytold/figcraft) CLI가 그린다.
 어느 그림이 어느 쪽에 들어가는지는 문서의 링크가 정한다(공개 문서가 가리키면 공개용, 내부 문서가 가리키면 내부용, 둘 다면 양쪽에 따로 그린다).
-지금은 두 벌을 같은 함수로 그려 내용이 같다. 공개용에만 있는 그림은 일곱 장이다: 네트워크 두 장(`network-topology`, `traffic-flows`), 개념도 세 장(`metric-absent`, `drift-coverage`, `healthcheck-gap`. 읽는 값이 없고 간격은 설정값이다), 재해 복구를 위에서 아래로 푼 두 장(`concept-dr-drill`, `failure-scope`. `paper_parts/part_j.py`, 읽는 값 없음).
+지금은 두 벌을 같은 함수로 그려 내용이 같다. 공개용에만 있는 그림은 열여섯 장이다: 1·3·5·6장의 개념도 아홉 장(`claim-vs-fact`, `ops-cycle`, `job-outcomes`, `handler-lost`, `inhibit-gap`, `two-owners`, `eval-loop`, `load-pacing`, `three-layers`. `paper_parts/part_k.py`, 읽는 값이 없고 시간 축의 간격은 실제 비율이 아니다), 네트워크 두 장(`network-topology`, `traffic-flows`), 개념도 세 장(`metric-absent`, `drift-coverage`, `healthcheck-gap`. 읽는 값이 없고 간격은 설정값이다), 재해 복구를 위에서 아래로 푼 두 장(`concept-dr-drill`, `failure-scope`. `paper_parts/part_j.py`, 읽는 값 없음).
 `make figures`를 실행하면 그림마다 파일 세 개가 생긴다.
 
 | 확장자 | 용도 |

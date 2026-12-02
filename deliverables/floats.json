@@ -1,5 +1,9 @@
 {
- "restore-isolation": 1,
- "failure-timeline": 1,
- "alert-before-after": 1
+ "provisioning-pipeline": 2,
+ "access-control": 5,
+ "backup-sequence": 2,
+ "failure-scope": 1,
+ "signal-decision": 1,
+ "db-down-timeline": 1,
+ "patch-comparison-1": 1
 }
