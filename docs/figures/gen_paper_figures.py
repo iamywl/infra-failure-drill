@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """문서에 넣는 그림을 만든다. 공개 문서용과 내부 문서용을 따로 만든다.
 
-    공개 문서용  public_doc/figures/      보고서(docs/paper.md → public_doc의 docx·pdf)와 README가 쓴다
+    공개 문서용  deliverables/figures/      보고서(docs/paper.md → deliverables의 docx·pdf)와 README가 쓴다
     내부 문서용  docs/figures/internal/   단계 문서(docs/stages/)와 그림 목록(docs/figures/README.md)이 쓴다
 
 두 쪽은 지금 같은 함수로 그리지만 파일은 따로다. 한쪽만 다르게 그리려면 그 함수가 gf.OUT을 보고 갈라지면 된다.
@@ -25,7 +25,7 @@ import gen_figures as gf  # noqa: E402
 PARTS = sorted(p.stem for p in (HERE / "paper_parts").glob("part_*.py"))
 
 
-PUBLIC = HERE.parents[1] / "public_doc" / "figures"   # 공개 문서용: 보고서(docs/paper.md)와 README
+PUBLIC = HERE.parents[1] / "deliverables" / "figures"   # 공개 문서용: 보고서(docs/paper.md)와 README
 INTERNAL = HERE / "internal"                          # 내부 문서용: 단계 문서와 그림 목록
 
 
@@ -43,13 +43,13 @@ def main():
     only = sys.argv[sys.argv.index("--only") + 1:] if "--only" in sys.argv else None
     root, docs = HERE.parents[1], HERE.parent
     # 어느 그림이 어느 쪽에 들어가는지는 문서의 링크가 정한다.
-    public = linked([docs / "paper.md", root / "README.md"], r"public_doc/figures/([a-z0-9-]+)\.png")
+    public = linked([docs / "paper.md", root / "README.md"], r"deliverables/figures/([a-z0-9-]+)\.png")
     internal = linked(sorted((docs / "stages").glob("[0-9]*.md")) + [HERE / "README.md"],
                       r"internal/([a-z0-9-]+)\.(?:png|svg)")
     gf.PAPER, gf.TEXT_SCALE, gf.UNIT_PAD = True, 1.0, 0
     # 그림 안에서 다른 그림을 가리키는 번호는 보고서에 나오는 순서다.
     gf.PAPER_NUM = {stem: i + 1 for i, stem in enumerate(
-        linked([docs / "paper.md"], r"public_doc/figures/([a-z0-9-]+)\.png"))}
+        linked([docs / "paper.md"], r"deliverables/figures/([a-z0-9-]+)\.png"))}
     figs = {}
     for part in PARTS:
         figs.update(importlib.import_module(f"paper_parts.{part}").FIGS)

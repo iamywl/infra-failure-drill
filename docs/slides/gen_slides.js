@@ -6,7 +6,7 @@
 // - 도해는 논문용 PNG를 줄여 넣지 않고 슬라이드 크기에 맞춰 도형으로 직접 그린다(글자 12pt 이상).
 // - 막대 그래프도 도형으로 그린다. 값은 막대 옆에 숫자로 적는다.
 // - 글자가 상자를 넘치는지는 txt()가 대략 계산해 넘치면 문제 목록을 내고 멈춘다. 만든 뒤에는 반드시 그려서 본다:
-//     deckcraft-cli render public_doc/infra-failure-drill-slides.pptx --all <폴더>
+//     deckcraft-cli render deliverables/infra-failure-drill-slides.pptx --all <폴더>
 const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
@@ -14,7 +14,7 @@ const pptxgen = require("pptxgenjs");
 const ROOT = path.resolve(__dirname, "../..");
 const REPORTS = path.join(ROOT, "docs/reports");
 const FIG = path.join(ROOT, "docs/figures");
-const OUT = process.env.TI_OUT || path.join(__dirname, "..", "..", "public_doc", "infra-failure-drill-slides.pptx");
+const OUT = process.env.TI_OUT || path.join(__dirname, "..", "..", "deliverables", "infra-failure-drill-slides.pptx");
 const readJson = (p) => JSON.parse(fs.readFileSync(path.join(REPORTS, p), "utf8"));
 const readLines = (p) => fs.readFileSync(path.join(REPORTS, p), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 

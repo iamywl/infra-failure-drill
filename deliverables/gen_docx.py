@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""docs/paper.md를 제출용 Word 보고서(public_doc/infra-failure-drill-report.docx)로 만든다.
+"""docs/paper.md를 제출용 Word 보고서(deliverables/infra-failure-drill-report.docx)로 만든다.
 
-    python3 public_doc/gen_docx.py      # python-docx와 Pillow가 필요하다
+    python3 deliverables/gen_docx.py      # python-docx와 Pillow가 필요하다
 
 docs/paper.md가 원본이다. Word 파일은 직접 고치지 않고 이 스크립트로 다시 만든다.
 
 조판은 USENIX의 논문 규격을 A4에 옮긴 것이다: 두 단, 본문 10pt, 글 상자 너비 7인치(17.8cm), 단 사이 0.33인치.
 제목과 저자 줄은 두 단에 걸치고, 초록부터 두 단이다. 표의 캡션은 표 위에, 그림의 캡션은 그림 아래에 둔다.
 표는 가로줄만 긋는다(위, 머리 줄 아래, 아래). 한 단에 들어가지 않는 표와 그림은 두 단에 걸쳐 넣는다.
-그림은 public_doc/figures/의 것(docs/figures/gen_paper_figures.py가 만든다)을 쓴다. 폭 800px는 한 단, 1640px는 두 단 그림이다.
+그림은 deliverables/figures/의 것(docs/figures/gen_paper_figures.py가 만든다)을 쓴다. 폭 800px는 한 단, 1640px는 두 단 그림이다.
 
 다루는 문법은 paper.md가 쓰는 것뿐이다: 제목(#), 문단, 굵게(**), 코드(`), 링크, 목록, 표, 그림, 코드 블록,
 표 캡션(*표 N. …*), 그림 캡션(*그림 N. …*). "## 목차"는 넣지 않는다.
@@ -46,7 +46,7 @@ COL_W = (FULL_W - GUTTER) / 2
 BODY, LEAD = 10, 13.5               # 본문 글자와 줄 간격(pt). 한글은 10/12가 빽빽해 줄 간격만 조금 넓혔다
 SMALL = 8.5                         # 표, 캡션, 코드
 # 두 단에 걸치는 그림을 본문 몇 덩이(문단, 목록 항목, 표) 뒤로 미룰지. 그림이 쪽에 들어가지 않아 다음 쪽으로 넘어가면
-# 앞 쪽 아래가 비므로, 그 그림을 뒤로 미뤄 빈자리를 본문으로 채운다. 값은 public_doc/tune_floats.py가 맞춘다.
+# 앞 쪽 아래가 비므로, 그 그림을 뒤로 미뤄 빈자리를 본문으로 채운다. 값은 deliverables/tune_floats.py가 맞춘다.
 FLOATS = HERE / "floats.json"
 BLACK = RGBColor(0, 0, 0)
 LINK = RGBColor(0x1A, 0x55, 0xA8)

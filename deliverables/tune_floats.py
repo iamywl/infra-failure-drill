@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """보고서에서 그림 때문에 쪽 아래가 비는 곳을 찾아, 그 그림을 본문 뒤로 미루는 값(floats.json)을 맞춘다.
 
-    python3 public_doc/tune_floats.py      # wordcraft-cli, pdftotext가 필요하다
+    python3 deliverables/tune_floats.py      # wordcraft-cli, pdftotext가 필요하다
 
 Word에는 논문 조판기의 플로트(그림을 쪽 위로 띄우기)가 없다. 그림이 남은 자리에 들어가지 않으면 다음 쪽으로 넘어가고
 앞 쪽 아래가 빈다. 그래서 그런 그림을 본문 한 덩이씩 뒤로 미뤄 가며 다시 만들어 보고, 빈자리가 가장 작은 값을 남긴다.
@@ -51,7 +51,7 @@ def before(pages, n):
 
 
 def main():
-    order = re.findall(r"!\[그림 \d+\]\(\.\./public_doc/figures/([^)]+)\.png\)", (HERE.parent / "docs" / "paper.md").read_text(encoding="utf-8"))
+    order = re.findall(r"!\[그림 \d+\]\(\.\./deliverables/figures/([^)]+)\.png\)", (HERE.parent / "docs" / "paper.md").read_text(encoding="utf-8"))
     floats = {}
 
     def save():

@@ -1,11 +1,11 @@
-# public_doc — 제출용 문서
+# deliverables — 제출용 문서
 
 바깥에 내는 문서를 여기에 모은다. 원본은 `docs/`에 있고, 이 폴더의 파일은 생성물이다. 직접 고치지 않는다.
 
 | 파일 | 내용 | 만드는 법 |
 |---|---|---|
 | `infra-failure-drill-report.pdf` | 보고서(PDF). 쪽 나눔이 고정된 판 | 아래 "PDF 만들기" |
-| `infra-failure-drill-report.docx` | 보고서(Word). `docs/paper.md`를 변환한 것 | `python3 public_doc/gen_docx.py` |
+| `infra-failure-drill-report.docx` | 보고서(Word). `docs/paper.md`를 변환한 것 | `python3 deliverables/gen_docx.py` |
 | `infra-failure-drill-slides.pptx` | 발표 자료 28장 | `node docs/slides/gen_slides.js` |
 
 ## 보고서의 조판
@@ -28,6 +28,6 @@ USENIX의 논문 규격을 A4에 옮겼다: 두 단, 본문 10pt, 글 상자 너
 ## PDF 만들기
 
 ```
-TI_DOC_FONTS="Noto Serif CJK KR,Noto Serif CJK KR" python3 public_doc/gen_docx.py /tmp/report-pdf.docx
-wordcraft-cli convert /tmp/report-pdf.docx public_doc/infra-failure-drill-report.pdf
+TI_DOC_FONTS="Noto Serif CJK KR,Noto Serif CJK KR" python3 deliverables/gen_docx.py /tmp/report-pdf.docx
+wordcraft-cli convert /tmp/report-pdf.docx deliverables/infra-failure-drill-report.pdf
 ```
