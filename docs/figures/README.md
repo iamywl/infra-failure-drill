@@ -4,12 +4,12 @@
 
 | 구분 | 위치 | 쓰는 문서 | 수 |
 |---|---|---|---|
-| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md` → `deliverables/`의 docx·pdf), 레포 첫 화면(`README.md`) | 39 |
+| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md` → `deliverables/`의 docx·pdf), 레포 첫 화면(`README.md`) | 41 |
 | 내부 문서용 | `docs/figures/internal/` | 단계 문서(`docs/stages/`), 이 문서 | 37 |
 
 `gen_paper_figures.py`가 `paper_parts/part_*.py`의 함수로 배치를 정하고 [FigCraft](https://github.com/storytold/figcraft) CLI가 그린다.
 어느 그림이 어느 쪽에 들어가는지는 문서의 링크가 정한다(공개 문서가 가리키면 공개용, 내부 문서가 가리키면 내부용, 둘 다면 양쪽에 따로 그린다).
-지금은 두 벌을 같은 함수로 그려 내용이 같다. 네트워크 그림 두 장(`network-topology`, `traffic-flows`)은 공개용에만 있다.
+지금은 두 벌을 같은 함수로 그려 내용이 같다. 공개용에만 있는 그림은 네 장이다: 네트워크 두 장(`network-topology`, `traffic-flows`)과 재해 복구를 위에서 아래로 푼 두 장(`concept-dr-drill`, `failure-scope`. `paper_parts/part_j.py`, 읽는 값 없음).
 `make figures`를 실행하면 그림마다 파일 세 개가 생긴다.
 
 | 확장자 | 용도 |

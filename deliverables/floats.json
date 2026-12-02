@@ -1,7 +1,8 @@
 {
- "troubleshooting-apparmor": 1,
- "storage-decision": 2,
- "observability-stack": 2,
- "alert-sequence-1": 4,
- "db-down-timeline": 3
+ "provisioning-pipeline": 3,
+ "access-control": 5,
+ "restore-isolation": 1,
+ "signal-decision": 1,
+ "db-down-timeline": 1,
+ "patch-comparison-2": 1
 }
