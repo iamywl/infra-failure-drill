@@ -11,7 +11,7 @@
 
 | 질문 | 확인한 것 | 문서 |
 |---|---|---|
-| 백업으로 정말 복구되는가 | 최신 백업을 격리 VM에 복원해 6개 항목을 자동 검증. 복원 시작부터 쓰기 가능까지 7.8~12.9초(정상 실행 10회) | [3단계](docs/stages/03-restore-verification.md) |
+| 백업으로 정말 복구되는가 | 최신 백업을 격리 VM에 복원해 6개 항목을 자동 검증. 복원 시작부터 쓰기 가능까지 7.8~12.9초(정상 실행 11회 모두 통과) | [3단계](docs/stages/03-restore-verification.md) |
 | 디스크를 잃으면 얼마나 잃는가 | WAL 보관 주기 60초일 때 측정 RPO 2.7~52.0초(4회), 10초일 때 2.3~8.9초(6회). RTO 11.5~13.6초 | [3단계](docs/stages/03-restore-verification.md) |
 | 장애를 알아채는가 | 장애 5종을 내서 기대한 알림 8종이 모두 도착 | [4단계](docs/stages/04-observability.md) |
 | 알림이 과하지 않은가 | 같은 장애에서 발생 통지 12건 → 6건, 원인 알림 누락 0건 | [5단계](docs/stages/05-alert-tuning.md) |
@@ -35,7 +35,7 @@
 
 ## 독립 감사와 수정
 
-12/2에 코드, 문서, 결과 파일, 실행 중인 시스템을 독립적으로 대조했다. 측정값은 원자료에서 다시 계산한 값과 일치했고, 문서에 없던 결함과 틀린 서술이 나왔다. 결함은 고친 뒤 실패하는 조건을 만들어 확인했다. 예: DB 서버가 죽으면 원인 알림이 울리지 않았다(훈련으로 재현 → 규칙 수정 → 57.6초에 도착). 목록과 근거는 [docs/paper.md](docs/paper.md) 10.4·10.5절과 `docs/reports/audit/20261202-fixes/`에 있다.
+12/2에 코드, 문서, 결과 파일, 실행 중인 시스템을 독립적으로 대조했다(작업 과정과 결론을 모르는 별도의 AI 검토 세션에게 다시 따지게 한 교차 검토이고, 제3자 감사는 아니다). 측정값은 원자료에서 다시 계산한 값과 일치했고, 문서에 없던 결함과 틀린 서술이 나왔다. 결함은 고쳤고, 대부분은 실패하는 조건을 만들어 확인했다. 예: DB 서버가 죽으면 원인 알림이 울리지 않았다(훈련으로 재현 → 규칙 수정 → 57.6초에 도착). 목록과 근거는 [docs/paper.md](docs/paper.md) 10.4·10.5절과 `docs/reports/audit/20261202-fixes/`에 있다.
 
 ## 구성
 
@@ -64,8 +64,9 @@ make down             # 전부 삭제
 
 ## 문서
 
-- **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (배경 → 문제 → 해결 → 결과 순서로 전체를 엮은 문서. 그림 28개 포함)
-- 발표 자료: [docs/slides/toss-infra.pptx](docs/slides/toss-infra.pptx) (16장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
+- **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (배경 → 문제 → 해결 → 결과 순서로 전체를 엮은 문서. 용어 풀이, 기술 스택 설명, 공고 요구사항과의 대응표, 그림 28개 포함)
+- 발표 자료: [docs/slides/toss-infra.pptx](docs/slides/toss-infra.pptx) (28장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
+- Word 판: [docs/paper.docx](docs/paper.docx) (`docs/gen_docx.py`가 paper.md에서 만든다. 직접 고치지 않는다)
 - 단계별 기록: [docs/stages/](docs/stages/README.md)
 - 트러블슈팅: `docs/troubleshooting/`
 - 그림(생성 코드 포함): [docs/figures/](docs/figures/README.md)
