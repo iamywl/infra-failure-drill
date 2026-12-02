@@ -165,8 +165,8 @@ tail -f /var/log/ti-alerts/notifications.jsonl | jq -c '{status, alerts: [.alert
 
 | 그림 | 내용 |
 |---|---|
-| [그림 17](../figures/paper/observability-stack.png) | 관측 스택의 구조와 데이터 흐름 |
-| [그림 18](../figures/paper/alert-sequence-1.png) · [그림 18-2](../figures/paper/alert-sequence-2.png) | 알림 한 건이 수신기에 도착하기까지의 순서 |
-| [그림 19](../figures/paper/signal-decision.png) | 무엇을 신호로 삼을 것인가: 놓치는 실패 → 택한 신호 → 규칙 |
-| [그림 20](../figures/paper/alert-drill.png) | 알림 훈련의 시나리오별 감지 시간(실측) |
-| [그림 1](../figures/paper/architecture.png) | (수정) 관측 서버를 구현된 것으로 표시 |
+| [그림 17](../figures/internal/observability-stack.png) | 관측 스택의 구조와 데이터 흐름 |
+| [그림 18](../figures/internal/alert-sequence-1.png) · [그림 18-2](../figures/internal/alert-sequence-2.png) | 알림 한 건이 수신기에 도착하기까지의 순서 |
+| [그림 19](../figures/internal/signal-decision.png) | 무엇을 신호로 삼을 것인가: 놓치는 실패 → 택한 신호 → 규칙 |
+| [그림 20](../figures/internal/alert-drill.png) | 알림 훈련의 시나리오별 감지 시간(실측) |
+| [그림 1](../figures/internal/architecture.png) | (수정) 관측 서버를 구현된 것으로 표시 |

@@ -51,7 +51,7 @@ def before(pages, n):
 
 
 def main():
-    order = re.findall(r"!\[그림 \d+\]\(figures/paper/([^)]+)\.png\)", (HERE.parent / "docs" / "paper.md").read_text(encoding="utf-8"))
+    order = re.findall(r"!\[그림 \d+\]\(\.\./public_doc/figures/([^)]+)\.png\)", (HERE.parent / "docs" / "paper.md").read_text(encoding="utf-8"))
     floats = {}
 
     def save():

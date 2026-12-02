@@ -176,10 +176,10 @@ libvirt 그룹이 현재 셸에 없으면(`id`로 확인) `sg libvirt -c 'make r
 
 | 그림 | 내용 |
 |---|---|
-| [그림 12](../figures/paper/restore-pipeline.png) | 복구 검증 파이프라인의 흐름 |
-| [그림 13](../figures/paper/restore-isolation.png) | 격리 구조: 역방향 포트 전달과 읽기 전용 계정 |
-| [그림 14](../figures/paper/chaos-timeline.png) | 장애 주입 실험의 시간 순서와 RPO·RTO 구간 |
-| [그림 15](../figures/paper/rpo-comparison.png) | WAL 보관 주기 60초와 10초의 측정 RPO(실행별 값) |
-| [그림 16](../figures/paper/archive-timeout-trace.png) | 005 문제의 원인 추적 과정 |
-| [그림 10](../figures/paper/backup-sequence.png) | (수정) 백업 실패 흐름을 시험 결과로 교체 |
-| [그림 1](../figures/paper/architecture.png) | (수정) 복구 검증 VM을 구현된 것으로 표시 |
+| [그림 12](../figures/internal/restore-pipeline.png) | 복구 검증 파이프라인의 흐름 |
+| [그림 13](../figures/internal/restore-isolation.png) | 격리 구조: 역방향 포트 전달과 읽기 전용 계정 |
+| [그림 14](../figures/internal/chaos-timeline.png) | 장애 주입 실험의 시간 순서와 RPO·RTO 구간 |
+| [그림 15](../figures/internal/rpo-comparison.png) | WAL 보관 주기 60초와 10초의 측정 RPO(실행별 값) |
+| [그림 16](../figures/internal/archive-timeout-trace.png) | 005 문제의 원인 추적 과정 |
+| [그림 10](../figures/internal/backup-sequence.png) | (수정) 백업 실패 흐름을 시험 결과로 교체 |
+| [그림 1](../figures/internal/architecture.png) | (수정) 복구 검증 VM을 구현된 것으로 표시 |

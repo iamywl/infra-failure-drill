@@ -73,10 +73,10 @@ ssh -i ~/.ssh/ti_ed25519 -o UserKnownHostsFile=~/.ssh/ti_known_hosts ops@192.168
 
 | 그림 | 내용 |
 |---|---|
-| [그림 1](../figures/paper/architecture.png) | 전체 구조 |
-| [그림 2](../figures/paper/provisioning-pipeline.png) | `make up` 실행 순서 |
-| [그림 3](../figures/paper/request-sequence.png) | 요청 처리 순서 |
-| [그림 4](../figures/paper/troubleshooting-apparmor.png) | AppArmor 문제 해결 과정 |
-| [그림 5](../figures/paper/failure-timeline.png) | DB 중단 실습 |
-| [그림 6](../figures/paper/access-control.png) | 접근 통제 |
-| [그림 7](../figures/paper/storage-layout.png) | 디스크 구성 |
+| [그림 1](../figures/internal/architecture.png) | 전체 구조 |
+| [그림 2](../figures/internal/provisioning-pipeline.png) | `make up` 실행 순서 |
+| [그림 3](../figures/internal/request-sequence.png) | 요청 처리 순서 |
+| [그림 4](../figures/internal/troubleshooting-apparmor.png) | AppArmor 문제 해결 과정 |
+| [그림 5](../figures/internal/failure-timeline.png) | DB 중단 실습 |
+| [그림 6](../figures/internal/access-control.png) | 접근 통제 |
+| [그림 7](../figures/internal/storage-layout.png) | 디스크 구성 |

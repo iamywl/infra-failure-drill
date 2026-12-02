@@ -107,7 +107,7 @@ sudo ti-restic snapshots
 
 | 그림 | 내용 |
 |---|---|
-| [그림 8](../figures/paper/backup-flow.png) | 백업 데이터 흐름 |
-| [그림 9](../figures/paper/backup-schedule.png) | 하루 백업 일정과 보관 정책 |
-| [그림 10](../figures/paper/backup-sequence.png) | DB 백업 한 번의 실행 순서 |
-| [그림 11](../figures/paper/storage-decision.png) | MinIO에서 Ceph로 교체한 과정 |
+| [그림 8](../figures/internal/backup-flow.png) | 백업 데이터 흐름 |
+| [그림 9](../figures/internal/backup-schedule.png) | 하루 백업 일정과 보관 정책 |
+| [그림 10](../figures/internal/backup-sequence.png) | DB 백업 한 번의 실행 순서 |
+| [그림 11](../figures/internal/storage-decision.png) | MinIO에서 Ceph로 교체한 과정 |

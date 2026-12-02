@@ -1,7 +1,16 @@
 # 그림 목록
 
-모든 그림은 `paper/` 아래에 있다. `gen_paper_figures.py`가 `paper_parts/part_*.py`의 함수로 배치를 정하고 [FigCraft](https://github.com/storytold/figcraft) CLI가 그린다.
-보고서(`docs/paper.md`), README, 단계 문서가 같은 그림을 쓴다. `make figures`를 실행하면 그림마다 파일 세 개가 생긴다.
+그림은 쓰는 곳에 따라 두 벌로 나뉜다.
+
+| 구분 | 위치 | 쓰는 문서 | 수 |
+|---|---|---|---|
+| 공개 문서용 | `public_doc/figures/` | 보고서(`docs/paper.md` → `public_doc/`의 docx·pdf), 레포 첫 화면(`README.md`) | 39 |
+| 내부 문서용 | `docs/figures/internal/` | 단계 문서(`docs/stages/`), 이 문서 | 37 |
+
+`gen_paper_figures.py`가 `paper_parts/part_*.py`의 함수로 배치를 정하고 [FigCraft](https://github.com/storytold/figcraft) CLI가 그린다.
+어느 그림이 어느 쪽에 들어가는지는 문서의 링크가 정한다(공개 문서가 가리키면 공개용, 내부 문서가 가리키면 내부용, 둘 다면 양쪽에 따로 그린다).
+지금은 두 벌을 같은 함수로 그려 내용이 같다. 네트워크 그림 두 장(`network-topology`, `traffic-flows`)은 공개용에만 있다.
+`make figures`를 실행하면 그림마다 파일 세 개가 생긴다.
 
 | 확장자 | 용도 |
 |---|---|
@@ -11,7 +20,7 @@
 
 `make figures`를 다시 실행하면 세 파일을 모두 덮어쓴다. 앱에서 고친 내용을 남기려면 `paper_parts/`의 코드에 반영한다.
 
-12/2까지는 단계 문서용으로 화면 폭에 맞춰 넓게 그린 그림(`fig1`~`fig35`)이 따로 있었다. 본문 폭으로 줄이면 글자가 읽히지 않아 지웠고, 단계 문서도 `paper/`의 도해를 가리키게 바꿨다. 아래 표의 번호(그림 1~35)는 단계 문서가 쓰던 번호를 그대로 둔 것이고, 보고서 안의 번호와는 다르다. 그림 18과 28은 한 장에 들어가지 않아 둘로 나뉘었다(`-1`, `-2`). `gen_figures.py`는 이제 그리는 데 쓰지 않고, 결과 파일과 설정을 읽는 함수와 그리기 기본 도구만 `paper_parts/`가 가져다 쓴다.
+12/2까지는 단계 문서용으로 화면 폭에 맞춰 넓게 그린 그림(`fig1`~`fig35`)이 따로 있었다. 본문 폭으로 줄이면 글자가 읽히지 않아 지웠고, 단계 문서도 같은 도해를 쓰게 바꿨다. 아래 표의 번호(그림 1~35)는 단계 문서가 쓰던 번호를 그대로 둔 것이고, 보고서 안의 번호와는 다르다. 그림 18과 28은 한 장에 들어가지 않아 둘로 나뉘었다(`-1`, `-2`). `gen_figures.py`는 이제 그리는 데 쓰지 않고, 결과 파일과 설정을 읽는 함수와 그리기 기본 도구만 `paper_parts/`가 가져다 쓴다.
 
 ## 읽는 법
 
@@ -25,54 +34,54 @@
 
 | 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
 |---|---|---|---|
-| [그림 1](paper/architecture.svg) | 구조도 | 호스트 1대 위의 VM 6대, 네트워크 2개, 운영 도구. 단계가 끝날 때마다 갱신한다 | 직접 다룬 환경과 본인의 역할 |
+| [그림 1](internal/architecture.svg) | 구조도 | 호스트 1대 위의 VM 6대, 네트워크 2개, 운영 도구. 단계가 끝날 때마다 갱신한다 | 직접 다룬 환경과 본인의 역할 |
 
 ## 1단계: 프로비저닝과 기본 구성
 
 | 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
 |---|---|---|---|
-| [그림 2](paper/provisioning-pipeline.svg) | 흐름도 | `make up`이 실행하는 5단계와 검증 명령 | 반복 업무를 발견하고 개선한 사례 |
-| [그림 3](paper/request-sequence.svg) | 순서도(시퀀스) | 로드밸런서를 거친 주문 생성 요청과 DB 중단 시 상태 점검의 처리 순서 | 각 도구로 무엇을 해결했는지 |
-| [그림 4](paper/troubleshooting-apparmor.svg) | 의사결정 흐름 | VM 시작 실패의 원인을 찾고 해결책을 고른 과정 | 장애나 기술적 문제를 해결한 경험 |
-| [그림 5](paper/failure-timeline.svg) | 시간순 사건 | DB를 직접 멈추고 감지·복구한 실습 | 시행착오에서 배운 것 |
-| [그림 6](paper/access-control.svg) | 접근 경로 | 허용한 경로와 차단한 경로 | 어느 수준까지 직접 다뤘는지 |
-| [그림 7](paper/storage-layout.svg) | 계층 구조 | 공유 원본, 얇은 복제, 분리된 데이터 디스크 | 처음 접한 기술을 학습하고 적용한 과정 |
+| [그림 2](internal/provisioning-pipeline.svg) | 흐름도 | `make up`이 실행하는 5단계와 검증 명령 | 반복 업무를 발견하고 개선한 사례 |
+| [그림 3](internal/request-sequence.svg) | 순서도(시퀀스) | 로드밸런서를 거친 주문 생성 요청과 DB 중단 시 상태 점검의 처리 순서 | 각 도구로 무엇을 해결했는지 |
+| [그림 4](internal/troubleshooting-apparmor.svg) | 의사결정 흐름 | VM 시작 실패의 원인을 찾고 해결책을 고른 과정 | 장애나 기술적 문제를 해결한 경험 |
+| [그림 5](internal/failure-timeline.svg) | 시간순 사건 | DB를 직접 멈추고 감지·복구한 실습 | 시행착오에서 배운 것 |
+| [그림 6](internal/access-control.svg) | 접근 경로 | 허용한 경로와 차단한 경로 | 어느 수준까지 직접 다뤘는지 |
+| [그림 7](internal/storage-layout.svg) | 계층 구조 | 공유 원본, 얇은 복제, 분리된 데이터 디스크 | 처음 접한 기술을 학습하고 적용한 과정 |
 
 ## 2단계: 백업
 
 | 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
 |---|---|---|---|
-| [그림 8](paper/backup-flow.svg) | 데이터 흐름 | DB와 설정 파일이 암호화돼 Ceph S3에 3중 복제로 저장되는 경로 | 직접 다룬 환경, 각 도구로 무엇을 해결했는지 |
-| [그림 9](paper/backup-schedule.svg) | 일정표 | 하루 백업 일정과 보관 정책 | 반복 업무를 발견하고 개선한 사례 |
-| [그림 10](paper/backup-sequence.svg) | 순서도(시퀀스) | DB 백업 한 번의 실행 순서와 실패 흐름 | 어느 수준까지 직접 다뤘는지 |
-| [그림 11](paper/storage-decision.svg) | 의사결정 흐름 | MinIO 중단을 발견하고 Ceph로 교체한 과정 | 처음 접한 기술을 학습하고 적용한 과정 |
+| [그림 8](internal/backup-flow.svg) | 데이터 흐름 | DB와 설정 파일이 암호화돼 Ceph S3에 3중 복제로 저장되는 경로 | 직접 다룬 환경, 각 도구로 무엇을 해결했는지 |
+| [그림 9](internal/backup-schedule.svg) | 일정표 | 하루 백업 일정과 보관 정책 | 반복 업무를 발견하고 개선한 사례 |
+| [그림 10](internal/backup-sequence.svg) | 순서도(시퀀스) | DB 백업 한 번의 실행 순서와 실패 흐름 | 어느 수준까지 직접 다뤘는지 |
+| [그림 11](internal/storage-decision.svg) | 의사결정 흐름 | MinIO 중단을 발견하고 Ceph로 교체한 과정 | 처음 접한 기술을 학습하고 적용한 과정 |
 
 ## 3단계: 복구 검증과 장애 주입
 
 | 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
 |---|---|---|---|
-| [그림 12](paper/restore-pipeline.svg) | 흐름도 | `make restore-verify`의 8단계: 격리 VM 생성부터 6개 항목 검증, 판정, VM 삭제까지 | 반복 업무를 발견하고 개선한 사례 |
-| [그림 13](paper/restore-isolation.svg) | 접근 경로 | 격리 VM이 역방향 포트 전달과 읽기 전용 계정으로만 S3에 닿는 구조 | 어느 수준까지 직접 다뤘는지 |
-| [그림 14](paper/chaos-timeline.svg) | 시간순 사건 | 디스크 손실 실험의 순서와 측정 RPO·RTO가 가리키는 구간 | 각 도구로 무엇을 해결했는지 |
-| [그림 15](paper/rpo-comparison.svg) | 측정값(실행별 점) | WAL 보관 주기 60초와 10초의 측정 RPO | 반복 업무를 발견하고 개선한 사례 |
-| [그림 16](paper/archive-timeout-trace.svg) | 의사결정 흐름 | 주기를 줄였는데 손실이 늘어난 원인을 좁혀 간 과정 | 장애나 기술적 문제를 해결한 경험 |
+| [그림 12](internal/restore-pipeline.svg) | 흐름도 | `make restore-verify`의 8단계: 격리 VM 생성부터 6개 항목 검증, 판정, VM 삭제까지 | 반복 업무를 발견하고 개선한 사례 |
+| [그림 13](internal/restore-isolation.svg) | 접근 경로 | 격리 VM이 역방향 포트 전달과 읽기 전용 계정으로만 S3에 닿는 구조 | 어느 수준까지 직접 다뤘는지 |
+| [그림 14](internal/chaos-timeline.svg) | 시간순 사건 | 디스크 손실 실험의 순서와 측정 RPO·RTO가 가리키는 구간 | 각 도구로 무엇을 해결했는지 |
+| [그림 15](internal/rpo-comparison.svg) | 측정값(실행별 점) | WAL 보관 주기 60초와 10초의 측정 RPO | 반복 업무를 발견하고 개선한 사례 |
+| [그림 16](internal/archive-timeout-trace.svg) | 의사결정 흐름 | 주기를 줄였는데 손실이 늘어난 원인을 좁혀 간 과정 | 장애나 기술적 문제를 해결한 경험 |
 
 ## 4단계: 관측성
 
 | 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
 |---|---|---|---|
-| [그림 17](paper/observability-stack.svg) | 구조도 · 데이터 흐름 | VM 6대의 수집기에서 관측 서버의 지표 저장소, 알림 경로, 로그 저장소, 대시보드까지 | 직접 다룬 환경, 각 도구로 무엇을 해결했는지 |
-| [그림 18](paper/alert-sequence-1.svg) · [그림 18-2](paper/alert-sequence-2.svg) | 순서도(시퀀스) | 알림 한 건이 수신기에 도착하기까지의 순서와 단계별 대기(설정값) | 어느 수준까지 직접 다뤘는지 |
-| [그림 19](paper/signal-decision.svg) | 의사결정 흐름 | 종료 코드와 오류 횟수가 놓치는 실패, 그래서 택한 신호, 그 신호로 만든 규칙 | 장애나 기술적 문제를 해결한 경험, 시행착오에서 배운 것 |
-| [그림 20](paper/alert-drill.svg) | 측정값(알림별 점) | 알림 훈련의 시나리오별 감지 시간과 놓친 알림. 훈련 결과 파일이 있을 때만 생성된다 | 장애나 기술적 문제를 해결한 경험 |
+| [그림 17](internal/observability-stack.svg) | 구조도 · 데이터 흐름 | VM 6대의 수집기에서 관측 서버의 지표 저장소, 알림 경로, 로그 저장소, 대시보드까지 | 직접 다룬 환경, 각 도구로 무엇을 해결했는지 |
+| [그림 18](internal/alert-sequence-1.svg) · [그림 18-2](internal/alert-sequence-2.svg) | 순서도(시퀀스) | 알림 한 건이 수신기에 도착하기까지의 순서와 단계별 대기(설정값) | 어느 수준까지 직접 다뤘는지 |
+| [그림 19](internal/signal-decision.svg) | 의사결정 흐름 | 종료 코드와 오류 횟수가 놓치는 실패, 그래서 택한 신호, 그 신호로 만든 규칙 | 장애나 기술적 문제를 해결한 경험, 시행착오에서 배운 것 |
+| [그림 20](internal/alert-drill.svg) | 측정값(알림별 점) | 알림 훈련의 시나리오별 감지 시간과 놓친 알림. 훈련 결과 파일이 있을 때만 생성된다 | 장애나 기술적 문제를 해결한 경험 |
 
 ## 5단계: 알림 개선
 
 | 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
 |---|---|---|---|
-| [그림 21](paper/alert-before-after.svg) | 측정값(막대 · 실행별 점) | 시나리오별 발생 통지 수와 원인 알림의 감지 시간, 개선 전후. 합계와 실행별 값 | 반복 업무를 발견하고 개선한 사례 |
-| [그림 22](paper/db-down-timeline.svg) | 시간순 사건 | db-down 한 번에 나간 통지를 기준선, 개선 1차, 개선 2차로 나란히. 통지된 알림과 억제된 알림 | 장애나 기술적 문제를 해결한 경험, 시행착오에서 배운 것 |
-| [그림 23](paper/inhibition.svg) | 구조도 | 원인 알림이 증상 알림을 억제하는 규칙 세 개와 규칙 식 안에서 막은 한 가지, 억제가 걸리기 위한 설정값 | 각 도구로 무엇을 해결했는지 |
+| [그림 21](internal/alert-before-after.svg) | 측정값(막대 · 실행별 점) | 시나리오별 발생 통지 수와 원인 알림의 감지 시간, 개선 전후. 합계와 실행별 값 | 반복 업무를 발견하고 개선한 사례 |
+| [그림 22](internal/db-down-timeline.svg) | 시간순 사건 | db-down 한 번에 나간 통지를 기준선, 개선 1차, 개선 2차로 나란히. 통지된 알림과 억제된 알림 | 장애나 기술적 문제를 해결한 경험, 시행착오에서 배운 것 |
+| [그림 23](internal/inhibition.svg) | 구조도 | 원인 알림이 증상 알림을 억제하는 규칙 세 개와 규칙 식 안에서 막은 한 가지, 억제가 걸리기 위한 설정값 | 각 도구로 무엇을 해결했는지 |
 
 그림 21~23은 `docs/reports/alerts/comparison.json`이 있을 때만 생성된다.
 
@@ -80,9 +89,9 @@
 
 | 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
 |---|---|---|---|
-| [그림 24](paper/hardening-lynis.svg) | 측정값(막대 · 전후) | VM별 Lynis 강화 지수의 전후, 전후로 사라진 지적 ID와 남은 지적 수 | 각 도구로 무엇을 해결했는지 |
-| [그림 25](paper/drift-check-flow.svg) | 흐름도 · 의사결정 | `make drift`에서 Ansible 점검 모드, 리포트, 지표, ConfigDrift 알림, 사람의 판단까지 | 반복 업무를 발견하고 개선한 사례 |
-| [그림 26](paper/drift-drill.svg) | 결과 표 | 손으로 주입한 어긋남 6가지를 드리프트 점검, 동작 확인, `make config`가 각각 잡거나 되돌렸는지 | 장애나 기술적 문제를 해결한 경험, 시행착오에서 배운 것 |
+| [그림 24](internal/hardening-lynis.svg) | 측정값(막대 · 전후) | VM별 Lynis 강화 지수의 전후, 전후로 사라진 지적 ID와 남은 지적 수 | 각 도구로 무엇을 해결했는지 |
+| [그림 25](internal/drift-check-flow.svg) | 흐름도 · 의사결정 | `make drift`에서 Ansible 점검 모드, 리포트, 지표, ConfigDrift 알림, 사람의 판단까지 | 반복 업무를 발견하고 개선한 사례 |
+| [그림 26](internal/drift-drill.svg) | 결과 표 | 손으로 주입한 어긋남 6가지를 드리프트 점검, 동작 확인, `make config`가 각각 잡거나 되돌렸는지 | 장애나 기술적 문제를 해결한 경험, 시행착오에서 배운 것 |
 
 그림 24는 `before.json`과 `after.json`이 모두 있을 때, 그림 26은 훈련 결과 파일이 있을 때만 생성된다.
 
@@ -90,8 +99,8 @@
 
 | 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
 |---|---|---|---|
-| [그림 27](paper/rolling-patch-sequence.svg) | 순서도(시퀀스) | 웹 서버 한 대를 로드밸런서에서 비우고 패치·재부팅·확인한 뒤 되돌리는 순서와 단계별 확인 조건(세션 0, /healthz 200, UP) | 반복 업무를 발견하고 개선한 사례, 어느 수준까지 직접 다뤘는지 |
-| [그림 28](paper/patch-comparison-1.svg) · [그림 28-2](paper/patch-comparison-2.svg) | 측정값(실행별 막대) · 시간순 사건 | 그냥 패치·재부팅한 실행과 롤링 패치 실행의 보낸 요청·실패한 요청(실행 4개 각각), 두 실행의 서버별 작업 구간과 실패한 요청의 시각 | 장애나 기술적 문제를 해결한 경험, 각 도구로 무엇을 해결했는지 |
+| [그림 27](internal/rolling-patch-sequence.svg) | 순서도(시퀀스) | 웹 서버 한 대를 로드밸런서에서 비우고 패치·재부팅·확인한 뒤 되돌리는 순서와 단계별 확인 조건(세션 0, /healthz 200, UP) | 반복 업무를 발견하고 개선한 사례, 어느 수준까지 직접 다뤘는지 |
+| [그림 28](internal/patch-comparison-1.svg) · [그림 28-2](internal/patch-comparison-2.svg) | 측정값(실행별 막대) · 시간순 사건 | 그냥 패치·재부팅한 실행과 롤링 패치 실행의 보낸 요청·실패한 요청(실행 4개 각각), 두 실행의 서버별 작업 구간과 실패한 요청의 시각 | 장애나 기술적 문제를 해결한 경험, 각 도구로 무엇을 해결했는지 |
 
 그림 28은 `docs/reports/patch/*/result.json`이 있을 때만 생성된다.
 
@@ -234,7 +243,7 @@
 
 - `part_g.py`의 두 장(`network-topology`, `traffic-flows`)은 단계 문서에 없던 그림이다(paper.md 4.1절). 주소, 스위치 이름, 포트는 12/2에 호스트(`virsh net-dumpxml`, `ip addr`, `nft list ruleset`)와 각 VM(`ufw status`, `ss -ltn`)에서 조회한 값이다.
 - `part_h.py`는 전체 구조, `part_i.py`는 배경 개념 7장을 그린다(한 단 폭 400인 그림이 있다).
-- 파일 이름에는 번호가 없다(`paper/restore-pipeline.png`). 보고서 안의 번호는 paper.md에 나오는 순서로 정해진다.
+- 파일 이름에는 번호가 없다(`restore-pipeline.png`). 보고서 안의 번호는 paper.md에 나오는 순서로 정해진다.
 - 캡션은 그림 안에 그리지 않는다. 문서가 단다.
 
 ## 배경 개념 (paper.md 2.1절)
@@ -243,10 +252,10 @@
 
 | 그림 | 보여주는 것 |
 |---|---|
-| [그림 29](paper/concept-virtualization.svg) | 가상화의 계층: 호스트, KVM, QEMU 프로세스인 VM, libvirt, AppArmor |
-| [그림 30](paper/concept-iac.svg) | 코드로 만드는 순서, 멱등성, 드리프트 |
-| [그림 31](paper/concept-wal-pitr.svg) | WAL 보관과 시점 복구 |
-| [그림 32](paper/concept-rpo-rto.svg) | RPO와 RTO의 구간 |
-| [그림 33](paper/concept-object-storage.svg) | S3 API와 Ceph의 3중 복제 |
-| [그림 34](paper/concept-observability.svg) | 지표, 로그, 알림의 흐름과 억제 |
-| [그림 35](paper/concept-rolling-patch.svg) | 한 대씩 비우고 패치하는 순서 |
+| [그림 29](internal/concept-virtualization.svg) | 가상화의 계층: 호스트, KVM, QEMU 프로세스인 VM, libvirt, AppArmor |
+| [그림 30](internal/concept-iac.svg) | 코드로 만드는 순서, 멱등성, 드리프트 |
+| [그림 31](internal/concept-wal-pitr.svg) | WAL 보관과 시점 복구 |
+| [그림 32](internal/concept-rpo-rto.svg) | RPO와 RTO의 구간 |
+| [그림 33](internal/concept-object-storage.svg) | S3 API와 Ceph의 3중 복제 |
+| [그림 34](internal/concept-observability.svg) | 지표, 로그, 알림의 흐름과 억제 |
+| [그림 35](internal/concept-rolling-patch.svg) | 한 대씩 비우고 패치하는 순서 |

@@ -3,11 +3,11 @@
 호스트 한 대의 KVM 위에 작은 서비스를 올리고, **프로비저닝 → 데이터 보호와 복구 검증 → 관측 → 보안 → 무중단 패치**를 하나의 운영 사이클로 자동화한 실습 프로젝트다.
 "구성했다"에서 멈추지 않고, 일부러 고장 내서 잰 숫자와 그 과정에서 틀렸던 것을 함께 남겼다.
 
-![네트워크 구성](docs/figures/paper/network-topology.png)
+![네트워크 구성](public_doc/figures/network-topology.png)
 
 *네트워크 구성. 굵은 가로선은 호스트 안의 가상 스위치, VM 아래 숫자는 주소의 끝자리다. 실선은 허용된 연결, 점선과 ✕는 차단이다.*
 
-![전체 구조](docs/figures/paper/architecture.png)
+![전체 구조](public_doc/figures/architecture.png)
 
 *전체 구조. 호스트 한 대 위의 VM 6대와 네트워크 둘. 실선은 사용자 요청과 데이터, 점선은 제어·백업·수집이다. ① Terraform이 만들고 ② Ansible이 구성한다.*
 

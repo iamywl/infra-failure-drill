@@ -8,7 +8,7 @@ docs/paper.md가 원본이다. Word 파일은 직접 고치지 않고 이 스크
 조판은 USENIX의 논문 규격을 A4에 옮긴 것이다: 두 단, 본문 10pt, 글 상자 너비 7인치(17.8cm), 단 사이 0.33인치.
 제목과 저자 줄은 두 단에 걸치고, 초록부터 두 단이다. 표의 캡션은 표 위에, 그림의 캡션은 그림 아래에 둔다.
 표는 가로줄만 긋는다(위, 머리 줄 아래, 아래). 한 단에 들어가지 않는 표와 그림은 두 단에 걸쳐 넣는다.
-그림은 docs/figures/paper/의 것(gen_paper_figures.py)을 쓴다. 폭 800px는 한 단, 1640px는 두 단 그림이다.
+그림은 public_doc/figures/의 것(docs/figures/gen_paper_figures.py가 만든다)을 쓴다. 폭 800px는 한 단, 1640px는 두 단 그림이다.
 
 다루는 문법은 paper.md가 쓰는 것뿐이다: 제목(#), 문단, 굵게(**), 코드(`), 링크, 목록, 표, 그림, 코드 블록,
 표 캡션(*표 N. …*), 그림 캡션(*그림 N. …*). "## 목차"는 넣지 않는다.
@@ -33,7 +33,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 DOCS = HERE.parent / "docs"
 SRC = Path(os.environ.get("TI_PAPER_SRC", DOCS / "paper.md"))
-FIGS = DOCS / "figures" / "paper"
+FIGS = HERE / "figures"
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "infra-failure-drill-report.docx"
 # PDF를 만들 때는 이 서버에 있는 글꼴로 바꿔 쓴다(TI_DOC_FONTS="한글 글꼴,영문 글꼴")
 SERIF, LATIN = os.environ.get("TI_DOC_FONTS", "바탕,Times New Roman").split(",")

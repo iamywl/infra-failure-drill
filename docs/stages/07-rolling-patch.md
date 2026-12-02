@@ -132,6 +132,6 @@ echo "set server app/ti-web-1 state ready" | sudo socat stdio /run/haproxy/admin
 
 | 그림 | 내용 |
 |---|---|
-| [그림 27](../figures/paper/rolling-patch-sequence.png) | 롤링 패치의 실행 순서 |
-| [그림 28](../figures/paper/patch-comparison-1.png) · [그림 28-2](../figures/paper/patch-comparison-2.png) | 두 방식의 비교: 실행별 실패 수와 실패가 난 시점 |
-| [그림 1](../figures/paper/architecture.png) | (수정) 로드밸런서를 포함한 전체 구조 |
+| [그림 27](../figures/internal/rolling-patch-sequence.png) | 롤링 패치의 실행 순서 |
+| [그림 28](../figures/internal/patch-comparison-1.png) · [그림 28-2](../figures/internal/patch-comparison-2.png) | 두 방식의 비교: 실행별 실패 수와 실패가 난 시점 |
+| [그림 1](../figures/internal/architecture.png) | (수정) 로드밸런서를 포함한 전체 구조 |

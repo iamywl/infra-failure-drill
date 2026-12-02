@@ -133,43 +133,43 @@
 
 **가상화(4.3절).** VM은 호스트에서 보면 Quick Emulator(QEMU)라는 프로세스 하나다. 리눅스 커널의 KVM이 Central Processing Unit(CPU)의 가상화 기능으로 그 프로세스를 실제 CPU에서 직접 돌리고, libvirt가 VM·네트워크·디스크를 만들고 관리한다. AppArmor는 VM 프로세스가 열 수 있는 파일을 제한해 VM끼리 서로의 디스크를 건드리지 못하게 한다. 그림 1에 정리했다.
 
-![그림 1](figures/paper/concept-virtualization.png)
+![그림 1](../public_doc/figures/concept-virtualization.png)
 
 *그림 1. 가상화의 계층. VM 한 대는 호스트에서 QEMU 프로세스 하나이고, 리눅스 커널의 KVM이 그것을 실제 CPU에서 직접 실행한다. libvirt는 VM을 만들고 관리한다(점선 화살표). AppArmor(회색 점선 테두리)는 VM 프로세스마다 열 수 있는 파일을 제한한다.*
 
 **코드로 관리하는 인프라(4.3·4.8절).** 서버를 손으로 설치하지 않고 원하는 상태를 코드에 적어 도구가 그 상태로 맞추게 한다. 여러 번 적용해도 결과가 같은 성질이 멱등성이고, 누군가 서버를 손으로 바꿔 코드와 어긋난 것이 드리프트다. 드리프트 점검은 적용하면 무엇이 바뀔지만 계산하고 실제로는 바꾸지 않는다. 그림 2에 정리했다.
 
-![그림 2](figures/paper/concept-iac.png)
+![그림 2](../public_doc/figures/concept-iac.png)
 
 *그림 2. 코드로 관리하는 인프라. (a) 도구가 코드에 적힌 상태를 서버에 적용한다. (b) 다시 적용해도 바뀌는 것이 없다(멱등성). (c) 사람이 서버를 손으로 바꿔 코드와 어긋나면(회색) 드리프트 점검이 비교만 하고(점선) 차이를 보고한다. x = 1은 설정값 하나의 예다.*
 
 **WAL과 시점 복구(4.4·4.5절).** PostgreSQL은 모든 변경을 데이터 파일보다 먼저 WAL(변경 기록)에 적는다. 전체 백업과 그 뒤의 WAL 파일을 DB 서버 밖의 저장소에 보관해 두면, 전체 백업을 내려받고 WAL을 순서대로 다시 실행해 원하는 시각의 상태로 되돌릴 수 있다. 되돌릴 수 있는 것은 저장소에 올라간 WAL까지다. 그림 3에 정리했다.
 
-![그림 3](figures/paper/concept-wal-pitr.png)
+![그림 3](../public_doc/figures/concept-wal-pitr.png)
 
 *그림 3. WAL과 시점 복구. (a) PostgreSQL은 변경을 ① WAL 파일에 먼저 적고 ② 나중에 데이터 파일에 반영한다. ③ 다 찬 WAL 파일은 DB 서버 밖의 저장소로 보관되고 ④ 전체 백업은 주기적으로 올라간다(점선). (b) 복구할 때는 전체 백업을 내려받고 그 뒤의 WAL을 목표 시각까지 순서대로 재생한다(회색). 장애 때 아직 보관되지 않은 WAL(점선 상자)의 변경은 되돌릴 수 없다.*
 
 **RPO와 RTO(4.5절).** RPO는 장애 한 번에서 잃는 데이터의 시간 폭이고 RTO는 서비스가 멈춘 시간이다. 보통은 목표값을 가리키는 말이다. 이 문서의 "측정 RPO", "측정 RTO"는 장애를 일부러 내서 잰 값이다. 그림 4에 정리했다.
 
-![그림 4](figures/paper/concept-rpo-rto.png)
+![그림 4](../public_doc/figures/concept-rpo-rto.png)
 
 *그림 4. RPO와 RTO. RPO는 마지막으로 저장소에 보관된 변경부터 장애까지의 구간으로, 잃는 데이터의 시간 폭이다. RTO는 장애부터 복구 완료까지 서비스가 멈춘 시간이다.*
 
 **객체 저장소와 복제(4.4절).** 백업 도구는 S3 API(버킷에 파일을 넣고 꺼내는 표준 방식)의 주소만 알고, 그 뒤에서 Ceph가 같은 데이터를 저장 프로세스(OSD) 셋에 한 벌씩 둔다. 저장 프로세스 하나가 죽어도 남은 사본으로 읽고 쓸 수 있다. 그림 5에 정리했다.
 
-![그림 5](figures/paper/concept-object-storage.png)
+![그림 5](../public_doc/figures/concept-object-storage.png)
 
 *그림 5. 객체 저장소와 3중 복제. 백업 도구는 S3 API 주소(게이트웨이)만 알고, Ceph가 객체 하나를 저장 프로세스(OSD) 셋에 한 벌씩 둔다. OSD 하나가 죽어도 남은 사본으로 읽고 쓸 수 있다.*
 
 **관측(4.6·4.7절).** 서버의 상태는 시간에 따른 수치(지표)와 로그 두 갈래로 모은다. 지표는 관측 서버가 주기적으로 가져가고 로그는 서버가 보낸다. 알림 규칙은 지표가 조건을 넘는지 주기적으로 평가하고, 알림 관리 도구가 알림을 묶고 억제한 뒤 통지한다. 억제는 원인 알림이 울리는 동안 그 결과인 증상 알림을 보내지 않는 것이다. 그림 6에 정리했다.
 
-![그림 6](figures/paper/concept-observability.png)
+![그림 6](../public_doc/figures/concept-observability.png)
 
 *그림 6. 관측의 세 갈래. 지표는 관측 서버가 주기적으로 가져가고(점선), 로그는 서버가 보낸다(실선). 알림은 규칙 평가가 지표를 조건과 견주어 만들고, 알림 관리가 묶고 억제한 뒤 통지한다. 대시보드는 두 저장소를 함께 조회한다.*
 
 **롤링 패치(4.9절).** 로드밸런서 뒤의 서버를 한 대씩 비우고(새 요청을 보내지 않고 처리 중인 요청은 마치게 하고) 패치한 뒤 되돌린다. 서버가 두 대 이상이고 앞에 로드밸런서가 있어야 한다. 그림 7에 정리했다.
 
-![그림 7](figures/paper/concept-rolling-patch.png)
+![그림 7](../public_doc/figures/concept-rolling-patch.png)
 
 *그림 7. 롤링 패치. (a) 평소에는 로드밸런서가 요청을 두 서버에 나눠 보낸다. (b) 서버 1을 비우고(점선 상자) 패치한다. (c) 서버 1을 되돌린 뒤(회색) 서버 2에 같은 일을 한다. 비운다는 것은 새 요청을 보내지 않고 처리 중인 요청은 마치게 하는 것이다.*
 
@@ -283,7 +283,7 @@
 
 원인을 좁히고 해결책을 고른 과정은 그림 8와 같다.
 
-![그림 8](figures/paper/troubleshooting-apparmor.png)
+![그림 8](../public_doc/figures/troubleshooting-apparmor.png)
 
 *그림 8. VM 시작 실패의 원인을 좁히고 해결책을 고른 과정. 마름모는 확인이고 ①~④는 확인한 순서다(표 13). 굵은 선은 채택한 경로, 점선은 보류하거나 택하지 않은 가지, ✕는 기각이다.*
 
@@ -322,7 +322,7 @@ VM은 `make up`으로 다시 만들 수 있다. 서비스 쪽에서 다시 만�
 
 원인을 좁혀 간 과정은 그림 9와 같다.
 
-![그림 9](figures/paper/archive-timeout-trace.png)
+![그림 9](../public_doc/figures/archive-timeout-trace.png)
 
 *그림 9. 보관 주기를 줄였는데 손실이 늘어난 원인의 추적. (a) 주기를 60초에서 10초로 줄인 직후의 두 실행에서 장애 전에 응답받은 주문과 그 가운데 손실(표 14). (b) 작업 기록의 시각으로 본 사건. 재시작부터 장애까지 WAL 전환이 없었고, 다시 재시작한 뒤 첫 자동 전환까지의 길이가 `checkpoint_timeout` 기본값과 같았다(점선은 확인하지 못한 추정). 오른쪽 끝의 원들은 시작할 때 `CHECKPOINT`를 한 번 실행하게 한 뒤의 전환이다.*
 
@@ -392,7 +392,7 @@ VM은 `make up`으로 다시 만들 수 있다. 서비스 쪽에서 다시 만�
 
 인프라는 네트워크부터 설명한다. VM을 어디에 두고 무엇과 통하게 할지가 나머지 설계(접근 통제, 백업 경로, 지표 수집, 복구 검증의 격리)를 모두 정하기 때문이다. 아래에서 위로 다섯 겹이다: 물리 네트워크 → 호스트 안의 가상 스위치 → VM의 주소 → 패킷의 경로 → VM별 방화벽. 호스트 안팎의 주소와 경로는 그림 10와 같다. 주소, 스위치 이름, 규칙은 12/2에 호스트와 각 VM에서 조회한 값이다.
 
-![그림 10](figures/paper/network-topology.png)
+![그림 10](../public_doc/figures/network-topology.png)
 
 *그림 10. 네트워크 구성. 굵은 가로선은 호스트 안의 가상 스위치이고 옆의 주소는 호스트가 그 스위치에 쥔 주소다. VM 아래 숫자는 주소의 끝자리다. 실선 화살표는 허용된 연결로, ti-svc의 VM이 밖으로 거는 연결은 호스트 커널이 출발 주소를 192.168.0.12로 바꿔 내보낸다. 점선과 ✕는 전달 차단이다(밖에서 VM으로, ti-restore에서 밖으로, ti-restore에서 ti-svc로). 호스트 자신이 검증 VM에 SSH로 들어가는 길은 그리지 않았다. 점선 상자의 ti-restore-1은 검증할 때만 만들고 끝나면 지운다.*
 
@@ -444,7 +444,7 @@ VM은 `make up`으로 다시 만들 수 있다. 서비스 쪽에서 다시 만�
 
 **통신을 용도별로 나누면 여섯 가지다**(그림 11). 방향이 중요하다. 지표는 관측 서버가 각 VM에 가서 가져오므로 각 VM이 포트를 열고(관측 서버에게만), 로그와 백업은 각 VM이 보내므로 받는 쪽인 관측 서버와 백업 저장소가 포트를 연다.
 
-![그림 11](figures/paper/traffic-flows.png)
+![그림 11](../public_doc/figures/traffic-flows.png)
 
 *그림 11. 용도별 통신. 화살표는 연결을 거는 쪽에서 받는 쪽으로 향하고, 회색 점선 상자는 그 통신에 끼지 않는 곳이다. (a) 시험에서는 호스트가 사용자 자리에 선다. (b) Ansible이 호스트에서 각 VM으로 들어간다. (c) DB는 WAL-G가, 모든 VM의 /etc는 Restic이 보낸다. (d) 관측 서버가 가져가며, 적힌 포트 외에 모든 VM에서 :9100과 :2020을 함께 가져간다. (e) 각 VM의 Fluent Bit이 OpenSearch로 보낸다. (f) VM에서 호스트의 NAT를 거쳐 나가는 연결만 되고 밖에서 들어오는 연결(✕)은 막힌다.*
 
@@ -463,7 +463,7 @@ VM은 `make up`으로 다시 만들 수 있다. 서비스 쪽에서 다시 만�
 
 네트워크 위에 무엇을 올렸는지는 그림 12과 같다. 위에서 아래로 세 층이다.
 
-![그림 12](figures/paper/architecture.png)
+![그림 12](../public_doc/figures/architecture.png)
 
 *그림 12. 전체 구조. 호스트 한 대 위의 VM 6대와 네트워크 둘. 실선은 사용자 요청과 데이터, 점선은 제어와 백업과 수집, 점선 끝의 ✕는 차단이다. ① Terraform이 VM과 네트워크를 만들고 ② Ansible이 SSH로 구성한다. 점선 상자의 ti-restore-1은 복구 검증 때만 만들며 백업을 읽을 수만 있다.*
 
@@ -505,21 +505,21 @@ VM은 `make up`으로 다시 만들 수 있다. 서비스 쪽에서 다시 만�
 
 **AppArmor 문제.** 검색하면 가장 많이 나오는 해결책은 `security_driver = "none"`이지만 이는 모든 VM의 격리를 끈다. 대신 이 프로젝트의 풀 디렉터리만 QEMU에 허용하는 규칙 한 줄을 넣었고(`/var/lib/libvirt/images/ti/** rwk`), `scripts/host-setup.sh`가 이를 자동으로 넣게 해 새 호스트에서도 재발하지 않게 했다. 실패한 시작이 libvirt에 남긴 VM 정의 5개는 Terraform 상태에 기록되지 않아 `already exists`로 다시 실패했는데, `virsh undefine`으로 지워 양쪽을 맞췄다.
 
-![그림 13](figures/paper/provisioning-pipeline.png)
+![그림 13](../public_doc/figures/provisioning-pipeline.png)
 
 *그림 13. `make up`이 실행하는 다섯 단계(①~⑤, 회색 상자)와 각 단계가 만드는 것. 실선은 실행 순서, 점선은 그 단계의 산출물이나 적용 대상이다. 원통은 디스크 이미지, 종이는 파일, 사각형은 그 밖의 자원과 설정이다. ③은 VM 안에서 첫 부팅 때 실행된다.*
 
 주문 요청이 처리되는 순서와 DB가 멈췄을 때의 상태 점검은 그림 14과 같다.
 
-![그림 14](figures/paper/request-sequence.png)
+![그림 14](../public_doc/figures/request-sequence.png)
 
 *그림 14. 요청 처리 순서. (a) 로드밸런서를 거친 주문 생성. (b) PostgreSQL을 멈췄을 때의 상태 점검. 실선은 요청, 점선은 응답, ✕는 실패한 DB 연결이다. (b)의 테두리는 HAProxy가 주기적으로 되풀이하는 구간이고, 연속 실패 횟수를 채우면 그 서버를 분배에서 뺀다.*
 
-![그림 15](figures/paper/access-control.png)
+![그림 15](../public_doc/figures/access-control.png)
 
 *그림 15. 허용한 접근 경로와 차단한 경로. 실선 화살표는 허용된 연결이고 숫자는 목적지 포트, 점선 끝의 ✕는 차단이다. 외부 네트워크는 NAT 때문에 서비스 대역에 직접 닿지 못하고, 지표 포트 8405는 관측 서버만, PostgreSQL 5432는 웹 서버 2대만 닿는다. HAProxy 관리 소켓은 Ansible이 SSH로 들어가 쓴다.*
 
-![그림 16](figures/paper/storage-layout.png)
+![그림 16](../public_doc/figures/storage-layout.png)
 
 *그림 16. 디스크 구성. 원통은 스토리지 풀의 디스크 이미지, 사각형은 VM이다. OS 디스크는 공유 기본 이미지를 참조해 변경분만 저장하는 얇은 복제이고(점선), 회색 원통은 따로 붙인 데이터 디스크다(DB 데이터 20GB, Ceph OSD 15GB 3개). 크기는 최대 크기다.*
 
@@ -539,7 +539,7 @@ Ceph를 택하고 단점을 구성으로 줄였다. 간소화 배포판 MicroCep
 
 교체를 결정한 과정은 그림 17와 같다.
 
-![그림 17](figures/paper/storage-decision.png)
+![그림 17](../public_doc/figures/storage-decision.png)
 
 *그림 17. MinIO를 Ceph RGW로 교체한 의사결정 나무. 마름모는 판단 기준, 굵은 선은 채택한 경로, 점선은 기각한 방안이며 가지의 이름표는 그 이유다. 아래 세 상자는 Ceph의 단점(가지 이름표)을 줄인 구성이다.*
 
@@ -566,15 +566,15 @@ Ceph를 택하고 단점을 구성으로 줄였다. 간소화 배포판 MicroCep
 
 백업이 저장되는 경로는 그림 18, 하루 일정은 그림 19, DB 백업 한 번의 실행 순서는 그림 20과 같다.
 
-![그림 18](figures/paper/backup-flow.png)
+![그림 18](../public_doc/figures/backup-flow.png)
 
 *그림 18. 백업이 저장되는 경로. DB는 WAL-G가, 각 VM의 /etc는 Restic이 VM 안에서 암호화한 뒤 S3 게이트웨이로 보낸다. 화살표 위의 walg, restic은 S3 계정이며 서로의 버킷에 대한 읽기·쓰기·목록 조회는 거부된다(점선과 ✕). 버킷의 객체는 복제 풀에서 서로 다른 OSD 3개에 사본으로 저장된다. 복구 검증이 쓰는 읽기 전용 계정은 그리지 않았다.*
 
-![그림 19](figures/paper/backup-schedule.png)
+![그림 19](../public_doc/figures/backup-schedule.png)
 
 *그림 19. 하루 백업 일정. 회색 띠는 계속 실행되는 WAL 보관, 검은 원은 매일 실행, 빈 원은 일요일에만 실행되는 작업이다. 설정 파일 백업은 VM 6대가 03:00부터 최대 10분에 걸쳐 나뉘어 실행된다.*
 
-![그림 20](figures/paper/backup-sequence.png)
+![그림 20](../public_doc/figures/backup-sequence.png)
 
 *그림 20. DB 전체 백업 한 번의 실행 순서. (a)는 타이머가 시작한 성공 흐름으로, 오래된 백업 삭제는 백업이 성공했을 때만 실행된다. (b)는 저장소 연결을 막고 확인한 실패 흐름으로(5.5절), WAL-G가 재시도를 계속하다 300초 제한에 강제 종료되어 종료 코드 124가 결과 파일에 기록되고 삭제는 건너뛴다. 실선은 호출, 점선은 응답, ✕는 닿지 않은 연결이다.*
 
@@ -597,11 +597,11 @@ Ceph를 택하고 단점을 구성으로 줄였다. 간소화 배포판 MicroCep
 | 손실은 "응답받았는데 없는 주문"으로 정의 | 사용자에게 접수됐다고 말한 것만이 약속이다 |
 | 장애 시각은 DB 서버에서 기록 | 호스트에서 찍으면 SSH 지연만큼 앞선다 |
 
-![그림 21](figures/paper/restore-pipeline.png)
+![그림 21](../public_doc/figures/restore-pipeline.png)
 
 *그림 21. `make restore-verify`의 흐름. ① 격리 VM 생성 ② 운영 DB에 표식 삽입과 기준값 기록 ③ WAL을 닫고 저장소에 올라갈 때까지 대기 ④ 읽기 전용 계정으로 최신 백업 내려받기 ⑤ WAL 재생 ⑥ 6개 항목 검증 ⑦ ②의 기준값과 비교해 판정(하나라도 다르면 종료 코드 1) ⑧ 성공·실패와 무관하게 VM 삭제. 가로 띠는 그 단계가 실행되는 곳이다.*
 
-![그림 22](figures/paper/restore-isolation.png)
+![그림 22](../public_doc/figures/restore-isolation.png)
 
 *그림 22. 격리 구조. ① 호스트의 Ansible이 격리 VM에 SSH로 접속하고 ② 그 연결의 역방향 포트 전달로 VM의 127.0.0.1:18080이 호스트로 이어지며 ③ 호스트가 S3 게이트웨이로 넘긴다. 터널은 SSH 연결이 살아 있는 동안만 열린다. 실선은 허용, 점선과 ✕는 차단(인터넷, 운영 DB, 백업 버킷에 대한 쓰기·삭제)이다.*
 
@@ -648,23 +648,23 @@ Ceph를 택하고 단점을 구성으로 줄였다. 간소화 배포판 MicroCep
 
 **감사 규칙 문제.** 핸들러를 없애고 매 실행마다 커널의 상태를 직접 확인하게 했다. 커널에 올라간 규칙 수를 세어 파일과 다르면 적재하고, 적재 뒤에도 다르면 작업을 **실패**시킨다. 일부만 적재된 상태가 성공으로 끝나지 않는다.
 
-![그림 23](figures/paper/observability-stack.png)
+![그림 23](../public_doc/figures/observability-stack.png)
 
 *그림 23. 관측 스택의 구조와 데이터 흐름. 점선은 관측 서버가 주기적으로 가져가는 지표와 상태 점검 탐침, 실선은 보내는 쪽이 미는 로그와 조회, 굵은 선은 알림 경로다. 화살표는 데이터가 가는 방향이고 탐침만 요청 방향이다. 점선 위의 숫자는 수집 포트다.*
 
 알림 한 건이 수신기에 도착하기까지의 순서는 그림 24에, 단계별 대기는 그림 25에 있다.
 
-![그림 24](figures/paper/alert-sequence-1.png)
+![그림 24](../public_doc/figures/alert-sequence-1.png)
 
 *그림 24. 장애 발생부터 첫 통지까지의 순서. 실선은 요청과 전송, 점선은 응답, 생명선 위의 회색 막대는 대기 구간이다. ① 지표가 다음 갱신 때 바뀌고 ② VictoriaMetrics가 수집하고 ③ vmalert가 규칙 식을 질의하면 ④ 질의 지연만큼 이전 시각을 기준으로 답하고 ⑤ 조건이 for 시간 동안 이어진 뒤 발생 알림을 보내고 ⑥ Alertmanager가 묶음 대기 뒤 웹훅으로 통지한다.*
 
-![그림 25](figures/paper/alert-sequence-2.png)
+![그림 25](../public_doc/figures/alert-sequence-2.png)
 
 *그림 25. (a) 알림의 각 단계가 감지 시간에 보태는 대기를 최악의 경우로 이어 쌓은 것. 실측이 아니라 설정값이다. 흰 막대는 다음 실행까지 0초부터 주기까지 달라지는 대기, 회색 막대는 고정값이고, ⑤는 규칙마다 달라 축을 끊어 그렸다. ①은 파일에서 읽는 지표에만 해당하고, ④는 4.7절에서 줄인 값이다. (b) for 값별 규칙 수.*
 
 for 값별 규칙은 이렇다. 0초: BackupFailed, RestoreVerifyFailed, ConfigDrift, DriftCheckFailed. 15초: PostgresDown. 30초: ServiceProbeFailed, CephOsdDown. 1분: TargetDown, HighErrorRate, CephNotHealthy. 2분: WalArchiveStuck. 5분: BackupStale, RestoreVerifyStale, DiskSpaceLow, MemoryLow, DriftCheckStale. 30분: BackupMetricMissing.
 
-![그림 26](figures/paper/signal-decision.png)
+![그림 26](../public_doc/figures/signal-decision.png)
 
 *그림 26. 무엇을 신호로 삼을 것인가. 종료 코드가 0이 아닌 실패는 BackupFailed가 잡는다. 종료 코드에 드러나지 않는 실패 넷에는 각각 다른 신호(회색 상자)를 택해 규칙(종이 모양)으로 만들었다. 규칙의 for와 심각도는 규칙 파일에서 읽은 값이다.*
 
@@ -687,7 +687,7 @@ for 값별 규칙은 이렇다. 0초: BackupFailed, RestoreVerifyFailed, ConfigD
 
 문제 (3)에 대해서는 비교 기준을 세 가지로 잡았다. 발생 통지 수, **도착하지 않은 원인 알림 수**(누락), 그리고 "알림이 오지 않아야 하는" 시나리오(앱을 한 번 재시작)에서 울리지 않는가. 기준선 설정은 `observability/baseline/`에 남겨 비교를 다시 재현할 수 있게 했다.
 
-![그림 27](figures/paper/inhibition.png)
+![그림 27](../public_doc/figures/inhibition.png)
 
 *그림 27. 억제 구조. 사각형은 알림 규칙이고 아래 줄은 발생까지 기다리는 시간(for)이다. 점선 끝의 ✕는 Alertmanager의 억제 규칙으로, 원인 알림이 발생 중인 동안 증상 알림의 통지를 막는다. ServiceProbeFailed의 억제는 host 라벨이 같을 때만 걸린다. 실선 끝의 ✕는 HighErrorRate 규칙 식의 unless 절로, 최근 3분 안에 DB가 내려간 적이 있으면 알림 자체가 생기지 않는다.*
 
@@ -703,7 +703,7 @@ for 값별 규칙은 이렇다. 0초: BackupFailed, RestoreVerifyFailed, ConfigD
 
 **점검이 놓치는 것을 일부러 찾는다.** 설정을 손으로 여섯 군데 어긋나게 만드는 훈련(`chaos/drift-drill.sh`)을 만들었다. 잡는 것만 확인하지 않고, 종류가 다른 어긋남(파일 내용, 권한, 서비스 상태, 커널 적재 상태, 실행 중 값, 코드에 없는 추가)을 하나씩 넣었다.
 
-![그림 28](figures/paper/drift-check-flow.png)
+![그림 28](../public_doc/figures/drift-check-flow.png)
 
 *그림 28. 드리프트 점검의 흐름. ① 운영자(`make drift`)나 타이머가 점검을 시작한다. ② Ansible 점검 모드가 코드와 VM의 실제 상태를 비교하며 아무것도 바꾸지 않는다. ③ 호스트별 결과를 리포트로 남긴다. ④ 지표로 VictoriaMetrics에 넣는다. ⑤ vmalert가 규칙을 평가한다. ⑥ Alertmanager가 통지한다. ⑦ 운영자가 리포트를 읽고 코드와 VM 중 옳은 쪽을 정한다. 실선은 데이터와 판단, 점선은 실행과 조치다.*
 
@@ -726,7 +726,7 @@ for 값별 규칙은 이렇다. 0초: BackupFailed, RestoreVerifyFailed, ConfigD
 
 **저장소 장애.** 저장소를 국내 미러로 돌렸다(`apt_mirror`). cloud-init에 기대는 범위를 접속 계정으로 줄이고, 패키지는 Ansible이 보장하게 했다. 12/2에 전체를 다시 만들면서 새 VM의 첫 부팅(cloud-init)도 같은 미러를 쓰게 했다.
 
-![그림 29](figures/paper/rolling-patch-sequence.png)
+![그림 29](../public_doc/figures/rolling-patch-sequence.png)
 
 *그림 29. 웹 서버 1의 롤링 패치 순서. ① 다른 웹 서버가 정상인지 조회 ② 웹 서버 1을 비움 ③ 세션이 0이 될 때까지 조회 ④ 패치 적용 ⑤ 재부팅 ⑥ 상태 점검이 200을 줄 때까지 확인 ⑦ 복귀 ⑧ HAProxy가 정상으로 볼 때까지 조회. 번호 없는 서비스 재시작은 시험용 옵션일 때만 실행된다. 실선은 요청, 점선은 응답, 회색 막대는 웹 서버 1이 새 요청을 받지 않는 구간이다. 웹 서버 2에도 같은 순서를 되풀이한다.*
 
@@ -811,7 +811,7 @@ for 값별 규칙은 이렇다. 0초: BackupFailed, RestoreVerifyFailed, ConfigD
 
 전체 단계가 끝난 뒤(12/2) 빈 상태에서 다시 재현했다. `make down` 뒤 `make up`이 약 10분에 끝났고, 이어서 `make check`, `make drift`, `make restore-verify`, `make smoke`가 통과했다. 다만 첫 `make up`의 마지막 동작 확인에서 한 항목이 실패했다(수집기가 맨 마지막에 설치돼 첫 수집 전에 확인이 돌았다). 그 항목이 최대 60초 기다리게 고쳤고, 고친 뒤의 빈 상태 재실행은 하지 않았다.
 
-![그림 30](figures/paper/failure-timeline.png)
+![그림 30](../public_doc/figures/failure-timeline.png)
 
 *그림 30. DB를 직접 멈추고 감지·복구한 실습의 시간 순서. 가로축은 장애를 낸 때부터 지난 시간이다. 검은 점은 시각이 기록된 사건(① 장애 0초, ③ 복구 시작 42초, ④ 재시작 57초)이고, 흰 점(② 감지, ⑤ 확인)은 시각을 기록하지 않아 순서만 맞춰 놓았다. 회색 막대는 DB가 멈춰 있던 57초다.*
 
@@ -864,11 +864,11 @@ for 값별 규칙은 이렇다. 0초: BackupFailed, RestoreVerifyFailed, ConfigD
 
 실험 한 번의 시간 순서와 측정 RPO·RTO의 구간은 그림 31에, 보관 주기별 측정 RPO는 그림 32에 있다.
 
-![그림 31](figures/paper/chaos-timeline.png)
+![그림 31](../public_doc/figures/chaos-timeline.png)
 
 *그림 31. 디스크 손실 실험 한 번의 시간 순서(보관 주기 10초 실행 가운데 측정 RPO가 중앙값인 실행). ① 부하 시작 ② 응답은 받았지만 복구 뒤 DB에 없는 첫 주문 ③ PostgreSQL 강제 종료와 데이터 디스크 삭제 ④ 복구 플레이북 시작 ⑤ 주문이 다시 성공 ⑥ 후속 전체 백업까지 끝남. 측정 RPO는 ②~③, 측정 RTO는 ③~⑤다. 가로축은 실제 시간 비율이다.*
 
-![그림 32](figures/paper/rpo-comparison.png)
+![그림 32](../public_doc/figures/rpo-comparison.png)
 
 *그림 32. WAL 보관 주기 60초(4회)와 10초(6회)의 측정 RPO. 원 하나가 디스크 손실 실행 한 번이고, 세로 점선은 설정한 주기다. 가까운 값은 위로 쌓아 그렸다.*
 
@@ -915,7 +915,7 @@ for 값별 규칙은 이렇다. 0초: BackupFailed, RestoreVerifyFailed, ConfigD
 
 시나리오별 감지 시간은 그림 33과 같다.
 
-![그림 33](figures/paper/alert-drill.png)
+![그림 33](../public_doc/figures/alert-drill.png)
 
 *그림 33. 알림 훈련(기준선)의 시나리오별 감지 시간. 원은 기대한 알림이 담긴 첫 통지가 수신기에 도착한 때, 세로 점선은 장애를 되돌리기 시작한 때다. 시나리오마다 한 번 실행한 값이다.*
 
@@ -960,11 +960,11 @@ for 값별 규칙은 이렇다. 0초: BackupFailed, RestoreVerifyFailed, ConfigD
 
 전후 비교는 그림 34에, db-down 한 번에 나간 통지의 변화는 그림 35에 있다.
 
-![그림 34](figures/paper/alert-before-after.png)
+![그림 34](../public_doc/figures/alert-before-after.png)
 
 *그림 34. 알림 개선 전후 비교. (a) 시나리오 한 번에 수신기가 받은 발생 통지 수, (b) 장애를 낸 시각부터 원인 알림이 담긴 첫 발생 통지가 도착하기까지의 시간. 흰색은 기준선, 옅은 회색은 개선 1차, 짙은 회색은 개선 2차이고 표식 하나가 실행 한 번이다. s3-block은 원인 알림이 둘이고, app-restart는 알림이 오지 않아야 하는 시나리오다.*
 
-![그림 35](figures/paper/db-down-timeline.png)
+![그림 35](../public_doc/figures/db-down-timeline.png)
 
 *그림 35. db-down 한 번에 나간 통지. 가로축은 장애를 낸 뒤 지난 시간이다. 채운 원은 수신기에 도착한 발생 통지 한 건, 빈 원은 장애를 되돌리기 직전에 Alertmanager가 억제하고 있던 알림(통지되지 않음), 세로 점선은 장애를 되돌린 시각이다. 빈 원의 가로 위치는 측정 시각이 아니라 되돌리기 직전이라는 뜻이다. 해소 통지는 그리지 않았다.*
 
@@ -986,7 +986,7 @@ for 값별 규칙은 이렇다. 0초: BackupFailed, RestoreVerifyFailed, ConfigD
 
 VM별 전후 값은 그림 36과 같다.
 
-![그림 36](figures/paper/hardening-lynis.png)
+![그림 36](../public_doc/figures/hardening-lynis.png)
 
 *그림 36. 하드닝 전후의 Lynis 결과(VM 5대, 12/1 측정). (a) 강화 지수, (b) 지적 건수. 흰색이 전, 회색이 후다. 강화 지수는 Lynis가 자기 검사 항목으로 매긴 점수이고 CIS 벤치마크 준수율이 아니다.*
 
@@ -1010,7 +1010,7 @@ VM별 전후 값은 그림 36과 같다.
 
 주입별 결과는 그림 37와 같다.
 
-![그림 37](figures/paper/drift-drill.png)
+![그림 37](../public_doc/figures/drift-drill.png)
 
 *그림 37. 드리프트 훈련의 주입별 결과. 행은 주입한 어긋남, 열은 드리프트 점검, 동작 확인, `make config`의 복구다. 채운 원은 탐지 또는 복구, 빈 원은 놓침 또는 잔존, 회색 행은 점검이 놓친 주입이다.*
 
@@ -1038,11 +1038,11 @@ VM별 전후 값은 그림 36과 같다.
 
 실행별 실패 수는 그림 38에, 같은 조건의 두 실행에서 실패가 난 시각은 그림 39에 있다.
 
-![그림 38](figures/paper/patch-comparison-1.png)
+![그림 38](../public_doc/figures/patch-comparison-1.png)
 
 *그림 38. 패치 실행별 보낸 요청과 실패한 요청. 실패 막대의 회색은 502, 검정은 응답 없음(제한 시간 2초)이다. 부하는 초당 10건이고 로드밸런서를 거친다. 재시작 재현은 패키지 변경 없이 서비스 재시작과 재부팅만 되풀이한 실행이다. 12/1의 실행 넷은 실패를 적게 잡던 옛 부하 도구로 잰 값이라 12/2의 실행과 나란히 비교할 수 없다.*
 
-![그림 39](figures/paper/patch-comparison-2.png)
+![그림 39](../public_doc/figures/patch-comparison-2.png)
 
 *그림 39. 12/1의 재현 실행 둘에서 서버별 작업 구간과 실패한 요청의 시각. (a) 그냥 재부팅, (b) 미리 비움. 흰 막대는 작업 시작부터 재부팅 명령 직전까지, 회색 막대는 재부팅 명령부터 작업 끝까지다. 세로선은 502로 실패한 요청을 보낸 시각, ✕와 선은 응답이 없던 요청을 보낸 시각부터 제한 시간 2초에 끊길 때까지다. (a)의 실패 수는 옛 부하 도구로 잰 값이라 실제보다 적다.*
 
