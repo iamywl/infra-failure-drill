@@ -6,7 +6,7 @@
 |---|---|---|
 | `infra-failure-drill-report.pdf` | 보고서(PDF). 쪽 나눔이 고정된 판 | 아래 "PDF 만들기" |
 | `infra-failure-drill-report.docx` | 보고서(Word). `docs/paper.md`를 변환한 것 | `python3 deliverables/gen_docx.py` |
-| `infra-failure-drill-slides.pptx` | 발표 자료 28장 | `node docs/slides/gen_slides.js` |
+| `infra-failure-drill-slides.pptx` | 발표 자료 36장 | `node docs/slides/gen_slides.js` |
 
 ## 보고서의 조판
 

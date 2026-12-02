@@ -313,6 +313,29 @@ function twoCols(y, h, cols, o = {}) {
   });
 }
 
+// 화살표 없는 선과 작은 원. 시간 축이 있는 개념도에 쓴다.
+function seg(x1, y1, x2, y2, o = {}) {
+  cur.addShape(pres.ShapeType.line, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1),
+    line: { color: o.color || THEME.colors.dk2, width: o.width || 1.5, dashType: o.dash ? "dash" : "solid" }, objectName: `seg-${++seq}` });
+}
+function dotAt(x, y, d, fill, line) {
+  cur.addShape(pres.ShapeType.ellipse, { x: x - d / 2, y: y - d / 2, w: d, h: d, fill: { color: fill }, line: { color: line || THEME.colors.dk2, width: 1.5 }, objectName: `dot-${++seq}` });
+}
+function bar(x, y, w, h, fill, line) {
+  guard(y, h, "막대");
+  cur.addShape(pres.ShapeType.rect, { x, y, w, h, fill: { color: fill }, line: line === null ? { type: "none" } : { color: line || THEME.colors.dk2, width: 1.25 }, objectName: `bar-${++seq}` });
+}
+// 질문과 답이 나란한 줄. 질문은 굵게, 답은 명사로 끝낸다.
+function qa(y, items, o = {}) {
+  const qw = CW * (o.qw || 0.36), gap = 0.1, h = ((o.h || YB - y) - gap * (items.length - 1)) / items.length;
+  items.forEach(([q, a], i) => {
+    const yy = y + i * (h + gap);
+    box(M, yy, CW, h, i % 2 === 0 ? C.background2 : C.background1, i % 2 === 0 ? {} : { line: "E5E7EB", lineW: 0.75 });
+    txt(q, { x: M + 0.25, y: yy, w: qw - 0.4, h, fontSize: 16, bold: true, valign: "middle", color: C.text1 });
+    txt(a, { x: M + qw, y: yy, w: CW - qw - 0.25, h, fontSize: 15, valign: "middle" });
+  });
+}
+
 // ══ 1. 개요와 배경 ════════════════════════════════════════════════════
 pres.addSection({ title: "개요와 배경" }); section = "개요와 배경";
 dark("DARK", "설정했다와 동작한다 사이",
@@ -342,6 +365,25 @@ content("배경: 구성이 성공으로 끝나도 동작하는지는 모른다",
       { isTextBox: true, x: x + 0.9, y, w: w - 1.1, h: rh, margin: 0, valign: "middle", align: "left", objectName: `principle-${++seq}` });
   });
   takeaway("이 차이를 실험으로 메우는 것이 목표다. 만들고, 지키고, 감시하고, 고치는 한 바퀴를 코드로 만들고 고장 내서 쟀다.", Y0 + 4.62);
+}
+
+content("운영 사이클: 일곱 영역은 앞 영역이 남긴 것에서 출발한다",
+  "docs/paper.md 1장의 그림 2. 일곱 영역을 순서대로 다뤘고, 각 영역은 앞 영역이 남긴 한계에서 출발했다. 알림 개선과 하드닝 사이에는 그런 연결이 없다.");
+{
+  const y0 = lead("운영 사이클 = 서버를 만들고, 데이터를 지키고, 감시하고, 고쳐 가는 한 바퀴.");
+  const nw = 1.5, g = (CW - 7 * nw) / 6, nh = 1.4;
+  [["① 프로비저닝", null], ["② 백업", null], ["③ 복구 검증", "장애 주입"], ["④ 관측", null], ["⑤ 알림 개선", null], ["⑥ 하드닝", "드리프트 점검"], ["⑦ 롤링 패치", null]].forEach(([t, sub], i) => {
+    const x = M + i * (nw + g);
+    node(x, y0, nw, nh, t, sub, { titlePt: 14, subPt: 12 });
+    if (i < 6) arrow(x + nw, y0 + nh / 2, x + nw + g, y0 + nh / 2);
+  });
+  const cy = y0 + nh + 0.75, cw = (CW - 4 * 0.2) / 5, ch = 1.95;
+  txt("앞 영역이 뒤 영역에 남긴 것", { x: M, y: cy - 0.36, w: CW, h: 0.3, fontSize: 14, bold: true, color: C.accent3 });
+  [["① → ②", "다시 만들 수 없는\nDB 데이터"], ["② → ③", "복원해 본 적 없는\n백업"], ["③ → ④", "사람이 기억해야 할\n사실 3가지"],
+   ["④ → ⑤", "장애 하나에\n통지 5건"], ["⑥ → ⑦", "밀린 보안 업데이트"]].forEach(([h, d], i) => {
+    card(M + i * (cw + 0.2), cy, cw, h, d, { h: ch, titlePt: 18, bodyPt: 14 });
+  });
+  takeaway("영역을 따로 만든 것이 아니다. 앞에서 드러난 한계가 다음 영역의 과제가 됐다.", cy + ch + 0.25);
 }
 
 content("환경: 호스트 1대 위에 코드로 정의한 VM 6대",
@@ -545,6 +587,36 @@ content("백업: 계획한 저장소가 사라져 한 계층만 바꿨다",
   ], { h: YB - ry });
 }
 
+content("재해 복구와 복구 훈련: 뜻부터 위에서 아래로",
+  "docs/paper.md 2.1절의 그림 5. 재해 복구(Disaster Recovery, DR)는 큰 사고 뒤에 서비스와 데이터를 되살리는 일이다. 묻는 것은 둘(RPO, RTO), 수단은 전체 백업과 WAL 보관, 확인하는 방법은 복구 훈련과 장애 주입이다. 이 프로젝트는 둘 다 실행했다.");
+{
+  const lx = 1.6, rx = 7.13, nw = 4.6, cx = (W - nw) / 2, a1 = 5.0, a2 = 8.33;
+  const lab = (t, y) => txt(t, { x: M, y, w: 0.95, h: 0.3, fontSize: 13, bold: true, color: C.accent3 });
+  lab("목적", Y0 + 0.2); lab("묻는 것", Y0 + 1.45); lab("수단", Y0 + 2.65); lab("확인", Y0 + 3.85);
+  node(cx, Y0, nw, 0.75, "재해 복구(DR)", "큰 사고 뒤에 서비스와 데이터를 되살리는 일");
+  arrow(a1, Y0 + 0.75, a1, Y0 + 1.2); arrow(a2, Y0 + 0.75, a2, Y0 + 1.2);
+  node(lx, Y0 + 1.2, nw, 0.8, "얼마나 잃는가 (RPO)", "복구 뒤에 사라진 데이터의 시간 폭");
+  node(rx, Y0 + 1.2, nw, 0.8, "얼마나 멈추는가 (RTO)", "다시 쓸 수 있을 때까지의 시간");
+  arrow(a1, Y0 + 2.0, a1, Y0 + 2.45); arrow(a2, Y0 + 2.0, a2, Y0 + 2.45);
+  node(cx, Y0 + 2.45, nw, 0.7, "전체 백업 + WAL 보관", "WAL = 변경을 순서대로 적은 기록");
+  arrow(a1, Y0 + 3.15, a1, Y0 + 3.6); arrow(a2, Y0 + 3.15, a2, Y0 + 3.6);
+  node(lx, Y0 + 3.6, nw, 0.8, "복구 훈련(drill)", "운영은 그대로 두고 다른 곳에 복원", { fill: C.accent6, line: THEME.colors.accent2 });
+  node(rx, Y0 + 3.6, nw, 0.8, "장애 주입", "실제로 망가뜨리고 복구", { fill: C.accent6, line: THEME.colors.accent2 });
+  takeaway("백업 파일이 쌓여 있다는 것과 복구된다는 것은 다르다. 확인하는 두 방법을 모두 실행했다.", Y0 + 4.65);
+}
+
+content("무엇이 망가지면 무엇이 남는가: 범위 일곱 가지",
+  `docs/paper.md 4.5절의 표와 그림. 백업 저장소는 DB와 다른 VM에 있어 DB 쪽의 일(①②③⑤)에서는 함께 죽지 않는다. 호스트를 잃으면(⑦) 함께 죽는다. DB VM 전체를 잃은 뒤의 복구(⑤)와 백업 VM을 잃은 경우(⑥)는 해 보지 않았다. DB 서버의 백업 계정에는 삭제 권한이 있어, DB 서버가 탈취되면 백업을 지울 수 있다.`);
+table(M, Y0, CW, [{ title: "망가지는 것", w: 0.27 }, { title: "남는 것", w: 0.28 }, { title: "확인한 것", w: 0.45 }], [
+  ["① DB 프로세스 정지", "데이터 디스크, 백업", "직접 멈춰 봄. 중단 57초"],
+  ["② DB의 데이터 디스크 손실", "저장소의 전체 백업과 WAL", `10회 실행. 10초 주기 ${chaos.s10.length}회의 측정 RPO ${range(rpo(chaos.s10))}초`],
+  ["③ 사람이 주문을 모두 삭제", "②와 같음", "1회 실행. 지우기 직전 시각까지 복구"],
+  ["④ 저장 디스크 1개 고장", "나머지 2개의 사본", "1개를 죽인 채 백업과 복구 검증 통과"],
+  ["⑤ DB VM 전체 손실", "저장소의 전체 백업과 WAL", "알림이 오는 것만 확인. 복구는 해 보지 않음"],
+  ["⑥ 백업 VM 전체 손실", "운영 DB. 서비스는 계속", "해 보지 않음. 그 전의 백업은 돌아오지 않음"],
+  ["⑦ 호스트 손실", "없음", "한계. 백업 사본이 호스트 밖에 없음"],
+], { pt: 14 });
+
 content("복구 검증: 매번 새 격리 VM에 복원해 운영 DB와 대조한다",
   `make restore-verify. 표식이 복원본에 있으면 최신 변경까지 복원된 것이다. 격리 VM은 역방향 포트 전달과 읽기 전용 계정으로만 저장소에 닿는다. 정상 실행 ${restore.n}회(주문 ${num(restore.cmin)}건~${num(restore.cmax)}건 규모)의 복원 시작부터 쓰기 가능까지 ${restore.min}~${restore.max}초. 결과 파일이 남은 정상 실행 기준이다(권한 오류로 시작하지 못한 1회는 무효 처리). 검증기 자신도 시험했다: 복원본 한 줄을 바꾸면 실패(종료 코드 1)로 판정한다. 교차 검토에서 확인한 한계: 주문이 0건이면 건수·내용·행 무결성 항목은 따질 것이 없어 그냥 통과한다(12/2부터 리포트가 경고를 낸다). 백업 사본이 같은 호스트에 있으므로 재해 복구(DR) 훈련은 아니다.`);
 {
@@ -570,6 +642,17 @@ content("복구 검증: 매번 새 격리 VM에 복원해 운영 DB와 대조한
     txt(lab, { x: x + 0.25, y: ty + th * 0.6, w: tw - 0.5, h: th * 0.34, fontSize: 13, color: C.text1 });
   });
 }
+
+content("복구 검증을 처음 들으면 나오는 질문과 답",
+  "docs/paper.md 4.5절의 질문·답 표. 백업 서버(ti-backup-1)의 주소는 192.168.80.31 하나다. 격리 VM(192.168.81.10)은 호스트를 거치는 SSH 연결 안의 길 하나로만 백업을 받는다(SSH 역방향 포트 전달). 복구 검증용 계정만 읽기 전용이고, DB 서버의 백업 계정은 오래된 백업을 정리해야 해서 삭제 권한이 있다. 내용 대조는 주문 테이블의 건수, 요약값, 줄별 체크섬, 구조 검사다.");
+qa(Y0, [
+  ["복구 검증을 돌리면 운영 DB가 멈추는가", "멈추지 않음. 복원은 격리 VM에서 실행"],
+  ["실제로 망가뜨려 본 적은 없는가", "있음. 장애 주입에서 데이터 디스크와 주문을 실제로 삭제한 뒤 복구"],
+  ["백업 서버도 같은 네트워크인데\n함께 망가지지 않는가", "범위에 따라 다름. DB 서버 쪽의 일이면 백업은 남음. 호스트를 잃으면 함께 손실"],
+  ["백업 서버는 두 네트워크에 걸쳐 있는가", "아님. 서비스 네트워크 하나뿐. 격리 VM은 호스트를 거치는 길 하나로만 접근"],
+  ["DB 서버가 탈취되면 백업은 안전한가", "안전하지 않음. DB 서버의 백업 계정에 삭제 권한 있음. 한계"],
+  ["'운영과 같다'는 어디까지 확인한 것인가", "주문 테이블의 건수, 내용 요약값, 줄별 체크섬, 구조 검사. 바이트 단위 비교는 아님"],
+]);
 
 content("가장 중요한 발견: 주기를 줄인 직후 손실이 오히려 늘었다",
   `트러블슈팅 005. WAL 전송 주기(archive_timeout)를 60초에서 10초로 줄인 직후, 장애 전에 응답받은 ${chaos.broken.acked_before_boundary}건 가운데 ${chaos.broken.lost_acked_orders}건이 사라졌다. DB가 재시작된 지 87초 뒤였다. 수동 전환은 동작했고 첫 자동 전환은 재시작 5분 1초 뒤였다(작업 기록). 체크포인트 프로세스가 처음 깨어날 때까지 검사가 돌지 않는다는 것은 추정이고, 확인하지 못했다. 60초 주기 ${chaos.s60.length}회: ${range(rpo(chaos.s60))}초. 측정 RTO(장애가 난 때부터 다시 쓸 수 있을 때까지) ${range([...chaos.s60, ...chaos.s10].map((r) => r.measured_rto_seconds))}초. 측정 조건이 달랐던 실행 2회(53.1초, 0.0초)는 그래프에서 뺐다. 문서에서는 이 전송을 'WAL 보관'이라고 부른다.`);
@@ -644,6 +727,30 @@ content("관측: 놓쳤던 실패마다 그것을 잡는 신호를 골랐다",
   takeaway(`직접 정한 장애 5종을 각 1회 실제로 냈다. 기대한 알림 ${alerts.expected}건(7종)이 모두 도착했다.\n그 밖의 장애(DB 서버 자체의 정지)에서는 누락이 있었고, 교차 검토가 찾아 고쳤다.`, YB - 0.72);
 }
 
+content("지표가 0이 되는 것과 사라지는 것은 다르다",
+  `docs/paper.md 4.6절의 그림. DB 프로세스가 죽으면 DB 서버 안의 수집기가 값 0을 낸다. DB 서버 자체가 죽으면 수집기도 죽어 값이 사라진다. '값이 0이면 알림' 규칙은 사라진 값에 반응하지 않는다. 12/2 훈련에서 원인 알림이 오지 않아 드러났고, 규칙이 DB 서버의 수집 상태도 보게 고쳤다. 고친 뒤 ${vmAfter.latency}초에 도착.`);
+{
+  const y0 = lead("지표 = 시간에 따라 모은 수치. 여기서는 DB가 살아 있으면 1, 죽으면 0을 내는 값(ti_pg_up).");
+  const pw = (CW - 0.5) / 2, ph = 2.9;
+  [["DB 프로세스만 정지", "값 0이 들어온다", true], ["DB 서버 전체 정지", "값이 사라진다", false]].forEach(([t, d, zero], i) => {
+    const x = M + i * (pw + 0.5), ax = x + 0.9, ay = y0 + ph - 0.75, top = y0 + 0.95, fx = ax + (pw - 1.4) * 0.5, ex = x + pw - 0.5;
+    box(x, y0, pw, ph, C.background1, { line: "E5E7EB", lineW: 1 });
+    txt(t, { x: x + 0.25, y: y0 + 0.15, w: pw - 0.5, h: 0.4, fontSize: 18, bold: true, color: C.text1 });
+    seg(ax, top - 0.25, ax, ay); arrow(ax, ay, ex, ay);
+    txt("1", { x: ax - 0.4, y: top - 0.15, w: 0.3, h: 0.3, fontSize: 13, align: "right" });
+    txt("0", { x: ax - 0.4, y: ay - 0.15, w: 0.3, h: 0.3, fontSize: 13, align: "right" });
+    seg(fx, top - 0.25, fx, ay + 0.08, { dash: true, color: THEME.colors.accent3, width: 1 });
+    txt("장애", { x: fx - 0.5, y: ay + 0.12, w: 1.0, h: 0.28, fontSize: 13, align: "center", color: C.accent3 });
+    seg(ax, top, fx, top, { width: 3.5 });
+    if (zero) { seg(fx, top, fx, ay - 0.04, { width: 3.5 }); seg(fx, ay - 0.04, ex - 0.3, ay - 0.04, { width: 3.5 }); }
+    else dotAt(fx, top, 0.16, THEME.colors.dk2);
+    txt(d, { x: fx + 0.2, y: top + (zero ? 0.5 : -0.16), w: ex - fx - 0.2, h: 0.32, fontSize: 14, bold: true, color: zero ? C.accent2 : C.accent1 });
+  });
+  const ty = y0 + ph + 0.2;
+  card(M, ty, pw, "'값이 0이면 알림' 규칙", "울린다", { fill: C.accent6, h: 1.3, titlePt: 14, bodyPt: 15, bodyColor: C.text1 });
+  card(M + pw + 0.5, ty, pw, "'값이 0이면 알림' 규칙", `울리지 않는다. 수집 상태도 보게 고쳤다(${vmAfter.latency}초에 도착)`, { fill: C.accent5, h: 1.3, titlePt: 14, bodyPt: 15, bodyColor: C.text1 });
+}
+
 content("알림 개선: 직접 정한 장애에서 통지 12건 → 6건, 원인 누락 0건",
   `comparison.json. 통지 ${alerts.totalBefore}건에서 ${alerts.totalAfter}건(앱 재시작 시나리오는 전후 모두 0건이라 그래프에서 뺐다). 억제 규칙 3개, 묶는 기준을 알림 이름으로, 질의 지연(지표가 저장된 뒤 규칙이 읽기까지 기다리는 시간) 30초에서 5초로. 감지 시간은 같은 설정에서 앱 정지를 두 번 잰 값이 78.3초와 92.7초로 14초 벌어져, 줄었다고는 말하지 않는다. 통지는 파일에 기록되며 사람에게 가지 않는다. '후'의 앱 정지와 DB 정지는 규칙을 보정한 2차 실행의 값이다. 1차 실행만 세면 7건이다.`);
 {
@@ -704,6 +811,27 @@ content("드리프트 점검: 6건 중 5건 탐지, 놓친 1건의 이유",
   takeaway("드리프트 점검은 코드에 적힌 것이 그대로 있는지만 본다. 코드에 없는 것이 새로 생긴 경우는 보지 못한다.\n놓친 1건은 동작 확인이 잡았다. 마침 그 점검이 보는 포트였기 때문이다.", YB - 1.0);
 }
 
+content("상태 점검에만 맡기면 왜 부족한가",
+  "docs/paper.md 4.9절의 그림. 로드밸런서는 2초마다 점검하고 2번 연속 실패해야 서버를 뺀다. 서버가 멈춘 순간부터 빠질 때까지 최대 4초이고, 그동안 그 서버로 간 요청과 처리 중이던 요청은 실패할 수 있다. 미리 비우면 순서가 뒤집힌다. 개념도이고 간격은 설정값이다.");
+{
+  const y0 = lead("상태 점검 = 로드밸런서가 서버에 주기적으로 물어 살아 있는지 확인하는 것. 비운다 = 새 요청을 보내지 않는 것.");
+  const ph = 2.0, ax = M + 3.0, ex = W - M - 0.3;
+  const panel = (y, title, sub, events, bx, bw, fill) => {
+    txt(title, { x: M, y: y + 0.55, w: 2.8, h: 0.4, fontSize: 18, bold: true, color: C.text1 });
+    txt(sub, { x: M, y: y + 0.98, w: 2.8, h: 0.6, fontSize: 13 });
+    const ay = y + 1.35;
+    bar(bx, ay - 0.16, bw, 0.32, fill);
+    arrow(ax, ay, ex, ay);
+    events.forEach(([x, t]) => { seg(x, y + 0.62, x, ay, { width: 1 }); dotAt(x, ay, 0.14, THEME.colors.dk2);
+      txt(t, { x: x - 1.2, y: y + 0.08, w: 2.4, h: 0.5, fontSize: 13, align: "center", valign: "bottom", color: C.text1 }); });
+  };
+  panel(y0, "상태 점검에만 맡김", "서버가 멈춘 뒤에야 안다", [[ax + 1.6, "① 서버 정지"], [ax + 4.1, "② 점검 실패"], [ax + 6.6, "③ 두 번째 실패\n분배에서 제외"]], ax + 1.6, 5.0, THEME.colors.accent5);
+  panel(y0 + ph + 0.15, "미리 비움", "새 요청을 먼저 끊는다", [[ax + 0.8, "④ 비우기"], [ax + 3.6, "⑤ 처리 중인 요청 0"], [ax + 6.0, "⑥ 서버 정지"]], ax + 0.8, 2.8, THEME.colors.accent6);
+  const ly = y0 + 2 * ph + 0.3;
+  bar(M, ly + 0.06, 0.4, 0.22, THEME.colors.accent5); txt("요청이 실패할 수 있는 구간(최대 4초)", { x: M + 0.5, y: ly, w: 4.2, h: 0.34, fontSize: 13, valign: "middle" });
+  bar(M + 5.0, ly + 0.06, 0.4, 0.22, THEME.colors.accent6); txt("새 요청만 멈춘 구간", { x: M + 5.5, y: ly, w: 3.0, h: 0.34, fontSize: 13, valign: "middle" });
+}
+
 content(`롤링 패치: 미리 비우고 올린 실제 패치에서 실패 0건`,
   `patch/*/result.json. 초당 10건, 로드밸런서 경유. 12/2에 쌓여 있던 보안 패치를 미리 비운 절차로 올렸다: 커널 6.8.0-147에서 151, 밀린 보안 업데이트 69개에서 0개, ${num(realRolling.total)}건 중 실패 ${realRolling.failed}건. 나머지 미리 비움 실행은 서비스 재시작과 재부팅의 재현이다. 12/1에는 부하 도구가 응답을 기다렸다가 다음 요청을 보내, 서버가 죽은 동안 보낸 요청 자체가 적었다. 12/2에 일정한 간격으로 보내게 고쳤다. 그래서 12/1과 12/2의 실패 수는 서로 비교할 수 없다. 남은 한계: 실제 패치의 롤링 측정은 한 번이고(0건은 실패율이 0이라는 뜻이 아니다), 대신할 서버가 없는 4대의 패치 계획은 없다.`);
 {
@@ -731,6 +859,31 @@ content(`롤링 패치: 미리 비우고 올린 실제 패치에서 실패 0건`
 }
 
 // ══ 4. 검증과 결론 ════════════════════════════════════════════════════
+content("부하 도구가 실패를 적게 센 이유",
+  `docs/paper.md 5.9절의 그림. 옛 부하 도구는 응답이 와야 다음 요청을 보냈다. 서버가 응답하지 않으면 제한 시간 2초를 다 기다리고, 그동안 보냈어야 할 요청이 나가지 않는다. 12/2에 정해진 시각에 보내도록 고쳤다. 비우지 않은 재부팅의 재현: ${naiveReplay.failed}건/${num(naiveReplay.total)}건에서 ${naiveNew.failed}건/${num(naiveNew.total)}건. 개념도이고 간격은 실제 비율이 아니다.`);
+{
+  const y0 = lead("부하 도구 = 시험하는 동안 사용자 대신 요청을 계속 보내고 성공과 실패를 세는 프로그램.");
+  const ph = 1.75, ax = M + 3.4, ex = W - M - 0.3, a = ax + 2.6, b = ax + 5.6;
+  const panel = (y, title, sub, gapIn) => {
+    txt(title, { x: M, y: y + 0.35, w: 3.2, h: 0.4, fontSize: 18, bold: true, color: C.text1 });
+    txt(sub, { x: M, y: y + 0.78, w: 3.2, h: 0.6, fontSize: 13 });
+    const ay = y + 1.1;
+    bar(a, ay - 0.6, b - a, 0.6, THEME.colors.lt2, null);
+    arrow(ax, ay, ex, ay);
+    for (let x = ax + 0.2; x < ex - 0.3;) {
+      if (x >= a && x < b) { txt("✕", { x: x - 0.15, y: ay - 0.5, w: 0.3, h: 0.3, fontSize: 14, bold: true, align: "center", color: C.accent1 }); x += gapIn; }
+      else { seg(x, ay - 0.32, x, ay, { width: 1.5 }); x += 0.3; }
+    }
+  };
+  panel(y0, "앞 요청이 끝난 뒤에 보냄", `고치기 전. 실패 ${naiveReplay.failed}건 / ${num(naiveReplay.total)}건`, 1.0);
+  panel(y0 + ph + 0.1, "정해진 시각에 보냄", `고친 뒤. 실패 ${naiveNew.failed}건 / ${num(naiveNew.total)}건`, 0.3);
+  const ly = y0 + 2 * ph + 0.25;
+  seg(M + 0.1, ly + 0.02, M + 0.1, ly + 0.32); txt("성공한 요청", { x: M + 0.3, y: ly, w: 1.6, h: 0.34, fontSize: 13, valign: "middle" });
+  txt("✕", { x: M + 2.2, y: ly, w: 0.3, h: 0.34, fontSize: 14, bold: true, align: "center", valign: "middle", color: C.accent1 }); txt("실패한 요청", { x: M + 2.6, y: ly, w: 1.6, h: 0.34, fontSize: 13, valign: "middle" });
+  bar(M + 4.6, ly + 0.06, 0.4, 0.22, THEME.colors.lt2, null); txt("서버가 응답하지 않는 구간", { x: M + 5.1, y: ly, w: 3.4, h: 0.34, fontSize: 13, valign: "middle" });
+  takeaway("측정 도구도 의심해야 한다. 도구를 고치자 같은 실험의 실패 수가 달라졌다.", ly + 0.5);
+}
+
 pres.addSection({ title: "검증과 결론" }); section = "검증과 결론";
 content("교차 검토: 숫자는 맞았고, 결함은 더 있었다",
   "12/2에 영역을 넷으로 나눠(프로비저닝·패치, 백업·복구, 관측성·알림, 하드닝·보안) 코드, 문서, 결과 파일, 실행 중인 시스템을 읽기 전용으로 대조했다. 검토자는 작업 과정을 모르는 별도의 AI 세션이고 문서의 결론을 주지 않았다. 제3자 감사가 아니다(문서에서는 '독립 감사'라고 불렀다). 높음 등급은 없었다. 문서의 틀린 서술도 여럿 나왔고, 초기 결과 파일 4개에는 손으로 고친 이력이 있어 기록으로 남겼다(docs/paper.md 10.4·10.5절). 실행 수(14, 4, 4)는 검토 시점의 값이다. 영향이 큰 발견은 원자료와 시스템에서 한 번 더 확인했다. 전체 목록은 docs/paper.md 10.4절. 오른쪽은 발견 당시의 상태이고 조치는 다음 장에 있다.");
@@ -773,6 +926,21 @@ content("서로 다른 도구에서 같은 모양의 문제가 되풀이됐다",
     txt(h, { x: x + 0.25, y: y + 0.8, w: cw - 0.5, h: 0.62, fontSize: 16, bold: true, color: C.text1 });
     txt(d, { x: x + 0.25, y: y + 1.45, w: cw - 0.5, h: ch - 1.6, fontSize: 13 });
   });
+}
+
+content("선언, 상태, 동작: 점검마다 보는 층이 다르다",
+  "docs/paper.md 6.2절의 그림. 멱등성 검사와 드리프트 점검은 선언(코드와 설정 파일)과 상태(서버의 실제 값)를 비교한다. 동작(장애 때의 결과)은 동작 확인과 장애 훈련으로만 드러난다. WAL 보관 주기 문제(005)는 선언과 상태가 맞는데 동작이 달랐던 경우다. 드리프트 점검은 코드에 없는 추가를 보지 못한다.");
+{
+  const nx = M + 1.4, nw = 4.4, nh = 1.15, g = 0.45, rx = nx + nw + 0.5, rw = W - M - rx;
+  [["선언", "코드 · 설정 파일", "무엇이어야 하는가", false], ["상태", "서버의 실제 값", "지금 무엇인가", false], ["동작", "장애 때의 결과", "고장 나면 어떻게 되는가", true]].forEach(([n, t, sub, hl], i) => {
+    const y = Y0 + i * (nh + g);
+    txt(n, { x: M, y, w: 1.2, h: nh, fontSize: 20, bold: true, valign: "middle", color: C.text1 });
+    node(nx, y, nw, nh, t, sub, hl ? { fill: C.accent6, line: THEME.colors.accent2, titlePt: 17, subPt: 13 } : { titlePt: 17, subPt: 13 });
+    if (i < 2) seg(nx + nw / 2, y + nh, nx + nw / 2, y + nh + g);
+  });
+  card(rx, Y0, rw, "멱등성 검사 · 드리프트 점검", "선언과 상태를 비교한다.\n코드에 없는 것이 새로 생기면 보지 못한다", { h: 2 * nh + g, titlePt: 17, bodyPt: 15 });
+  card(rx, Y0 + 2 * (nh + g), rw, "동작 확인 · 장애 훈련", "실제로 요청을 보내고 고장을 낸다", { h: nh, bodyPt: 14, titlePt: 16, fill: C.accent6, titlePt: 17, bodyPt: 15, bodyColor: C.text1 });
+  takeaway("설정 파일과 서버의 값이 맞아도 동작은 다를 수 있다. 그래서 점검을 겹쳐 뒀다.", Y0 + 3 * nh + 2 * g + 0.3);
 }
 
 content("공고가 요구하는 업무와 이 프로젝트의 대응",
