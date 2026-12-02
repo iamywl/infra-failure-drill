@@ -151,7 +151,7 @@ git checkout observability/   # 커밋해 둔 뒤라면
 
 | 그림 | 내용 |
 |---|---|
-| [그림 21](../figures/fig21-alert-before-after.png) | 시나리오별 발생 통지 수와 감지 시간의 전후 비교 |
-| [그림 22](../figures/fig22-db-down-timeline.png) | db-down의 통지 타임라인: 기준선, 개선 1차, 개선 2차 |
-| [그림 23](../figures/fig23-inhibition.png) | 억제 구조: 원인 알림과 증상 알림 |
-| [그림 18](../figures/fig18-alert-sequence.png) | (수정) 알림 순서에 질의 지연 단계를 반영 |
+| [그림 21](../figures/paper/alert-before-after.png) | 시나리오별 발생 통지 수와 감지 시간의 전후 비교 |
+| [그림 22](../figures/paper/db-down-timeline.png) | db-down의 통지 타임라인: 기준선, 개선 1차, 개선 2차 |
+| [그림 23](../figures/paper/inhibition.png) | 억제 구조: 원인 알림과 증상 알림 |
+| [그림 18](../figures/paper/alert-sequence-1.png) · [그림 18-2](../figures/paper/alert-sequence-2.png) | (수정) 알림 순서에 질의 지연 단계를 반영 |

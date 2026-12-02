@@ -148,6 +148,6 @@ VM에 SSH로 들어가면 이제 경고문이 먼저 나온다. 스크립트에�
 
 | 그림 | 내용 |
 |---|---|
-| [그림 24](../figures/fig24-hardening-lynis.png) | 하드닝 전후의 Lynis 강화 지수와 지적 항목 |
-| [그림 25](../figures/fig25-drift-check-flow.png) | 드리프트 점검의 흐름 |
-| [그림 26](../figures/fig26-drift-drill.png) | 드리프트 훈련: 무엇을 잡고 무엇을 놓쳤나 |
+| [그림 24](../figures/paper/hardening-lynis.png) | 하드닝 전후의 Lynis 강화 지수와 지적 건수 |
+| [그림 25](../figures/paper/drift-check-flow.png) | 드리프트 점검의 흐름 |
+| [그림 26](../figures/paper/drift-drill.png) | 드리프트 훈련: 무엇을 잡고 무엇을 놓쳤나 |
