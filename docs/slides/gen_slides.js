@@ -113,10 +113,10 @@ const W = 13.33, M = 0.6, CW = W - 2 * M;
 const Y0 = 1.5, YB = 6.8; // 본문 영역의 위와 아래. 아래로는 바닥글이 있다.
 
 pres.defineSlideMaster({
-  title: "DARK", background: { color: THEME.colors.dk1 },
+  title: "DARK", background: { color: THEME.colors.lt1 }, // 이름만 DARK다. 바탕은 모든 장이 흰색이다(사용자 지시)
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: M, y: 2.2, w: CW, h: 1.3, fontSize: 44, bold: true, color: C.background1, align: "left", valign: "top", margin: 0 }, text: "" } },
-    { placeholder: { options: { name: "body", type: "body", x: M, y: 3.7, w: CW, h: 2.0, fontSize: 20, color: C.accent4, align: "left", valign: "top", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "title", type: "title", x: M, y: 2.2, w: CW, h: 1.3, fontSize: 44, bold: true, color: C.text1, align: "left", valign: "top", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: M, y: 3.7, w: CW, h: 2.0, fontSize: 20, color: C.text2, align: "left", valign: "top", margin: 0 }, text: "" } },
   ],
 });
 pres.defineSlideMaster({
@@ -128,9 +128,9 @@ pres.defineSlideMaster({
   slideNumber: { x: W - M - 0.6, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: THEME.colors.accent3, align: "right" },
 });
 pres.defineSlideMaster({
-  title: "DARK_CONTENT", background: { color: THEME.colors.dk1 },
+  title: "DARK_CONTENT", background: { color: THEME.colors.lt1 },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: M, y: 0.4, w: CW, h: 0.9, fontSize: 28, bold: true, color: C.background1, align: "left", valign: "middle", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "title", type: "title", x: M, y: 0.4, w: CW, h: 0.9, fontSize: 28, bold: true, color: C.text1, align: "left", valign: "middle", margin: 0 }, text: "" } },
   ],
 });
 
@@ -817,11 +817,11 @@ dark("DARK_CONTENT", "한계: 호스트 한 대, 적은 측정 횟수, 사람에
                 ["다음 단계", ["백업 사본을 호스트 밖에 하나 더 둔다", "알림을 사람에게 보내는 경로를 붙인다", "새로 넣은 알림 규칙 셋을 실제로 울려 본다", "대신할 서버가 없는 4대의 패치 절차를 만든다", "알림 훈련을 반복해 감지 시간의 범위를 잰다"]]];
   cols.forEach(([h, items], i) => {
     const x = M + i * (cw + 0.6);
-    txt(h, { x, y: Y0, w: cw, h: 0.45, fontSize: 22, bold: true, color: i === 0 ? C.accent4 : C.background1 });
+    txt(h, { x, y: Y0, w: cw, h: 0.45, fontSize: 22, bold: true, color: i === 0 ? C.accent3 : C.text1 });
     items.forEach((t, k) => {
       const y = Y0 + 0.9 + k * 1.0;
       badge(x, y + 0.04, k + 1, C.accent3);
-      txt(t, { x: x + 0.65, y: y - 0.1, w: cw - 0.65, h: 0.7, fontSize: 16, valign: "middle", color: C.background1 });
+      txt(t, { x: x + 0.65, y: y - 0.1, w: cw - 0.65, h: 0.7, fontSize: 16, valign: "middle", color: C.text1 });
     });
   });
 }
