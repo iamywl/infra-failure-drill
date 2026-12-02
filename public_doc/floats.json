@@ -1,5 +1,7 @@
 {
  "concept-observability": 1,
+ "network-topology": 2,
+ "traffic-flows": 5,
  "troubleshooting-apparmor": 2,
  "provisioning-pipeline": 1,
  "request-sequence": 1,
