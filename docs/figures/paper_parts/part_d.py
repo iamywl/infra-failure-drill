@@ -2,309 +2,258 @@
 import sys
 
 import gen_figures as gf
-from gen_figures import Fig, SUB, cbox, ctitle, ref
+from gen_figures import Fig
+from paper_parts.style import FILL, GREY, node, cyl, doc, diamond, zone, flow, legend, sub
 
 W = 820
-LH = 20  # cbox의 줄 간격
 
 
 def tw(s, size=13):
     return gf.text_width(s, size)
 
 
-def pbox(f, x, y, w, title, *subs, sw=1.2, h=None):
-    """제목 15, 설명 13의 상자. 높이를 줄 수에 맞추고, 글자가 상자보다 넓으면 알린다. 높이를 돌려준다."""
-    h = h or (1 + len(subs)) * LH + 16
-    for s, size in [(title, 15)] + [(s, 13) for s in subs]:
-        if tw(s, size) > w - 10:
-            print(f"    넓다: '{s}' {tw(s, size):.0f} > {w - 10}", file=sys.stderr)
-    cbox(f, x, y, w, h, title, *subs, sw=sw)
-    return h
+def wait_bar(f, x, y, h, label):
+    """생명선 위의 대기 구간(옅은 회색 막대)과 오른쪽 이름표."""
+    f.rect(x - 5, y, 10, h, rx=0, sw=1.0, fill=FILL)
+    f.text(x + 12, y + h / 2 + 5, label, size=13, anchor="start")
 
 
-def wrap(s, size, width):
-    """빈칸에서만 끊어 width 안에 들어가는 줄들로 나눈다."""
-    rows, cur = [], ""
-    for word in s.split(" "):
-        joined = f"{cur} {word}" if cur else word
-        if cur and tw(joined, size) > width:
-            rows.append(cur)
-            cur = word
-        else:
-            cur = joined
-    rows.append(cur)
-    return rows
+def break_mark(f, x, y0, y1):
+    """축이나 막대를 끊는 표시(빗금 두 줄)."""
+    f.rect(x - 3, y0 - 1, 6, y1 - y0 + 2, stroke="none", rx=0)
+    for dx in (-3, 3):
+        f.line(x + dx - 2, y1 + 3, x + dx + 2, y0 - 3, sw=1.0)
 
 
 # ---------------------------------------------------------------------------
 def observability_stack():
-    port = {k: gf.group_var(f"{k}_port") for k in ("vm", "alertmanager", "alert_sink", "node_exporter", "ceph_exporter",
-                                                   "opensearch", "grafana")}
-    iv = gf.obs_intervals()
-    scrape, textfile = gf.dur_ko(iv["scrape"]), gf.dur_ko(iv["textfile"])
+    port = {k: gf.group_var(f"{k}_port") for k in ("node_exporter", "ceph_exporter")}
+    scrape = gf.dur_ko(gf.obs_intervals()["scrape"])
     retention, log_days = gf.dur_ko(gf.group_var("vm_retention")), gf.group_var("log_retention_days")
-    sink_dir, _, sink_file = gf.group_var("alert_sink_log").rpartition("/")
     n_rules = len(gf.alert_rules())
     n_boards = len(list((gf.ROOT / "observability/dashboards").glob("*.json")))
-    group_by = ", ".join(gf.GROUP_BY_KO.get(x, x) for x in gf.group_by_labels())
     hport = gf.group_var("haproxy_metrics_port")
     scrape_tpl = (gf.ROOT / "ansible/roles/victoriametrics/templates/scrape.yml.j2").read_text(encoding="utf-8")
     probe_job = scrape_tpl.split("job_name: probe")[1].split("job_name:")[0]
     if "job_name: haproxy" not in scrape_tpl or "groups['lb']" not in probe_job:
         sys.exit("observability-stack: scrape.yml.j2에 haproxy 수집이나 로드밸런서 경유 탐침이 없다. 그림을 고쳐야 한다")
 
-    f = Fig(W, 922)
-    lx, lw = 18, 264            # 왼쪽 상자
-    lr = lx + lw                # 왼쪽 상자의 오른쪽 변
-    vx, vw = 418, 154           # 관측 서버 안 왼쪽 열
-    vr = vx + vw
-    rx, rw = 646, 156           # 관측 서버 안 오른쪽 열
-    mid = (292 + 410) / 2       # 두 묶음 사이 통로의 가운데
+    f = Fig(W, 432)
+    sx, sw, sr = 160, 130, 290      # 수집 대상 열
+    bus = 346                       # 수집 선이 모이는 세로선
+    ax, aw, ar = 388, 124, 512      # 관측 서버 안 첫 열(저장소)
+    bx, bw, bc = 572, 120, 632      # 둘째 열(평가 · 통지)
 
-    f.rect(8, 8, 284, 680, rx=6, stroke="#555555", sw=1)
-    ctitle(f, 20, 30, "VM 6대 · 서비스 네트워크")
-    f.text(20, 49, "192.168.80.0/24", size=13, anchor="start", fill=SUB)
-    f.rect(8, 698, 284, 184, rx=6, stroke="#555555", sw=1)
-    ctitle(f, 20, 721, "호스트 (192.168.80.1)")
-    f.rect(410, 8, 402, 874, rx=6, stroke="#555555", sw=1)
-    ctitle(f, 422, 34, "ti-obs-1 (.41) · 관측 서버")
+    zone(f, 10, 10, 306, 308, "서비스 네트워크 ti-svc · VM 6대")
+    zone(f, 10, 330, 306, 64, "호스트")
+    zone(f, 372, 10, 438, 384, "관측 서버 ti-obs-1")
 
-    pbox(f, lx, 62, lw, "앱 /healthz · /metrics", "web 2대 · Nginx :80", "/metrics는 관측 서버에만 열어 준다")
-    pbox(f, lx, 152, lw, "HAProxy (7단계)", f"ti-lb-1 · 지표 :{hport} /metrics", ":80 /healthz 탐침은", "웹 서버를 거친 응답을 본다")
-    pbox(f, lx, 262, lw, "Ceph mgr 지표 모듈", f"ti-backup-1 :{port['ceph_exporter']}", "클러스터 상태 · OSD up/down · 용량")
-    pbox(f, lx, 352, lw, "node exporter", f"모든 VM :{port['node_exporter']} · 시스템 지표",
-         f"+ textfile 지표({textfile}마다 갱신)", "백업 결과 파일 · db는 WAL 보관 상태")
-    pbox(f, lx, 462, lw, "auditd", "모든 VM · /var/log/audit/audit.log")
-    pbox(f, lx, 558, lw, "Fluent Bit", "모든 VM · systemd 저널 · 감사 로그", "web: Nginx 접근 로그",
-         "db: PostgreSQL 로그", "자체 상태 지표 :2020")
-    f.arrow([(lx + lw / 2, 518), (lx + lw / 2, 558)], dashed=True)
-    f.text(lx + lw / 2 + 12, 543, "감사 로그", size=13, anchor="start")
-    pbox(f, lx, 734, lw, "호스트의 점검 스크립트", "복구 검증(restore-verify.sh)의", "판정과 소요 시간,",
-         "드리프트 점검(drift-check.sh)의", "어긋난 작업 수를 지표로 밀어 넣는다", "(/api/v1/import/prometheus)")
+    # 수집 대상
+    node(f, 24, 48, 96, 40, "auditd")
+    node(f, sx, 48, sw, 40, "Fluent Bit", "모든 VM")
+    flow(f, [(120, 68), (sx, 68)])
+    doc(f, 24, 100, 96, 40, "백업 결과", "파일")
+    node(f, sx, 100, sw, 40, "node exporter", "모든 VM")
+    flow(f, [(120, 120), (sx, 120)])
+    node(f, sx, 152, sw, 40, "Ceph mgr", "ti-backup-1")
+    f.rect(154, 204, 142, 104, rx=0, sw=0.8, stroke=GREY, dashed=True)
+    f.text(84, 260, "탐침 대상", size=12, anchor="start", fill=GREY)
+    node(f, sx, 212, sw, 40, "HAProxy", "ti-lb-1")
+    node(f, sx, 260, sw, 40, "앱 · Nginx", "ti-web-1 · 2")
+    node(f, sx, 350, sw, 32, "점검 스크립트")
 
-    pbox(f, vx, 62, vw, "blackbox exporter", "127.0.0.1:9115", "http_2xx")
-    pbox(f, vx, 180, vw, "VictoriaMetrics", f":{port['vm']}", f"수집 주기 {scrape}", f"보관 {retention}",
-         "수집과 저장을", "한 프로세스가 맡는다", h=460)
-    pbox(f, vx, 734, vw, "OpenSearch", f":{port['opensearch']} · 단일 노드", f"보관 {log_days}일", "인덱스 ti-journal",
-         "ti-audit · ti-nginx", "ti-postgres")
-    pbox(f, rx, 180, rw, "vmalert", "127.0.0.1:8880", f"규칙 {n_rules}개", f"평가 주기 {gf.dur_ko(iv['eval'])}")
-    pbox(f, rx, 322, rw, "Alertmanager", f":{port['alertmanager']}", "통지를 묶는 기준:", group_by)
-    pbox(f, rx, 464, rw, "알림 수신기", "ti-alert-sink", f"127.0.0.1:{port['alert_sink']}", "통지 하나를 JSONL",
-         "한 줄로 기록", f"{sink_dir}/", sink_file)
-    pbox(f, rx, 754, rw, "Grafana", f":{port['grafana']} · 대시보드 {n_boards}개", "(운영 현황 · 로그)", "데이터 소스와",
-         "대시보드를 파일로 배포")
+    # 관측 서버
+    cyl(f, ax, 36, aw, 58, "OpenSearch", f"보관 {log_days}일")
+    cyl(f, ax, 112, aw, 140, "VictoriaMetrics", f"수집 {scrape}", f"보관 {retention}")
+    node(f, ax, 274, 84, 40, "blackbox", "exporter")
+    node(f, 700, 45, 100, 40, "Grafana", f"대시보드 {n_boards}개")
+    node(f, bx, 180, bw, 40, "vmalert", f"규칙 {n_rules}개")
+    node(f, bx, 256, bw, 40, "Alertmanager")
+    node(f, bx, 332, bw, 40, "알림 수신기", "ti-alert-sink")
+    doc(f, 716, 332, 84, 40, "통지 기록", "JSONL")
 
-    # 탐침: blackbox exporter → 웹 서버, 로드밸런서
-    f.text(mid, 66, "GET /healthz", size=13)
-    f.text(mid, 84, "탐침", size=13)
-    f.arrow([(vx, 94), (lr, 94)])
-    f.arrow([(vx, 120), (385, 120), (385, 170), (lr, 170)])
-    f.arrow([(vx + vw / 2, 138), (vx + vw / 2, 180)])
-    f.text(vx + vw / 2 + 10, 164, "probe_success", size=13, anchor="start")
-    # 지표(실선): 수집 대상 → VictoriaMetrics
-    f.arrow([(lr, 128), (304, 128), (304, 202), (vx, 202)])
-    f.text((304 + 410) / 2, 195, ":80 /metrics", size=13)
-    for y, s in ((234, f":{hport}"), (300, f":{port['ceph_exporter']}"), (400, f":{port['node_exporter']}"), (585, ":2020")):
-        f.arrow([(lr, y), (vx, y)])
-        f.text(mid, y - 7, s, size=13)
-    f.arrow([(lr, 832), (385, 832), (385, 620), (vx, 620)])
-    f.text((292 + 385) / 2, 825, "밀어 넣기", size=13)
-    f.arrow([(vr, 228), (rx, 228)])
-    f.text((vr + rx) / 2, 221, "질의", size=13)
-    f.arrow([(vr, 600), (608, 600), (608, 780), (rx, 780)])
-    f.text(618, 700, "지표 조회", size=13, anchor="start")
-    # 로그(점선): Fluent Bit → OpenSearch → Grafana
-    f.arrow([(lr, 650), (320, 650), (320, 790), (vx, 790)], dashed=True)
-    f.text(349, 783, f":{port['opensearch']}", size=13)
-    f.arrow([(vr, 832), (rx, 832)], dashed=True)
-    f.text((vr + rx) / 2, 825, "로그 조회", size=13)
+    # 지표: 관측 서버가 가져간다(점선)
+    f.line(bus, 78, bus, 268, dashed=True, sw=1.0)
+    for y, s in ((78, ":2020"), (120, f":{port['node_exporter']}"), (172, f":{port['ceph_exporter']}"),
+                 (232, f":{hport}"), (268, ":80")):
+        f.line(sr, y, bus, y, dashed=True, sw=1.0)
+        f.label((sr + bus) / 2 + 3, y - 5, s, size=12)
+    flow(f, [(bus, 172), (ax, 172)], dashed=True)
+    flow(f, [(ax, 294), (296, 294)], "/healthz", dashed=True)
+    flow(f, [(430, 274), (430, 252)], dashed=True)
+    # 로그와 호스트의 지표: 보내는 쪽이 민다(실선)
+    flow(f, [(sr, 58), (ax, 58)])
+    flow(f, [(sr, 366), (492, 366), (492, 250)])
+    # 조회
+    flow(f, [(ar, 65), (700, 65)], "조회")
+    flow(f, [(ar, 135), (750, 135), (750, 85)], "조회", at=(606, 130))
+    flow(f, [(ar, 200), (bx, 200)], "질의")
     # 알림(굵은 선)
-    f.arrow([(666, 276), (666, 322)], sw=2.4)
-    f.text(678, 304, "발생 · 해소된 알림", size=13, anchor="start")
-    f.arrow([(666, 418), (666, 464)], sw=2.4)
-    f.text(678, 446, "웹훅(통지)", size=13, anchor="start")
+    flow(f, [(bc, 220), (bc, 256)], sw=2.2)
+    flow(f, [(bc, 296), (bc, 332)], "웹훅", at=(bc + 30, 318), sw=2.2)
+    flow(f, [(bx + bw, 352), (716, 352)])
 
-    ly = 903
-    f.arrow([(18, ly), (62, ly)])
-    f.text(70, ly + 5, "지표", size=13, anchor="start")
-    f.arrow([(118, ly), (162, ly)], dashed=True)
-    f.text(170, ly + 5, "로그", size=13, anchor="start")
-    f.arrow([(218, ly), (262, ly)], sw=2.4)
-    f.text(270, ly + 5, "알림", size=13, anchor="start")
-    f.text(330, ly + 5, "화살표는 데이터가 가는 방향이다 (탐침만 요청 방향)", size=13, anchor="start", fill=SUB)
+    legend(f, 10, 420, [("dashed", "주기적 수집 · 탐침"), ("solid", "전송 · 조회"), ("bold", "알림")])
     f.save("observability-stack")
 
 
 # ---------------------------------------------------------------------------
 def alert_sequence_1():
-    """순서도: 첫 통지까지와 그 뒤."""
-    iv = gf.obs_intervals()
-    sink_port = gf.group_var("alert_sink_port")
-    _, delay_raw = gf.query_delay()
-    delay = gf.dur_ko(delay_raw)
-    scrape, evaluate, textfile = gf.dur_ko(iv["scrape"]), gf.dur_ko(iv["eval"]), gf.dur_ko(iv["textfile"])
-    group_wait, group_interval, repeat = (gf.dur_ko(iv[k]) for k in ("group_wait", "group_interval", "repeat_interval"))
+    """UML 순서도: 장애 발생부터 첫 통지까지."""
+    gf.obs_intervals()
+    gf.query_delay()   # 질의 지연 설정이 없으면 ④가 성립하지 않는다(없으면 멈춘다)
+    xs = [80, 245, 410, 575, 740]
+    heads = ["수집 대상 VM", "VictoriaMetrics", "vmalert", "Alertmanager", "알림 수신기"]
+    end = 352
+    f = Fig(W, end + 40)
+    for x, name in zip(xs, heads):
+        f.line(x, 42, x, end, dashed=True, sw=1.0, stroke=GREY)
+        node(f, x - 65, 10, 130, 32, name)
 
-    xs = [85, 248, 410, 572, 735]
-    heads = [["장애가 난 VM", "수집 대상", "textfile 지표"], ["VictoriaMetrics", "수집 · 저장"], ["vmalert", "규칙 평가"],
-             ["Alertmanager", "묶기 · 억제 · 반복 제한"], ["알림 수신기", "JSONL 파일"]]
-    # 내용을 먼저 차례로 쌓아 높이를 정한 뒤, 생명선을 맨 밑에 깔고 그 위에 그린다
-    steps, cur = [], [124]
+    def msg(a, b, y, label, ret=False):
+        pad = 5 if xs[a] < xs[b] else -5
+        flow(f, [(xs[a] + pad, y), (xs[b] - pad, y)], label, dashed=ret)
 
-    def note(x, *lines):
-        w = max(tw(s) for s in lines) + 20
-        h = LH * len(lines) + 8
-        left = min(max(x - w / 2, 6), W - 6 - w)
-        steps.append(("note", left, cur[0], w, h, lines))
-        cur[0] += h + 9
+    f.cross(xs[0], 62, r=5)
+    f.text(xs[0] + 12, 67, "장애 발생", size=13, anchor="start")
+    wait_bar(f, xs[0], 80, 22, "① 지표 갱신")
+    msg(1, 0, 126, "② 수집")
+    msg(0, 1, 150, "지표 값", ret=True)
+    msg(2, 1, 178, "③ 규칙 식 질의")
+    wait_bar(f, xs[1], 188, 22, "④ 질의 지연")
+    msg(1, 2, 226, "시계열", ret=True)
+    wait_bar(f, xs[2], 236, 22, "⑤ for 대기")
+    msg(2, 3, 278, "발생 알림")
+    wait_bar(f, xs[3], 288, 22, "⑥ 묶음 대기")
+    msg(3, 4, 330, "웹훅 통지")
 
-    def msg(a, b, *lines, ret=False):
-        y = cur[0] + LH * len(lines) + 4
-        steps.append(("msg", a, b, y, lines, ret))
-        cur[0] = y + 11
-
-    def section(s):
-        steps.append(("section", cur[0] - 12, s))
-
-    note(xs[0], "장애 발생")
-    note(xs[0], "① textfile 지표 갱신", f"{textfile}마다")
-    msg(1, 0, "② 수집 요청", f"{scrape}마다")
-    msg(0, 1, "지표 값", ret=True)
-    msg(2, 1, "③ 규칙 식 질의", f"{evaluate}마다")
-    note(xs[1], f"④ {delay} 전 시각을 기준으로 답한다", "그 뒤의 값은 아직 보지 않는다")
-    msg(1, 2, "조건에 맞는 시계열", ret=True)
-    note(xs[2], "⑤ 조건이 for 시간 동안", "이어질 때까지 대기")
-    msg(2, 3, "발생(firing)", "알림 전송")
-    note(xs[3], f"⑥ 묶음 대기 group_wait {group_wait}", "이 사이 원인 알림이 오면 증상은 억제")
-    msg(3, 4, "웹훅 POST", f"127.0.0.1:{sink_port}")
-    note(xs[4], "통지를 한 줄로 기록")
-    split_y = cur[0] + 2
-    cur[0] += 36
-    second = len(steps)
-    note(xs[3], "묶음이 바뀌면(새 알림 · 해소)", f"group_interval {group_interval} 간격으로 다시 보낸다")
-    msg(3, 4, "바뀐 것이 없으면", "repeat_interval", f"{repeat}마다")
-    end = cur[0]
-
-    f = Fig(W, end + 34)
-    for x, lines in zip(xs, heads):
-        f.line(x, 90, x, end, dashed=True, sw=1, stroke="#777777")
-        pbox(f, x - 75, 12, 150, *lines, h=76)
-
-    def label(y, s):
-        f.rect(8, y - 15, tw(s, 13.5) + 14, 22, stroke="none", rx=0)
-        f.text(12, y, s, size=13.5, anchor="start", weight="bold")
-
-    label(112, "(가) 첫 통지까지")
-    f.line(12, split_y, W - 12, split_y, sw=1, stroke="#555555")
-    label(split_y + 22, "(나) 첫 통지 뒤")
-    for st in steps:
-        if st[0] == "note":
-            _, left, y, w, h, lines = st
-            f.rect(left, y, w, h)
-            for i, s in enumerate(lines):
-                f.text(left + w / 2, y + 18 + i * LH, s, size=13, fill=SUB)
-        else:
-            _, a, b, y, lines, ret = st
-            pad = 4 if xs[a] < xs[b] else -4
-            span = abs(xs[a] - xs[b]) - 12
-            for i, s in enumerate(lines):
-                if tw(s) > span:
-                    print(f"    넓다: '{s}' {tw(s):.0f} > {span}", file=sys.stderr)
-                f.text((xs[a] + xs[b]) / 2, y - 8 - (len(lines) - 1 - i) * LH, s, size=13)
-            f.arrow([(xs[a] + pad, y), (xs[b] - pad, y)], dashed=ret)
-    ly = end + 16
-    f.arrow([(12, ly), (56, ly)])
-    f.text(64, ly + 5, "요청 · 전송", size=13, anchor="start")
-    f.arrow([(160, ly), (204, ly)], dashed=True)
-    f.text(212, ly + 5, "응답", size=13, anchor="start")
+    legend(f, 10, end + 28, [("solid", "요청 · 전송"), ("dashed", "응답"), ("shade", "대기 구간")])
     f.save("alert-sequence-1")
 
 
 def alert_sequence_2():
-    """단계별로 감지 시간에 보태는 것(설정값)과 규칙별 for."""
+    """(a) 단계별로 감지 시간에 보태는 대기(설정값)를 시간축에 쌓고, (b) for 값별 규칙 수를 센다."""
     iv = gf.obs_intervals()
     rules = gf.alert_rules()
     _, delay_raw = gf.query_delay()
-    delay = gf.dur_ko(delay_raw)
-    scrape, evaluate, textfile = gf.dur_ko(iv["scrape"]), gf.dur_ko(iv["eval"]), gf.dur_ko(iv["textfile"])
-    group_wait = gf.dur_ko(iv["group_wait"])
     by_for = {}
     for name, rule in rules.items():
         by_for.setdefault(rule["for"], []).append(name)
     fors = sorted(by_for, key=gf.dur_seconds)
 
-    tick = "다음 실행까지 0~{}"
-    cells = [
-        ["① 지표 갱신", tick.format(textfile), "textfile 지표에만 해당"],
-        ["② 수집", tick.format(scrape), "vm_scrape_interval"],
-        ["③ 규칙 평가", tick.format(evaluate), "-evaluationInterval"],
-        ["④ 질의 지연", f"{delay} (고정)", "latencyOffset · evalDelay"],
-        ["⑤ for 대기", f"{gf.dur_ko(fors[0])} ~ {gf.dur_ko(fors[-1])}", "규칙마다 다르다(아래)"],
-        ["⑥ 묶음 대기", group_wait, "group_wait"],
-    ]
-    # 규칙을 for 값별로 한 줄씩 적는다. 길면 이어서 줄을 나눈다.
-    name_x = 110
-    rows = []
-    for k in fors:
-        lines = wrap(", ".join(by_for[k]), 13, W - name_x - 16)
-        rows += [(f"for {gf.dur_ko(k)}" if i == 0 else "", s) for i, s in enumerate(lines)]
+    def upto(k):
+        return gf.dur_seconds(iv[k]), "var", f"0~{gf.dur_ko(iv[k])}"
 
-    cw, ch, gap = 256, 76, 12
-    top = 40
-    list_y = top + 2 * ch + gap + 34
-    f = Fig(W, list_y + len(rows) * LH + 2)
-    f.text(W / 2, 24, "각 단계가 감지 시간에 보태는 것 (설정값)", size=15, weight="bold")
-    for i, lines in enumerate(cells):
-        pbox(f, 14 + (i % 3) * (cw + gap), top + (i // 3) * (ch + gap), cw, *lines, h=ch, sw=2.4 if i == 4 else 1.2)
-    for i, (head, names) in enumerate(rows):
-        y = list_y + i * LH
-        f.text(24, y, head, size=13, anchor="start", weight="bold")
-        f.text(name_x, y, names, size=13, anchor="start", fill=SUB)
+    stages = [("① 지표 갱신", *upto("textfile")), ("② 수집", *upto("scrape")), ("③ 규칙 평가", *upto("eval")),
+              ("④ 질의 지연", gf.dur_seconds(delay_raw), "fix", gf.dur_ko(delay_raw)),
+              ("⑤ for 대기", None, "for", f"{gf.dur_ko(fors[0])}~{gf.dur_ko(fors[-1])}"),
+              ("⑥ 묶음 대기", gf.dur_seconds(iv["group_wait"]), "fix", gf.dur_ko(iv["group_wait"]))]
+    cw = 400
+    x0, x1, for_w = 104, 374, 60
+    total = sum(sec for _, sec, _, _ in stages if sec is not None)
+    px = (x1 - x0 - for_w) / total
+    top, row_h, bar_h = 14, 24, 14
+    axis_y = top + len(stages) * row_h + 2
+    rows_b = len(fors)
+    b_top = axis_y + 96
+    b_axis = b_top + rows_b * 18 + 4
+    f = Fig(cw, b_axis + 62)
+
+    # (a) 구간 막대
+    x, acc, ticks, broke = x0, 0, [(x0, "0")], False
+    bars = []
+    for i, (name, sec, kind, value) in enumerate(stages):
+        w = for_w if sec is None else sec * px
+        if sec is None:
+            broke = True
+        else:
+            acc += sec
+        bars.append((i, name, x, w, kind, value))
+        x += w
+        ticks.append((x, f"{acc}+for" if broke else str(acc)))
+    for tx, _ in ticks:
+        f.line(tx, top, tx, axis_y, sw=1.0, stroke=FILL)
+    for i, name, bx, w, kind, value in bars:
+        y = top + i * row_h + (row_h - bar_h) / 2
+        f.text(10, y + bar_h - 2, name, size=13, anchor="start")
+        f.rect(bx, y, w, bar_h, rx=0, sw=1.0, fill=FILL if kind == "fix" else "#ffffff")
+        if kind == "for":
+            break_mark(f, bx + w / 2, y, y + bar_h)
+        vw = tw(value, 12)
+        # 값은 막대 오른쪽에 적는다. 그림 밖으로 나가면 막대 안 가운데에 적는다
+        left = bx + w + 6 if bx + w + 6 + vw < cw - 4 else bx + (w - vw) / 2
+        f.text(left, y + bar_h - 3.5, value, size=12, anchor="start")
+    f.line(x0, axis_y, x1, axis_y, sw=1.0)
+    for_bar = next(b for b in bars if b[4] == "for")
+    break_mark(f, for_bar[2] + for_bar[3] / 2, axis_y - 4, axis_y + 4)
+    right = cw
+    for tx, s in reversed(ticks):
+        f.line(tx, axis_y, tx, axis_y + 5, sw=1.0)
+        half = tw(s, 12) / 2
+        if tx + half + 3 < right:      # 옆 눈금의 숫자와 닿으면 숫자를 건너뛴다
+            f.text(tx, axis_y + 19, s, size=12)
+            right = tx - half
+    f.text((x0 + x1) / 2, axis_y + 38, "장애 발생부터의 최대 누적 대기(초)", size=12)
+    ly = axis_y + 58
+    f.rect(x0, ly - 10, 22, 12, rx=0, sw=1.0)
+    f.text(x0 + 30, ly, "0~주기", size=12, anchor="start")
+    f.rect(x0 + 100, ly - 10, 22, 12, rx=0, sw=1.0, fill=FILL)
+    f.text(x0 + 130, ly, "고정", size=12, anchor="start")
+    sub(f, cw / 2, axis_y + 80, "a", "단계별 대기")
+
+    # (b) for 값별 규칙 수
+    unit = 16
+    most = max(len(v) for v in by_for.values())
+    for n in range(most + 1):
+        f.line(x0 + n * unit, b_top, x0 + n * unit, b_axis, sw=1.0, stroke=FILL)
+    for i, k in enumerate(fors):
+        y = b_top + i * 18 + 3
+        f.text(10, y + 11, f"for {gf.dur_ko(k)}", size=13, anchor="start")
+        f.rect(x0, y, len(by_for[k]) * unit, 12, rx=0, sw=1.0, fill=FILL)
+    f.line(x0, b_top, x0, b_axis, sw=1.0)
+    f.line(x0, b_axis, x0 + most * unit + 10, b_axis, sw=1.0)
+    for n in range(most + 1):
+        f.line(x0 + n * unit, b_axis, x0 + n * unit, b_axis + 5, sw=1.0)
+        f.text(x0 + n * unit, b_axis + 19, str(n), size=12)
+    f.text(x0 + most * unit + 22, b_axis + 19, "규칙 수(개)", size=12, anchor="start")
+    sub(f, cw / 2, b_axis + 48, "b", "for 값별 규칙 수")
     f.save("alert-sequence-2")
 
 
 # ---------------------------------------------------------------------------
 def signal_decision():
-    rows = [
-        (["끝나지 않는 백업", "실패하지도 끝나지도 않으면", "결과 파일에 직전의 성공이 남는다", "종료 코드만 보면 정상이다"],
-         ["결과 파일의 나이", "ti_backup_last_finished_timestamp_seconds", "마지막 실행이 끝난 시각", "종료 코드(BackupFailed)와 함께 본다"],
-         "BackupStale", "하루 주기 + 2시간 여유"),
-        (["돌아오지 않는 WAL 보관 명령", "명령이 끝나지 않으면 실패로도", "세어지지 않는다", "차단 6분 동안 failed_count는 0"],
-         ["보관을 기다리는 WAL 파일 수", "ti_pg_archive_ready_files", "pg_ls_archive_statusdir()의", ".ready 파일 개수"],
-         "WalArchiveStuck", "실패 횟수가 아니라 밀린 양을 본다"),
-        (["떠 있지만 일하지 못하는 서비스", "Nginx와 앱 프로세스가 살아 있어도", "DB에 닿지 못하면 주문을 받지 못한다", f"({ref('request-sequence')})"],
-         ["바깥에서 두드린 /healthz의 결과", "probe_success", "관측 서버의 blackbox exporter가", "HTTP로 직접 요청한다"],
-         "ServiceProbeFailed", "프로세스가 아니라 응답을 본다"),
-        (["복구되지 않는 백업", "백업이 성공으로 끝나도", "복원해 보기 전에는", "쓸 수 있는지 알 수 없다"],
-         ["복구 검증의 판정", "ti_restore_verify_passed", "검증이 끝날 때마다 호스트가", "VictoriaMetrics에 밀어 넣는다"],
-         "RestoreVerifyFailed", "검증이 돌지 않으면 RestoreVerifyStale"),
+    """의사결정 나무: 종료 코드에 드러나지 않는 실패 넷과 각각에 택한 신호, 규칙."""
+    cols = [
+        (["끝나지 않는", "백업"], ["결과 파일의 나이"], "BackupStale"),
+        (["돌아오지 않는", "WAL 보관 명령"], ["보관 대기", "WAL 파일 수"], "WalArchiveStuck"),
+        (["떠 있으나 일하지", "못하는 서비스"], ["/healthz", "탐침 결과"], "ServiceProbeFailed"),
+        (["복구되지 않는", "백업"], ["복구 검증의 판정"], "RestoreVerifyFailed"),
     ]
-    bw, bh, rule_h, card_h = 390, 96, 116, 380
-    tops = [100, 100 + card_h + 16]
-    f = Fig(W, tops[1] + card_h + 36)
-    pbox(f, 10, 10, 800, "출발점: 실패하면 종료 코드가 0이 아닐 것이라고만 가정했다",
-         "저장소 연결을 막자 백업은 10분 넘게 실패하지도 끝나지도 않았고,",
-         "WAL 보관 실패 횟수도 오르지 않았다 (트러블슈팅 006)")
-    f.line(W / 2, 86, W / 2, tops[1] + 20 + bh / 2)
 
-    for i, (missed, signal, name, why) in enumerate(rows):
+    def rule_lines(name):
         rule = gf.alert_rule(name)
-        x, y = (10, 420)[i % 2], tops[i // 2]
-        cx = x + bw / 2
-        f.text(x + 2, y + 13, "놓치는 실패", size=13.5, anchor="start", weight="bold")
-        pbox(f, x, y + 20, bw, *missed, h=bh)
-        f.line(W / 2, y + 20 + bh / 2, x + bw if i % 2 == 0 else x, y + 20 + bh / 2)
-        f.arrow([(cx, y + 116), (cx, y + 142)])
-        f.text(cx + 12, y + 134, "택한 신호", size=13.5, anchor="start", weight="bold")
-        pbox(f, x, y + 142, bw, *signal, h=bh, sw=2.4)
-        f.arrow([(cx, y + 238), (cx, y + 264)])
-        f.text(cx + 12, y + 256, "알림 규칙", size=13.5, anchor="start", weight="bold")
-        expr = wrap(rule["expr"], 13, bw - 24)
-        pbox(f, x, y + 264, bw, name, *expr, f"for {gf.dur_ko(rule['for'])} · {rule['severity']}", why, h=rule_h)
-    ly = tops[1] + card_h + 20
-    f.rect(10, ly - 9, 30, 12, sw=2.4)
-    f.text(48, ly + 2, "택한 신호", size=13, anchor="start", fill=SUB)
-    f.text(130, ly + 2, "알림 규칙의 이름, 식, for, 심각도는 observability/rules/ti.yml에서 읽은 것이다", size=13, anchor="start", fill=SUB)
+        return name, f"for {gf.dur_ko(rule['for'])} · {rule['severity']}"
+
+    cxs = [185 + i * 180 for i in range(4)]
+    bw, bh = 160, 44
+    root = (cxs[1] + cxs[2]) / 2
+    f = Fig(W, 312)
+    diamond(f, root, 40, 170, 56, "종료 코드 ≠ 0")
+    flow(f, [(root + 85, 40), (640, 40)], "예")
+    doc(f, 640, 18, bw, bh, *rule_lines("BackupFailed"))
+    f.line(root, 68, root, 96, sw=1.0)
+    f.text(root + 8, 87, "아니오", size=12, anchor="start")
+    f.line(cxs[0], 96, cxs[-1], 96, sw=1.0)
+    for y, s in ((139, "놓치는 실패"), (211, "택한 신호"), (283, "알림 규칙")):
+        f.text(10, y, s, size=12, anchor="start", fill=GREY)
+    for cx, (missed, signal, name) in zip(cxs, cols):
+        x = cx - bw / 2
+        flow(f, [(cx, 96), (cx, 112)])
+        node(f, x, 112, bw, bh, *missed)
+        flow(f, [(cx, 156), (cx, 184)])
+        node(f, x, 184, bw, bh, *signal, shade=True)
+        flow(f, [(cx, 228), (cx, 256)])
+        doc(f, x, 256, bw, bh, *rule_lines(name))
     f.save("signal-decision")
 
 
@@ -331,76 +280,73 @@ def alert_drill():
     top_value = max(values + [sc["hold_seconds"] for sc in scenarios])
     step = next((s for s in (10, 20, 30, 60, 100, 120, 200, 300, 600, 1200, 3600) if top_value / s <= 10), 3600)
     axis_max = -(-int(top_value + 1) // step) * step
-    name_x, x0, x1 = 122, 290, 774
+    name_x, x0, x1 = 104, 262, 770
 
     def sx(sec):
         return x0 + sec * (x1 - x0) / axis_max
 
-    row_h, y = 44, 72
+    row_h, y = 24, 26
     layout = []
     for sc in scenarios:
-        n = max(len(sc["expected_alert_latency_seconds"]), 1)
         layout.append((sc, y))
-        y += max(n * row_h + (22 if sc["unexpected_alerts"] else 0), 62) + 22
-    axis_y = y
-    f = Fig(W, axis_y + (116 if same_config else 94))
-    f.text(12, 30, "시나리오", size=13.5, anchor="start", weight="bold")
-    f.text(name_x, 30, "기대한 알림", size=13.5, anchor="start", weight="bold")
-    f.text((x0 + x1) / 2, 30, "장애를 낸 시각부터 통지가 수신기에 도착하기까지", size=13.5, weight="bold")
+        y += max(len(sc["expected_alert_latency_seconds"]), 1) * row_h + 12
+    axis_y = y - 6
+    f = Fig(W, axis_y + 76)
+    for sec in range(0, axis_max + 1, step):
+        f.line(sx(sec), 10, sx(sec), axis_y, sw=1.0, stroke=FILL)
 
+    missing = False
     for sc, top in layout:
         expected = sc["expected_alert_latency_seconds"]
         n = max(len(expected), 1)
-        f.text(12, top + 4, sc["scenario"], size=14, anchor="start", weight="bold")
-        f.text(12, top + 24, f"유지 {sc['hold_seconds']}초", size=13, anchor="start", fill=SUB)
-        f.text(12, top + 43, f"발생 통지 {sc['notifications_firing']}건", size=13, anchor="start", fill=SUB)
+        f.text(10, top + 5, sc["scenario"], size=13, anchor="start")
         # 장애를 되돌리기 시작한 시각
         hx = sx(sc["hold_seconds"])
-        f.line(hx, top - 18, hx, top + (n - 1) * row_h + 16, dashed=True, sw=1)
+        f.line(hx, top - 11, hx, top + (n - 1) * row_h + 11, dashed=True, sw=1.0)
         for i, (name, latency) in enumerate(expected.items()):
             ry = top + i * row_h
-            f.text(name_x, ry + 4, name, size=13, anchor="start")
-            f.line(x0, ry, x1, ry, sw=0.6, stroke="#bbbbbb")
+            f.text(name_x, ry + 5, name, size=13, anchor="start", fill=GREY)
             if same_config and name in rules:
                 bx = sx(gf.dur_seconds(rules[name]["for"]) + group_wait)
-                f.line(bx, ry - 7, bx, ry + 7, sw=1.2)
+                f.line(bx, ry - 7, bx, ry + 7, sw=1.0)
             if latency is None:
-                f.cross(x0 + 14, ry, r=5)
-                f.text(x0 + 28, ry - 8, "미도착", size=13, anchor="start", weight="bold")
-            else:
-                px = sx(latency)
-                f.line(x0, ry, px, ry, sw=2.4)
-                f.dot(px, ry)
-                # 값은 점 위에 적는다. 유지 시간 점선과 닿으면 점의 오른쪽이나 왼쪽 위로 옮긴다
-                s = f"{latency}초"
-                w = tw(s)
-                for left in (px - w / 2, px + 9, px - 9 - w):
-                    if not (left - 6 < hx < left + w + 6) and left + w < W - 6:
-                        break
-                f.text(left, ry - 12, s, size=13, anchor="start")
-        if sc["unexpected_alerts"]:
-            f.text(name_x, top + n * row_h - 4, "기대하지 않았는데 온 알림: " + ", ".join(sc["unexpected_alerts"]),
-                   size=13, anchor="start", fill=SUB)
+                missing = True
+                f.cross(x0 + 10, ry, r=4)
+                continue
+            px = sx(latency)
+            f.line(x0, ry, px, ry, sw=1.0)
+            f.dot(px, ry, r=4, sw=1.0, fill=FILL)
+            # 값은 점의 오른쪽에 적는다. 유지 시간 점선과 닿거나 밖으로 나가면 왼쪽 위로 옮긴다
+            s = str(latency)
+            w = tw(s, 12)
+            left, ty = px + 9, ry + 4
+            if left - 4 < hx < left + w + 4 or left + w > W - 6:
+                left, ty = px - w - 4, ry - 7
+            f.text(left, ty, s, size=12, anchor="start")
 
-    f.line(x0, axis_y, x1, axis_y, sw=1.5)
+    f.line(x0, 10, x0, axis_y, sw=1.0)
+    f.line(x0, axis_y, x1, axis_y, sw=1.0)
     for sec in range(0, axis_max + 1, step):
-        f.line(sx(sec), axis_y - 5, sx(sec), axis_y + 5)
-        f.text(sx(sec), axis_y + 23, str(sec), size=13)
-    f.text(x1 + 18, axis_y + 23, "초", size=13, anchor="start", fill=SUB)
+        f.line(sx(sec), axis_y, sx(sec), axis_y + 5, sw=1.0)
+        f.text(sx(sec), axis_y + 19, str(sec), size=12)
+    f.text((x0 + x1) / 2, axis_y + 38, "장애 주입부터 통지 도착까지(초)", size=12)
 
     # 범례
-    ly = axis_y + 52
-    f.line(12, ly, 44, ly, sw=2.4)
-    f.dot(44, ly)
-    f.text(58, ly + 5, "기대한 알림이 담긴 첫 통지가 도착한 때", size=13, anchor="start", fill=SUB)
-    f.line(350, ly - 9, 350, ly + 9, dashed=True, sw=1)
-    f.text(362, ly + 5, "장애를 되돌리기 시작한 때(유지 시간)", size=13, anchor="start", fill=SUB)
+    ly, lx = axis_y + 64, 10
+    f.line(lx, ly - 4, lx + 20, ly - 4, sw=1.0)
+    f.dot(lx + 20, ly - 4, r=4, sw=1.0, fill=FILL)
+    f.text(lx + 32, ly, "첫 통지 도착", size=12, anchor="start")
+    lx += 32 + tw("첫 통지 도착", 12) + 28
+    f.line(lx, ly - 12, lx, ly + 4, dashed=True, sw=1.0)
+    f.text(lx + 10, ly, "장애 유지 종료", size=12, anchor="start")
+    lx += 10 + tw("장애 유지 종료", 12) + 28
     if same_config:
-        ly += 22
-        f.line(28, ly - 7, 28, ly + 7, sw=1.2)
-        f.text(58, ly + 5, "그 규칙의 for + 묶음 대기(설정값)", size=13, anchor="start", fill=SUB)
-    f.text(12, ly + 27, f"통지 합계 {data['notifications_total']}건(발생 {data['notifications_firing_total']}건) · "
-           f"놓친 알림 {data['missed_total']}건", size=13, anchor="start")
+        f.line(lx, ly - 11, lx, ly + 3, sw=1.0)
+        f.text(lx + 10, ly, "for + 묶음 대기", size=12, anchor="start")
+        lx += 10 + tw("for + 묶음 대기", 12) + 28
+    if missing:
+        f.cross(lx + 4, ly - 4, r=4)
+        f.text(lx + 16, ly, "미도착", size=12, anchor="start")
     f.save("alert-drill")
 
 

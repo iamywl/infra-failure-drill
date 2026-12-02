@@ -133,14 +133,15 @@
 `docs/paper.md`와 제출용 보고서는 `paper/` 아래의 그림을 쓴다. `gen_paper_figures.py`가 만든다(`make figures`에 포함).
 
 - 위의 그림 1~28은 화면 폭에 맞춰 넓게 그려, 종이의 본문 폭에 넣으면 글자가 4~5pt가 된다. 그래서 같은 내용을 지면 폭(캔버스 820, 글자 13 이상)에 맞춰 다시 배치했다. 코드는 `paper_parts/part_a.py`~`part_g.py`에 있다.
-- `part_g.py`의 두 장(`network-topology`, `traffic-flows`)은 논문에만 있는 그림이다(paper.md 2.3절). 주소, 스위치 이름, 포트는 12/2에 호스트(`virsh net-dumpxml`, `ip addr`, `nft list ruleset`)와 각 VM(`ufw status`, `ss -ltn`)에서 조회한 값을 손으로 옮긴 것이다. 네트워크나 방화벽 규칙을 바꾸면 그림도 고쳐야 한다(코드에서 자동으로 읽지 않는다).
+- `part_g.py`의 두 장(`network-topology`, `traffic-flows`)은 논문에만 있는 그림이다(paper.md 4.2절). 주소, 스위치 이름, 포트는 12/2에 호스트(`virsh net-dumpxml`, `ip addr`, `nft list ruleset`)와 각 VM(`ufw status`, `ss -ltn`)에서 조회한 값을 손으로 옮긴 것이다. 네트워크나 방화벽 규칙을 바꾸면 그림도 고쳐야 한다(코드에서 자동으로 읽지 않는다).
+- 논문용 그림은 도해 양식으로 그린다(12/2에 전부 다시 그림). 규칙과 공통 도형은 `paper_parts/style.py`에 있다: 상자 안에 문장을 쓰지 않고 이름표만 둔다(설명은 캡션), 종류마다 모양이 다르다(처리=사각형, 저장=원통, 사람·바깥=타원, 파일=종이, 판단=마름모), 선은 실선·점선·굵은 실선 셋과 범례, 순서는 ①②③, 측정값은 축과 눈금이 있는 그래프. `part_h.py`는 전체 구조, `part_i.py`는 배경 개념 7장을 이 양식으로 덮어 그린다(한 단 폭 400인 그림이 있다).
 - 값과 설정을 읽는 함수는 `gen_figures.py`의 것을 그대로 쓴다. 손으로 옮겨 적은 수치는 없다.
 - 파일 이름에는 번호가 없다(`paper/restore-pipeline.png`). 번호는 paper.md에 나오는 순서로 정해지고, 그림 안에서 다른 그림을 가리키는 번호도 그 순서를 따른다. paper.md에서 그림의 순서를 바꾸면 다시 생성한다.
 - 캡션은 그림 안에 그리지 않는다. 본문이 단다.
 - `alert-sequence`와 `patch-comparison`은 한 장에 들어가지 않아 둘로 나눴다(`-1`, `-2`).
 - 원본 그림 아래에 있던 긴 설명 문단은 뺐다. 범례에 해당하는 것은 본문의 캡션으로 옮겼다.
 
-## 배경 개념 (paper.md 1.2절)
+## 배경 개념 (paper.md 2.1절)
 
 논문용 그림으로도 그대로 쓴다(`paper/concept-*.png`).
 

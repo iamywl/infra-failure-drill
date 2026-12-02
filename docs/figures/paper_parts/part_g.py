@@ -5,187 +5,168 @@
 각 역할의 ufw 작업이 같은 값을 정한다.
 """
 import gen_figures as gf
-from gen_figures import Fig, SUB, cbox, ctitle
+from gen_figures import Fig
+from paper_parts.style import GREY, INK, node, actor, zone, flow, blocked, legend, sub
 
-GRP = "#555555"
 W = 820
-
-
-def mac(octet):
-    """terraform/main.tf의 규칙: 52:54:00:80:00:<주소 끝자리의 16진수>."""
-    return f"MAC …:{octet:02x}"
+BUS = 2.2  # 가상 스위치(버스)의 선 굵기
 
 
 # ---------------------------------------------------------------------------
 def network_topology():
-    f = Fig(W, 748)
+    f = Fig(W, 476)
 
-    # 바깥
-    f.rect(10, 10, 800, 96, sw=1, stroke=GRP, rx=6)
-    ctitle(f, 22, 33, "바깥: 집 안 네트워크 192.168.0.0/24")
-    cbox(f, 300, 44, 220, 50, "공유기 192.168.0.1", "인터넷으로 나가는 문")
-    cbox(f, 560, 44, 236, 50, "사용자의 PC", "호스트에 SSH로만 접속")
-    f.text(160, 76, "VM의 주소(192.168.80.x)는", size=13, fill=SUB)
-    f.text(160, 95, "여기서 보이지 않는다", size=13, fill=SUB)
+    # 바깥 네트워크
+    zone(f, 10, 10, 800, 70, "바깥 네트워크 192.168.0.0/24")
+    actor(f, 265, 30, 130, 40, "공유기 192.168.0.1")
+    actor(f, 410, 30, 120, 40, "사용자 PC")
 
     # 호스트
-    f.rect(10, 150, 800, 588, sw=1, stroke=GRP, rx=6)
-    ctitle(f, 22, 173, "물리 호스트 · 랜카드 enp3s0 = 192.168.0.12")
-    f.arrow([(380, 196), (380, 106)])
-    f.text(390, 134, "나가는 연결: 허용", size=13, anchor="start")
-    f.arrow([(600, 106), (600, 188)], dashed=True)
-    f.cross(600, 196)
-    f.text(610, 134, "VM으로 들어오는 새 연결: 거부", size=13, anchor="start")
+    zone(f, 10, 130, 800, 310, "물리 호스트")
+    node(f, 300, 146, 200, 44, "랜카드 enp3s0", "192.168.0.12")
+    node(f, 40, 216, 740, 44, "호스트 커널", "라우팅 · NAT")
+    f.line(400, 190, 400, 216, sw=1.0)
 
-    cbox(f, 26, 204, 768, 96, "호스트 커널: 라우팅 · 주소 변환(NAT) · 전달 규칙",
-         "libvirt가 네트워크를 만들 때 규칙을 넣는다(사람이 넣은 규칙은 없다)",
-         "ti-svc에서 밖으로 나가는 연결은 출발 주소를 192.168.0.12로 바꿔 내보낸다",
-         "ti-restore는 밖으로도 ti-svc로도 전달하지 않는다")
+    flow(f, [(330, 146), (330, 70)])
+    f.text(322 - gf.text_width("나가는 연결", 12), 110, "나가는 연결", size=12, anchor="start")
+    flow(f, [(470, 70), (470, 146)])
+    f.text(478, 110, "SSH", size=12, anchor="start")
+    blocked(f, [(620, 80), (620, 204)])
+    f.text(628, 110, "밖 → VM", size=12, anchor="start")
 
-    # 서비스 네트워크
-    f.rect(26, 340, 540, 386, sw=1, stroke=GRP, rx=6)
-    ctitle(f, 38, 363, "서비스 네트워크 ti-svc · 192.168.80.0/24 · NAT")
-    cbox(f, 42, 376, 508, 72, "가상 스위치 virbr2 = 192.168.80.1",
-         "호스트가 쥔 주소. VM의 기본 게이트웨이이자 DNS(dnsmasq)", "주소 자동 배정(DHCP)은 끔: VM이 고정 주소를 직접 건다")
-    f.arrow([(420, 376), (420, 300)])
-    f.arrow([(456, 300), (456, 376)])
-    f.text(380, 326, "나감", size=13, anchor="start")
-    f.text(466, 326, "응답", size=13, anchor="start")
-
+    # 서비스 네트워크: 버스에 매달린 VM
+    zone(f, 24, 300, 560, 126, "ti-svc 192.168.80.0/24")
+    by = 350
+    f.line(33, by, 577, by, sw=BUS)
+    f.text(33, by - 8, "virbr2 192.168.80.1", size=12, anchor="start")
+    flow(f, [(305, by), (305, 260)])
+    f.text(313, 289, "VM → 밖", size=12, anchor="start")
     vms = [("ti-lb-1", 51), ("ti-web-1", 11), ("ti-web-2", 12), ("ti-db-1", 21), ("ti-backup-1", 31), ("ti-obs-1", 41)]
-    bw, bh, gap = 160, 62, 14
-    f.line(60, 470, 532, 470)
-    f.line(296, 448, 296, 470)
     for i, (name, octet) in enumerate(vms):
-        col, row = i % 3, i // 3
-        x, y = 42 + col * (bw + gap), 492 + row * (bh + 44)
-        cbox(f, x, y, bw, bh, name, f"eth0 = .{octet}", mac(octet))
-        cx = x + bw / 2
-        if row == 0:
-            f.line(cx, 470, cx, y)
-        else:
-            # 둘째 줄은 첫 줄 상자 사이로 내려온다
-            sx = x + bw + gap / 2 if col < 2 else x - gap / 2
-            f.line(sx, 470, sx, y - 22)
-            f.line(sx, y - 22, cx, y - 22)
-            f.line(cx, y - 22, cx, y)
-    f.text(296, 716, "같은 스위치에 물려 있어 VM끼리는 직접 통신한다. 무엇을 받을지는 VM마다 방화벽(ufw)이 정한다", size=13,
-           fill=SUB)
+        x = 33 + i * 92
+        f.line(x + 42, by, x + 42, 372, sw=1.0)
+        node(f, x, 372, 84, 44, name, f".{octet}")
 
     # 복구 검증 네트워크
-    f.rect(582, 340, 212, 386, sw=1, stroke=GRP, rx=6)
-    ctitle(f, 594, 363, "복구 검증 ti-restore")
-    f.text(594, 383, "192.168.81.0/24 · 격리", size=13, anchor="start", fill=SUB)
-    cbox(f, 596, 396, 184, 72, "virbr1 = 192.168.81.1", "DHCP 켬", "전달 없음")
-    f.arrow([(768, 396), (768, 318)], dashed=True)
-    f.cross(768, 310)
-    cbox(f, 596, 512, 184, 82, "ti-restore-1", "eth0 = .10", "검증할 때만 만들고", "끝나면 지운다")
-    f.line(688, 468, 688, 512)
-    f.arrow([(596, 432), (574, 432)], dashed=True)
-    f.cross(566, 432)
-    for i, s in enumerate(["호스트만 SSH로 들어간다.", "백업은 그 SSH 연결에", "실은 터널로만 받는다", f"({gf.ref('restore-isolation')})"]):
-        f.text(688, 622 + i * 20, s, size=13, fill=SUB)
+    zone(f, 612, 300, 184, 126, "ti-restore 192.168.81.0/24", dashed=True)
+    f.line(628, by, 784, by, sw=BUS)
+    f.text(628, by - 8, "virbr1 192.168.81.1", size=12, anchor="start")
+    f.line(706, by, 706, 372, sw=1.0)
+    node(f, 651, 372, 110, 44, "ti-restore-1", ".10", dashed=True)
+    blocked(f, [(770, by), (770, 272)])
+    f.text(760 - gf.text_width("ti-restore → 밖", 12), 289, "ti-restore → 밖", size=12, anchor="start")
+    blocked(f, [(628, by), (598, by)])
+
+    # 범례
+    ly = 462
+    f.line(30, ly - 4, 54, ly - 4, sw=BUS)
+    f.text(60, ly, "가상 스위치", size=12, anchor="start")
+    legend(f, 60 + gf.text_width("가상 스위치", 12) + 22, ly, [("solid", "허용된 연결"), ("blocked", "차단")])
     f.save("network-topology")
 
 
 # ---------------------------------------------------------------------------
-NODES = {  # 이름: (x, y, 글)
-    "host": (158, 40, "호스트"),
-    "lb": (16, 110, "lb-1"),
-    "web": (158, 110, "web-1·2"),
-    "db": (300, 110, "db-1"),
-    "obs": (87, 178, "obs-1"),
-    "backup": (229, 178, "backup-1"),
+NW, NH, GAP = 62, 28, 40
+NW2 = 76                         # 아랫줄 상자의 폭(이름이 길다)
+PW = 4 * NW + 3 * GAP            # 한 칸의 폭
+R1, R2 = 0, 68                   # 윗줄과 아랫줄 상자의 위쪽
+BY = (R1 + NH + R2) / 2          # 두 줄 사이를 지나는 선
+PITCH = 150
+NODES = {  # 이름: (왼쪽, 위, 글)
+    "host": (0, R1, "호스트"),
+    "lb": (NW + GAP, R1, "lb-1"),
+    "web": (2 * (NW + GAP), R1, "web-1·2"),
+    "db": (3 * (NW + GAP), R1, "db-1"),
+    "obs": (1.5 * (NW + GAP), R2, "obs-1"),
+    "backup": (2.5 * (NW + GAP), R2, "backup-1"),
 }
-NW, NH = 84, 30
-PW, PH = 395, 240
+CX = {k: v[0] + NW / 2 for k, v in NODES.items()}  # 상자의 가운데
+UP = ("lb", "web", "db")
 
 
-def panel(f, ox, oy, title, note, active, labels=None):
-    """통신 한 종류를 그리는 칸. active에 없는 VM은 점선으로 흐리게 둔다."""
-    f.rect(ox, oy, PW, PH, sw=1, stroke=GRP, rx=6)
-    f.text(ox + 12, oy + 23, title, size=14, anchor="start", weight="bold")
+def panel(f, ox, oy, tag, title, active):
+    """통신 한 종류를 그리는 칸. active에 없는 곳은 회색 점선으로 둔다. 칸 안 좌표를 그림 좌표로 바꾸는 함수를 돌려준다."""
     for key, (x, y, text) in NODES.items():
-        on = key in active
-        f.rect(ox + x, oy + y, NW, NH, dashed=not on, sw=1.2 if on else 0.8, stroke=gf.INK if on else "#999999")
-        f.text(ox + x + NW / 2, oy + y + 20, (labels or {}).get(key, text), size=13, weight="bold" if on else "normal",
-               fill=gf.INK if on else "#999999")
-    f.text(ox + PW / 2, oy + PH - 10, note, size=13, fill=SUB)
-
-    def at(pts):
-        return [(ox + x, oy + y) for x, y in pts]
-
-    return at
+        w = NW2 if y == R2 else NW
+        x += (NW - w) / 2
+        if key in active:
+            node(f, ox + x, oy + y, w, NH, text)
+        else:
+            f.rect(ox + x, oy + y, w, NH, rx=0, sw=1.0, dashed=True, stroke=GREY)
+            f.text(ox + x + w / 2, oy + y + NH / 2 + 5, text, size=13, fill=GREY)
+    sub(f, ox + PW / 2, oy + R2 + NH + 24, tag, title)
+    return lambda pts: [(ox + x, oy + y) for x, y in pts]
 
 
 def traffic_flows():
-    f = Fig(W, 3 * PH + 2 * 10 + 20)
-    cols, rows = [10, 415], [10, 10 + PH + 10, 10 + 2 * (PH + 10)]
-    mid, bot = 110, 178          # 가운데 줄과 아랫줄 상자의 위쪽
-    gl, gr = 129, 271            # 가운데 줄 상자 사이의 틈(관측·저장소 상자의 가운데)
+    f = Fig(W, 14 + 2 * PITCH + R2 + NH + 24 + 44)
+    cols = [12, W - 12 - PW]
+    rows = [14, 14 + PITCH, 14 + 2 * PITCH]
+    mid = R1 + NH / 2                      # 윗줄 상자의 세로 가운데
+    vms = set(NODES) - {"host"}
 
-    # ① 사용자 요청
-    at = panel(f, cols[0], rows[0], "① 사용자 요청", "시험에서는 호스트가 사용자 자리에 선다",
-               {"host", "lb", "web", "db"})
-    f.arrow(at([(158, 55), (58, 55), (58, mid)]))
-    f.label(cols[0] + 100, rows[0] + 45, "HTTP :80", size=13)
-    f.arrow(at([(100, mid + 15), (158, mid + 15)]))
-    f.label(cols[0] + 129, rows[0] + mid + 9, ":80", size=13)
-    f.arrow(at([(242, mid + 15), (300, mid + 15)]))
-    f.label(cols[0] + 271, rows[0] + mid + 9, ":5432", size=13)
+    def note(at, x, y, s):
+        px, py = at([(x, y)])[0]
+        f.text(px, py, s, size=12)
 
-    # ② 구성·관리
-    at = panel(f, cols[1], rows[0], "② 구성과 관리: SSH :22", "Ansible이 호스트에서 각 VM으로 들어간다",
-               set(NODES))
-    f.arrow(at([(158, 50), (58, 50), (58, mid)]))
-    f.arrow(at([(242, 50), (342, 50), (342, mid)]))
-    f.arrow(at([(200, 70), (200, mid)]))
-    f.arrow(at([(178, 70), (178, 90), (gl, 90), (gl, bot)]))
-    f.arrow(at([(222, 70), (222, 90), (gr, 90), (gr, bot)]))
+    # (a) 사용자 요청
+    at = panel(f, cols[0], rows[0], "a", "사용자 요청", {"host", "lb", "web", "db"})
+    for a, b, port in [("host", "lb", ":80"), ("lb", "web", ":80"), ("web", "db", ":5432")]:
+        flow(f, at([(NODES[a][0] + NW, mid), (NODES[b][0], mid)]))
+        note(at, NODES[a][0] + NW + GAP / 2, mid - 7, port)
 
-    # ③ 백업
-    at = panel(f, cols[0], rows[1], "③ 백업: S3 :8080", "DB는 WAL-G, 모든 VM의 /etc는 Restic이 보낸다",
-               {"lb", "web", "db", "obs", "backup"})
-    f.line(*at([(58, mid + NH)])[0], *at([(58, 158)])[0])
-    f.line(*at([(200, mid + NH)])[0], *at([(200, 158)])[0])
-    f.line(*at([(58, 158)])[0], *at([(gr, 158)])[0])
-    f.arrow(at([(gr, 158), (gr, bot)]))
-    f.arrow(at([(342, mid + NH), (342, bot + 15), (313, bot + 15)]))
-    f.arrow(at([(171, bot + 15), (229, bot + 15)]))
+    # (b) 구성과 관리
+    at = panel(f, cols[1], rows[0], "b", "구성과 관리 SSH :22", set(NODES))
+    for k in UP:
+        flow(f, at([(CX["host"], R1 + NH), (CX["host"], BY), (CX[k], BY), (CX[k], R1 + NH)]))
+    for k in ("obs", "backup"):
+        flow(f, at([(CX["host"], BY), (CX[k], BY), (CX[k], R2)]))
 
-    # ④ 지표
-    at = panel(f, cols[1], rows[1], "④ 지표: 관측 서버가 가져간다", ":9100 · :2020(전체)  :80(웹)  :8405(lb)  :9283(저장소)",
-               {"lb", "web", "db", "obs", "backup"})
-    f.arrow(at([(87, bot + 15), (58, bot + 15), (58, mid + NH)]))
-    f.arrow(at([(gl, bot), (gl, 158), (200, 158), (200, mid + NH)]))
-    f.arrow(at([(gl, bot), (gl, 158), (342, 158), (342, mid + NH)]))
-    f.arrow(at([(171, bot + 15), (229, bot + 15)]))
+    # (c) 백업
+    at = panel(f, cols[0], rows[1], "c", "백업 S3 :8080", vms)
+    for k in UP:
+        f.line(*at([(CX[k], R1 + NH)])[0], *at([(CX[k], BY)])[0], sw=1.0)
+    f.line(*at([(CX["lb"], BY)])[0], *at([(CX["db"], BY)])[0], sw=1.0)
+    f.line(*at([(CX["obs"], R2)])[0], *at([(CX["obs"], BY)])[0], sw=1.0)
+    flow(f, at([(CX["backup"], BY), (CX["backup"], R2)]))
 
-    # ⑤ 로그
-    at = panel(f, cols[0], rows[2], "⑤ 로그: 각 VM이 보낸다", "Fluent Bit → OpenSearch :9200",
-               {"lb", "web", "db", "obs", "backup"})
-    f.arrow(at([(58, mid + NH), (58, bot + 15), (87, bot + 15)]))
-    f.line(*at([(200, mid + NH)])[0], *at([(200, 158)])[0])
-    f.line(*at([(342, mid + NH)])[0], *at([(342, 158)])[0])
-    f.line(*at([(342, 158)])[0], *at([(gl, 158)])[0])
-    f.arrow(at([(gl, 158), (gl, bot)]))
-    f.arrow(at([(229, bot + 15), (171, bot + 15)]))
+    # (d) 지표 수집
+    at = panel(f, cols[1], rows[1], "d", "지표 수집", vms)
+    for k in UP:
+        flow(f, at([(CX["obs"], R2), (CX["obs"], BY), (CX[k], BY), (CX[k], R1 + NH)]))
+    flow(f, at([(CX["obs"], BY), (CX["backup"], BY), (CX["backup"], R2)]))
+    px, py = at([(CX["lb"] - 6, BY - 5)])[0]
+    f.text(px - gf.text_width(":8405", 12), py, ":8405", size=12, anchor="start")
+    px, py = at([(CX["web"] + 6, BY - 5)])[0]
+    f.text(px, py, ":80", size=12, anchor="start")
+    px, py = at([(CX["backup"] - 6, BY + 15)])[0]
+    f.text(px - gf.text_width(":9283", 12), py, ":9283", size=12, anchor="start")
 
-    # ⑥ 바깥
-    at = panel(f, cols[1], rows[2], "⑥ 바깥과의 통신", "나가는 연결만 된다: 패키지 · 시간 동기화 · DNS",
-               set(NODES), labels={"host": "호스트 NAT"})
-    f.line(*at([(58, mid)])[0], *at([(58, 90)])[0])
-    f.line(*at([(342, mid)])[0], *at([(342, 90)])[0])
-    f.line(*at([(gl, bot)])[0], *at([(gl, 90)])[0])
-    f.line(*at([(gr, bot)])[0], *at([(gr, 90)])[0])
-    f.line(*at([(58, 90)])[0], *at([(342, 90)])[0])
-    f.arrow(at([(200, mid), (200, 70)]))
-    ix = 310
-    f.rect(cols[1] + ix, rows[2] + 34, 74, 30)
-    f.text(cols[1] + ix + 37, rows[2] + 54, "인터넷", size=13, weight="bold")
-    f.arrow(at([(242, 46), (ix, 46)]))
-    f.arrow(at([(ix, 58), (258, 58)]), dashed=True)
-    f.cross(cols[1] + 250, rows[2] + 58, r=5)
+    # (e) 로그 전송
+    at = panel(f, cols[0], rows[2], "e", "로그 전송 :9200", vms)
+    for k in UP:
+        f.line(*at([(CX[k], R1 + NH)])[0], *at([(CX[k], BY)])[0], sw=1.0)
+    f.line(*at([(CX["lb"], BY)])[0], *at([(CX["db"], BY)])[0], sw=1.0)
+    f.line(*at([(CX["backup"], R2)])[0], *at([(CX["backup"], BY)])[0], sw=1.0)
+    flow(f, at([(CX["obs"], BY), (CX["obs"], R2)]))
+
+    # (f) 바깥과의 통신
+    at = panel(f, cols[1], rows[2], "f", "바깥과의 통신", set(NODES))
+    for k in UP:
+        f.line(*at([(CX[k], R1 + NH)])[0], *at([(CX[k], BY)])[0], sw=1.0)
+    for k in ("obs", "backup"):
+        f.line(*at([(CX[k], R2)])[0], *at([(CX[k], BY)])[0], sw=1.0)
+    hx = NW + GAP / 2                      # 호스트와 lb-1 사이의 틈
+    flow(f, at([(CX["db"], BY), (hx, BY), (hx, mid), (NW, mid)]))
+    ix, iy = at([(0, R2)])[0]
+    actor(f, ix, iy, NW, NH, "인터넷")
+    flow(f, at([(14, R1 + NH), (14, R2 + 3)]))
+    blocked(f, at([(NW - 14, R2 + 3), (NW - 14, R1 + NH + 8)]))
+
+    legend(f, cols[0], f.h - 14, [("solid", "연결"), ("blocked", "차단")])
+    lx = cols[0] + 2 * 52 + gf.text_width("연결", 12) + gf.text_width("차단", 12)
+    f.rect(lx, f.h - 24, 22, 12, rx=0, sw=1.0, dashed=True, stroke=GREY)
+    f.text(lx + 30, f.h - 14, "끼지 않는 곳", size=12, anchor="start")
     f.save("traffic-flows")
 
 
