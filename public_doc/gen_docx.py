@@ -367,6 +367,20 @@ def main():
             if not img.exists():
                 raise SystemExit(f"그림이 없다: {img}")
             pending.append([img, m.group(1)])
+        elif re.match(r"^\*그림 \d+\..*\*$", line.strip()) and "-concept-" in pending[-1][0].name:
+            flush()
+            # 개념 그림은 본문 폭에 맞춰 그렸으므로 본문 사이에 그대로 넣는다
+            img, _ = pending.pop()
+            with Image.open(img) as im:
+                cut = im.crop((0, 0, im.width, im.height - FIG_CAPTION_PX))
+            data = io.BytesIO()
+            cut.save(data, format="PNG")
+            data.seek(0)
+            p = doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.keep_with_next = True
+            p.add_run().add_picture(data, width=Cm(16.5))
+            para(line.strip()[1:-1], size=9.5, align=WD_ALIGN_PARAGRAPH.CENTER, color=GRAY, after=10)
         elif re.match(r"^\*그림 \d+\..*\*$", line.strip()):
             flush()
             # 그림은 장의 끝에 넣는다. 본문에는 그 자리를 알리는 한 줄만 남긴다

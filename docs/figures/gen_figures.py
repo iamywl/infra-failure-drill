@@ -2593,6 +2593,221 @@ def fig28_patch_comparison(runs):
     f.save("fig28-patch-comparison.svg")
 
 
+# ---------------------------------------------------------------------------
+# 배경 개념 그림(29~35). 본문 폭에 그대로 넣어도 읽히도록 좁은 캔버스에 큰 글자로 그린다.
+# 측정값이 없는 개념도라 결과 파일을 읽지 않는다. 글자 배율(TI_FIG_TEXT_SCALE)도 적용하지 않는다.
+CW = 820
+
+
+def concept(fn):
+    """개념 그림은 처음부터 큰 글자로 그렸으므로 글자 배율을 끄고 그린다."""
+    def run():
+        global TEXT_SCALE
+        keep, TEXT_SCALE = TEXT_SCALE, 1.0
+        try:
+            fn()
+        finally:
+            TEXT_SCALE = keep
+    return run
+
+
+def cbox(f, x, y, w, h, title, *subs, dashed=False, sw=1.2):
+    """개념 그림의 상자. 제목 15, 설명 13 크기."""
+    f.rect(x, y, w, h, dashed=dashed, sw=sw)
+    lh = 20
+    top = y + h / 2 - (1 + len(subs)) * lh / 2 + 15
+    f.text(x + w / 2, top, title, size=15, weight="bold")
+    for i, s in enumerate(subs):
+        f.text(x + w / 2, top + (i + 1) * lh, s, size=13, fill=SUB)
+
+
+def ctitle(f, x, y, s):
+    f.text(x, y, s, size=15, anchor="start", weight="bold")
+
+
+def cnote(f, y, *lines):
+    for i, s in enumerate(lines):
+        f.text(CW / 2, y + i * 21, s, size=13.5, fill=SUB)
+
+
+@concept
+def fig29_virtualization():
+    f = Fig(CW, 426)
+    f.group(20, 20, 780, 300, "물리 호스트 1대 (CPU · 메모리 · 디스크)")
+    # VM 세 대와 그것을 가두는 AppArmor
+    f.rect(34, 62, 542, 132, dashed=True, sw=1, stroke="#555555", rx=6)
+    for i in range(3):
+        cbox(f, 46 + i * 176, 74, 164, 86, f"VM {i + 1}", "QEMU 프로세스", "자기 디스크 파일")
+    f.text(305, 184, "AppArmor(점선): VM 프로세스가 열 수 있는 파일을 제한한다", size=13, fill=SUB)
+    cbox(f, 612, 74, 174, 86, "libvirt", "VM · 네트워크 · 디스크를", "만들고 관리한다")
+    f.arrow([(612, 117), (578, 117)])
+    cbox(f, 46, 226, 740, 74, "리눅스 커널 + KVM", "CPU의 가상화 기능을 써서 VM을 실제 CPU에서 직접 실행한다")
+    for i in range(3):
+        f.line(128 + i * 176, 194, 128 + i * 176, 226)
+    cnote(f, 348, "VM 한 대는 호스트에서 보면 QEMU라는 프로세스 하나다. KVM이 그 프로세스를 빠르게 돌리고,",
+          "libvirt가 여러 VM을 관리하며, AppArmor가 VM끼리 서로의 파일을 건드리지 못하게 막는다.")
+    f.caption("그림 29. 가상화의 계층: 호스트 한 대 위에서 VM이 실행되는 방식")
+    f.save("fig29-concept-virtualization.svg")
+
+
+@concept
+def fig30_iac():
+    f = Fig(CW, 492)
+    ctitle(f, 20, 34, "(가) 코드로 만든다: 사람이 손으로 설치하지 않는다")
+    steps = [("코드 (Git)", "원하는 상태를 적는다"), ("Terraform", "VM · 네트워크 · 디스크"),
+             ("cloud-init", "첫 부팅 때 기본 설정"), ("Ansible", "VM 안의 설정 · 서비스")]
+    for i, (a, b) in enumerate(steps):
+        x = 20 + i * 203
+        cbox(f, x, 50, 171, 70, a, b)
+        if i < 3:
+            f.arrow([(x + 171, 85), (x + 203, 85)])
+    ctitle(f, 20, 168, "(나) 멱등성: 여러 번 적용해도 결과가 같다")
+    cbox(f, 20, 184, 200, 64, "원하는 상태", "코드에 적힌 값")
+    cbox(f, 310, 184, 200, 64, "서버의 실제 상태", "적용하면 코드와 같아진다")
+    cbox(f, 600, 184, 200, 64, "바뀌는 것 0건", "이미 같으면 건드리지 않는다")
+    f.arrow([(220, 216), (310, 216)])
+    f.label(265, 206, "적용", size=13)
+    f.arrow([(510, 216), (600, 216)])
+    f.label(555, 206, "다시 적용", size=13)
+    ctitle(f, 20, 296, "(다) 드리프트: 누군가 서버를 손으로 바꿔 코드와 어긋난 것")
+    cbox(f, 20, 312, 200, 64, "원하는 상태", "코드에 적힌 값")
+    cbox(f, 310, 312, 200, 64, "손으로 바뀐 실제 상태", "코드와 다르다", dashed=True)
+    cbox(f, 600, 312, 200, 64, "어긋난 항목 보고", "아무것도 바꾸지 않는다", sw=2.2)
+    f.line(220, 344, 310, 344, dashed=True)
+    f.label(265, 334, "비교만", size=13)
+    f.arrow([(510, 344), (600, 344)])
+    cnote(f, 414, "드리프트 점검은 '적용하면 무엇이 바뀔까'만 계산하고 실제로는 바꾸지 않는다(점검 모드).",
+          "되돌릴지, 코드를 고칠지는 사람이 정한다.")
+    f.caption("그림 30. 코드로 관리하는 인프라: 만드는 순서, 멱등성, 드리프트")
+    f.save("fig30-concept-iac.svg")
+
+
+@concept
+def fig31_wal_pitr():
+    f = Fig(CW, 498)
+    ctitle(f, 20, 34, "(가) 평소: 모든 변경은 WAL(변경 기록)에 먼저 적힌다")
+    cbox(f, 20, 50, 200, 64, "변경", "예: 주문 한 건 저장")
+    cbox(f, 310, 50, 200, 64, "WAL에 먼저 기록", "변경을 순서대로 적은 파일")
+    cbox(f, 600, 50, 200, 64, "데이터 파일에 반영", "나중에 모아서 쓴다")
+    f.arrow([(220, 82), (310, 82)])
+    f.arrow([(510, 82), (600, 82)])
+    cbox(f, 20, 160, 200, 64, "전체 백업", "하루 한 번, 통째로 복사")
+    cbox(f, 310, 160, 200, 64, "WAL 파일 보관", "다 찬 파일을 저장소로 전송", sw=2.2)
+    cbox(f, 600, 160, 200, 64, "백업 저장소", "DB 서버 밖에 둔다")
+    f.arrow([(410, 114), (410, 160)])
+    f.arrow([(510, 192), (600, 192)])
+    f.arrow([(120, 224), (120, 244), (700, 244), (700, 224)])
+    ctitle(f, 20, 292, "(나) 시점 복구: 전체 백업에 WAL을 이어 다시 실행한다")
+    y = 356
+    f.arrow([(40, y), (790, y)])
+    for x, s in ((130, "전체 백업"), (560, "되돌릴 시각"), (700, "장애")):
+        f.line(x, y - 8, x, y + 8, sw=1.6)
+        f.text(x, y - 18, s, size=13.5, weight="bold")
+    f.line(130, y + 30, 560, y + 30, sw=3)
+    f.line(130, y + 22, 130, y + 38, sw=2)
+    f.line(560, y + 22, 560, y + 38, sw=2)
+    f.text(345, y + 56, "이 구간의 WAL을 순서대로 다시 실행한다(재생)", size=13.5, fill=SUB)
+    f.text(772, y + 26, "시간", size=13, fill=SUB)
+    cnote(f, 444, "저장소에 올라간 WAL까지만 되돌릴 수 있다. 아직 올라가지 않은 WAL에 든 변경은 디스크와 함께 사라진다.")
+    f.caption("그림 31. WAL과 시점 복구: 변경 기록을 보관해 두었다가 원하는 시각까지 다시 실행한다")
+    f.save("fig31-concept-wal-pitr.svg")
+
+
+@concept
+def fig32_rpo_rto():
+    f = Fig(CW, 300)
+    y = 84
+    f.arrow([(40, y), (790, y)])
+    f.text(772, y + 26, "시간", size=13, fill=SUB)
+    marks = [(200, "마지막으로 저장소에", "올라간 변경"), (420, "장애 발생", ""), (660, "서비스 회복", "")]
+    for x, a, b in marks:
+        f.line(x, y - 9, x, y + 9, sw=1.8)
+        f.text(x, y - 40 if b else y - 20, a, size=14, weight="bold")
+        if b:
+            f.text(x, y - 20, b, size=14, weight="bold")
+    for x1, x2, s, d in ((200, 420, "RPO", "잃는 데이터의 시간 폭"), (420, 660, "RTO", "서비스가 멈춘 시간")):
+        f.line(x1 + 4, y + 62, x2 - 4, y + 62, sw=3)
+        f.line(x1 + 4, y + 52, x1 + 4, y + 72, sw=2)
+        f.line(x2 - 4, y + 52, x2 - 4, y + 72, sw=2)
+        f.text((x1 + x2) / 2, y + 50, s, size=16, weight="bold")
+        f.text((x1 + x2) / 2, y + 90, d, size=13.5, fill=SUB)
+    cnote(f, 216, "RPO는 '얼마나 잃는가', RTO는 '얼마나 멈추는가'다. 보통은 목표값을 가리키는 말이고,",
+          "이 문서의 '측정 RPO', '측정 RTO'는 장애를 일부러 내서 실제로 잰 값이다.")
+    f.caption("그림 32. RPO와 RTO: 장애 한 번에서 잃는 데이터와 멈추는 시간")
+    f.save("fig32-concept-rpo-rto.svg")
+
+
+@concept
+def fig33_object_storage():
+    f = Fig(CW, 400)
+    f.rect(586, 14, 228, 280, dashed=True, sw=1, stroke="#555555", rx=6)
+    cbox(f, 20, 110, 200, 80, "백업 도구", "WAL-G, Restic", "보내기 전에 암호화")
+    cbox(f, 310, 110, 200, 80, "S3 게이트웨이", "Ceph RGW", "S3 주소를 내준다")
+    for i in range(3):
+        cbox(f, 600, 28 + i * 90, 200, 64, f"저장 프로세스 {i + 1} (OSD)", "디스크 1개 · 사본 1벌")
+        f.arrow([(510, 150), (555, 150), (555, 60 + i * 90), (600, 60 + i * 90)])
+    f.arrow([(220, 150), (310, 150)])
+    f.label(265, 140, "S3 API", size=13)
+    f.text(700, 318, "Ceph: 같은 데이터를 3벌 둔다", size=13.5, weight="bold")
+    f.text(20, 226, "S3 API = '버킷'이라는 통에", size=13.5, anchor="start", fill=SUB)
+    f.text(20, 247, "파일을 넣고 꺼내는 표준 방식.", size=13.5, anchor="start", fill=SUB)
+    f.text(20, 268, "백업 도구는 이 주소만 안다.", size=13.5, anchor="start", fill=SUB)
+    f.text(310, 226, "뒤의 저장소를 바꿔도", size=13.5, anchor="start", fill=SUB)
+    f.text(310, 247, "백업 도구는 그대로 쓴다.", size=13.5, anchor="start", fill=SUB)
+    cnote(f, 352, "저장 프로세스(디스크) 하나가 죽어도 남은 사본으로 읽고 쓸 수 있다.")
+    f.caption("그림 33. 객체 저장소와 3중 복제: 백업이 저장되는 곳")
+    f.save("fig33-concept-object-storage.svg")
+
+
+@concept
+def fig34_observability():
+    f = Fig(CW, 430)
+    cbox(f, 20, 60, 180, 250, "서버들", "수치(지표)를 내보내고", "로그를 남긴다")
+    cbox(f, 300, 40, 200, 74, "지표 저장소", "VictoriaMetrics", "시간에 따른 수치")
+    cbox(f, 600, 40, 200, 74, "알림 규칙 평가", "vmalert", "조건이 맞는지 주기적으로")
+    cbox(f, 600, 150, 200, 74, "알림 관리", "Alertmanager", "묶고 억제한 뒤 통지", sw=2.2)
+    cbox(f, 300, 256, 200, 74, "로그 저장소", "OpenSearch", "검색할 수 있게 정리")
+    cbox(f, 600, 256, 200, 74, "대시보드", "Grafana", "지표와 로그를 한 화면에")
+    f.arrow([(300, 77), (200, 77)])
+    f.label(250, 67, "가져간다", size=13)
+    f.arrow([(200, 293), (300, 293)], dashed=True)
+    f.label(250, 283, "보낸다", size=13)
+    f.arrow([(500, 77), (600, 77)])
+    f.arrow([(700, 114), (700, 150)])
+    f.arrow([(500, 293), (600, 293)], dashed=True)
+    f.arrow([(400, 114), (400, 240), (548, 240), (548, 276), (600, 276)])
+    cnote(f, 366, "지표는 관측 서버가 주기적으로 가져가고(실선), 로그는 서버가 보낸다(점선).",
+          "억제 = 원인 알림(예: DB 정지)이 울리는 동안 그 결과인 증상 알림(예: 오류율 상승)은 보내지 않는 것.")
+    f.caption("그림 34. 관측의 세 갈래: 지표, 로그, 알림")
+    f.save("fig34-concept-observability.svg")
+
+
+@concept
+def fig35_rolling_patch():
+    f = Fig(CW, 426)
+    panels = [("① 평소", (True, True), ("서버 1", "서버 2"), "요청을 두 서버에 나눠 보낸다"),
+              ("② 한 대를 비운다", (False, True), ("서버 1", "서버 2"), "서버 1: 패치 · 재부팅 · 확인"),
+              ("③ 되돌리고 다음 서버", (True, False), ("서버 1", "서버 2"), "서버 2에 같은 일을 한다")]
+    for k, (title, on, names, note) in enumerate(panels):
+        x = 20 + k * 270
+        f.rect(x, 20, 240, 290, sw=1, stroke="#555555", rx=6)
+        f.text(x + 120, 48, title, size=15, weight="bold")
+        cbox(f, x + 50, 66, 140, 56, "로드밸런서", "상태 점검")
+        for j in range(2):
+            bx = x + 12 + j * 114
+            cbox(f, bx, 196, 102, 60, names[j], "웹 서버" if on[j] else "비움", dashed=not on[j])
+            if on[j]:
+                f.arrow([(x + 95 + j * 50, 122), (bx + 51, 196)])
+            else:
+                f.cross(bx + 51, 160, r=7)
+        f.text(x + 120, 290, note, size=13, fill=SUB)
+    cnote(f, 346, "비운다 = 로드밸런서가 그 서버로 새 요청을 보내지 않고, 처리 중이던 요청은 끝까지 마치게 하는 것.",
+          "한 대씩 차례로 하면 서비스는 멈추지 않는다. 전제: 서버가 두 대 이상이고 앞에 로드밸런서가 있다.")
+    f.caption("그림 35. 롤링 패치: 한 대를 비우고 패치한 뒤 되돌린다")
+    f.save("fig35-concept-rolling-patch.svg")
+
+
+
 if __name__ == "__main__":
     print("그림 생성:")
     fig1_architecture()
@@ -2648,3 +2863,10 @@ if __name__ == "__main__":
     else:
         # 패치 훈련(chaos/patch-drill.sh)을 아직 돌리지 않았으면 그림 28만 건너뛴다.
         print("  fig28 건너뜀: docs/reports/patch/*/result.json이 없다")
+    fig29_virtualization()
+    fig30_iac()
+    fig31_wal_pitr()
+    fig32_rpo_rto()
+    fig33_object_storage()
+    fig34_observability()
+    fig35_rolling_patch()
