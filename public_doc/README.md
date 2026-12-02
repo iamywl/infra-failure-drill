@@ -4,11 +4,30 @@
 
 | 파일 | 내용 | 만드는 법 |
 |---|---|---|
+| `toss-infra-report.pdf` | 보고서(PDF). 쪽 나눔이 고정된 판 | 아래 "PDF 만들기" |
 | `toss-infra-report.docx` | 보고서(Word). `docs/paper.md`를 변환한 것 | `python3 public_doc/gen_docx.py` |
 | `toss-infra-slides.pptx` | 발표 자료 28장 | `node docs/slides/gen_slides.js` |
-| `figures/` | 보고서용 그림. `docs/figures/`의 그림과 내용은 같고 글자만 1.3배 키웠다 | `gen_docx.py`가 함께 만든다 |
 
-- `gen_docx.py`는 python-docx, Pillow, FigCraft CLI(`~/.local/opt/figcraft`)가 필요하다.
-- 보고서의 그림은 각 장의 끝에 모아 한 쪽에 하나씩(주로 가로 방향 쪽에) 넣는다. 세로 쪽의 본문 폭(17cm)에 넣으면 그림 안 글자가 4~5pt가 되어 읽기 어렵기 때문이다.
-- 두 파일 모두 글꼴을 맑은 고딕으로 지정했다. 맑은 고딕이 없는 환경에서 열면 줄바꿈과 쪽 나눔이 달라질 수 있다.
-- 배경 개념 그림(29~35, 본문 1.2절)은 본문 폭에 맞춰 큰 글자로 그린 것이라 본문 사이에 그대로 넣는다.
+## 보고서의 조판
+
+USENIX의 논문 규격을 A4에 옮겼다: 두 단, 본문 10pt, 글 상자 너비 7인치(17.8cm), 단 사이 0.33인치.
+
+- 제목부는 두 단에 걸치고 초록부터 두 단이다. 줄 간격은 한글이 빽빽해 보여 12pt 대신 13.5pt로 했다.
+- 표의 캡션은 표 위, 그림의 캡션은 그림 아래에 둔다. 표는 가로줄만 긋는다. 그림과 표의 번호는 본문에 나오는 순서다.
+- 한 단에 들어가지 않는 표와 그림은 두 단에 걸쳐 넣는다.
+- 그림은 `docs/figures/paper/`의 것을 쓴다(`docs/figures/gen_paper_figures.py`). 단계 문서용 그림과 내용은 같고, 지면 폭에 맞춰 다시 배치한 것이다(글자 8pt 안팎).
+- 바깥 자료는 번호로 인용하고 끝의 참고 문헌에 모은다.
+- Word에는 그림을 쪽 위로 띄우는 기능이 없어, 그림이 남은 자리에 들어가지 않으면 앞 쪽 아래가 빈다. `tune_floats.py`가 그런 그림을 본문 몇 덩이 뒤로 미루는 값을 찾아 `floats.json`에 적고 `gen_docx.py`가 그 값을 쓴다. 본문이나 그림을 고치면 `tune_floats.py`를 다시 돌린다.
+
+## 알아 둘 것
+
+- `gen_docx.py`는 python-docx와 Pillow가, `tune_floats.py`는 wordcraft-cli와 pdftotext가 필요하다.
+- Word 파일의 글꼴은 바탕과 Times New Roman이다. 이 글꼴이 없는 환경에서 열면 줄바꿈과 쪽 나눔이 달라진다. 쪽 나눔까지 같은 판이 필요하면 PDF를 쓴다.
+- PDF는 이 서버에 있는 명조 글꼴(Noto Serif CJK KR)로 만든다. Word 파일과 글꼴이 달라 쪽 나눔이 조금 다를 수 있다. `floats.json`은 PDF 기준으로 맞춘 값이다.
+
+## PDF 만들기
+
+```
+TI_DOC_FONTS="Noto Serif CJK KR,Noto Serif CJK KR" python3 public_doc/gen_docx.py /tmp/report-pdf.docx
+wordcraft-cli convert /tmp/report-pdf.docx public_doc/toss-infra-report.pdf
+```

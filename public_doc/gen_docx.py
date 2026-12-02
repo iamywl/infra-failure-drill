@@ -1,63 +1,61 @@
 #!/usr/bin/env python3
 """docs/paper.md를 제출용 Word 보고서(public_doc/toss-infra-report.docx)로 만든다.
 
-    python3 public_doc/gen_docx.py      # python-docx와 Pillow, FigCraft CLI가 필요하다
+    python3 public_doc/gen_docx.py      # python-docx와 Pillow가 필요하다
 
 docs/paper.md가 원본이다. Word 파일은 직접 고치지 않고 이 스크립트로 다시 만든다.
-다루는 문법은 paper.md가 쓰는 것뿐이다: 제목(#), 문단, 굵게(**), 코드(`), 링크, 목록, 표, 그림, 코드 블록.
-표의 열 너비는 칸에 든 글의 길이에 맞춰 나누되, 가장 긴 낱말이 끊기지 않을 만큼은 먼저 준다.
-그림은 docs/figures/gen_figures.py로 글자를 키운 판을 public_doc/figures/에 따로 만들어 쓴다. 문서 폭(17cm)에
-그대로 넣으면 그림 안 글자가 4~5pt가 되기 때문이다. 같은 이유로 그림은 각 장의 끝에 모아 한 쪽에 하나씩 크게 넣는다.
-그림 파일은 맨 아래에 캡션 한 줄이 그려져 있다. Word에서는 본문 캡션과 겹치므로 그 줄을 잘라 내고 넣는다.
+
+조판은 USENIX의 논문 규격을 A4에 옮긴 것이다: 두 단, 본문 10pt, 글 상자 너비 7인치(17.8cm), 단 사이 0.33인치.
+제목과 저자 줄은 두 단에 걸치고, 초록부터 두 단이다. 표의 캡션은 표 위에, 그림의 캡션은 그림 아래에 둔다.
+표는 가로줄만 긋는다(위, 머리 줄 아래, 아래). 한 단에 들어가지 않는 표와 그림은 두 단에 걸쳐 넣는다.
+그림은 docs/figures/paper/의 것(gen_paper_figures.py)을 쓴다. 폭 800px는 한 단, 1640px는 두 단 그림이다.
+
+다루는 문법은 paper.md가 쓰는 것뿐이다: 제목(#), 문단, 굵게(**), 코드(`), 링크, 목록, 표, 그림, 코드 블록,
+표 캡션(*표 N. …*), 그림 캡션(*그림 N. …*). "## 목차"는 넣지 않는다.
 """
 import datetime
-import io
+import json
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 
 from docx import Document
-from docx.enum.section import WD_ORIENT, WD_SECTION
+from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml import OxmlElement
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from PIL import Image
 from docx.shared import Cm, Pt, RGBColor
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 DOCS = HERE.parent / "docs"
-SRC = DOCS / "paper.md"
-FIGS = HERE / "figures"
-FIG_TEXT_SCALE = "1.3"
+SRC = Path(os.environ.get("TI_PAPER_SRC", DOCS / "paper.md"))
+FIGS = DOCS / "figures" / "paper"
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "toss-infra-report.docx"
-FONT = "맑은 고딕"
+# PDF를 만들 때는 이 서버에 있는 글꼴로 바꿔 쓴다(TI_DOC_FONTS="한글 글꼴,영문 글꼴")
+SERIF, LATIN = os.environ.get("TI_DOC_FONTS", "바탕,Times New Roman").split(",")
 MONO = "Consolas"
-BODY_W = 17.0  # 본문 너비(cm): A4 21cm에서 좌우 여백 2cm씩
-# 그림 쪽은 여백을 줄인다. 가로 쪽과 세로 쪽에서 그림이 쓸 수 있는 너비와 높이(캡션 자리를 뺀 값)
-FIG_MARGIN = 1.3
-WIDE_W, WIDE_H = 29.7 - 2 * FIG_MARGIN, 15.6
-TALL_W, TALL_H = 21 - 2 * FIG_MARGIN, 23.5
-# 위아래로 나눠 넣을 그림: 자를 높이(그림 높이 대비)
-SPLIT = {"fig28-patch-comparison": 0.349}
-GRAY = RGBColor(0x55, 0x5B, 0x66)
+PAGE_W, PAGE_H = 21.0, 29.7
+SIDE, TOP = 1.6, 2.4
+GUTTER = 0.84                       # 0.33인치
+FULL_W = PAGE_W - 2 * SIDE          # 17.8cm = 7인치
+COL_W = (FULL_W - GUTTER) / 2
+BODY, LEAD = 10, 13.5               # 본문 글자와 줄 간격(pt). 한글은 10/12가 빽빽해 줄 간격만 조금 넓혔다
+SMALL = 8.5                         # 표, 캡션, 코드
+# 두 단에 걸치는 그림을 본문 몇 덩이(문단, 목록 항목, 표) 뒤로 미룰지. 그림이 쪽에 들어가지 않아 다음 쪽으로 넘어가면
+# 앞 쪽 아래가 비므로, 그 그림을 뒤로 미뤄 빈자리를 본문으로 채운다. 값은 public_doc/tune_floats.py가 맞춘다.
+FLOATS = HERE / "floats.json"
 BLACK = RGBColor(0, 0, 0)
 LINK = RGBColor(0x1A, 0x55, 0xA8)
-# 그림 생성기(figures/gen_figures.py)는 캡션을 아래 끝에서 16 위 기준선에 13.5 크기로 쓰고 2배로 내보낸다.
-FIG_CAPTION_PX = 2 * 38
 
 
-def set_font(run, name=FONT, size=None, bold=None, italic=None, color=None):
+def set_font(run, name=LATIN, size=None, bold=None, italic=None, color=None):
     run.font.name = name
-    rpr = run._element.get_or_add_rPr()
-    fonts = rpr.find(qn("w:rFonts"))
-    if fonts is None:
-        fonts = OxmlElement("w:rFonts")
-        rpr.append(fonts)
-    fonts.set(qn("w:eastAsia"), FONT)
+    fonts = run._element.get_or_add_rPr().get_or_add_rFonts()
+    fonts.set(qn("w:eastAsia"), SERIF if name == LATIN else name)
     if size:
         run.font.size = Pt(size)
     if bold is not None:
@@ -71,47 +69,50 @@ def set_font(run, name=FONT, size=None, bold=None, italic=None, color=None):
 INLINE = re.compile(r"(\*\*.+?\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))")
 
 
-def add_inline(par, text, size=10.5, bold=False, color=None):
-    """굵게, 코드, 링크를 풀어 문단에 넣는다. 링크는 글자만 남긴다(주소는 괄호로 붙이지 않는다)."""
+def add_inline(par, text, size=BODY, bold=False):
+    """굵게, 코드, 링크를 풀어 문단에 넣는다. 문서 안 링크는 글자만 남긴다."""
     for part in INLINE.split(text):
         if not part:
             continue
         if part.startswith("**") and part.endswith("**"):
-            add_inline_plain(par, part[2:-2], size, True, color)
+            add_plain(par, part[2:-2], size, True)
         elif part.startswith("`") and part.endswith("`"):
-            set_font(par.add_run(part[1:-1]), MONO, size - 1, bold, color=color)
+            set_font(par.add_run(breakable(part[1:-1])), MONO, size - 1, bold)
         elif part.startswith("["):
             m = re.match(r"\[([^\]]+)\]\(([^)]+)\)", part)
             label, url = m.group(1), m.group(2)
             if url.startswith("http"):
                 add_link(par, label, url, size)
             else:
-                add_inline_plain(par, label, size, bold, color)
+                add_plain(par, label, size, bold)
         else:
-            add_inline_plain(par, part, size, bold, color)
+            add_plain(par, part, size, bold)
 
 
 def add_link(par, label, url, size):
-    """누를 수 있는 바깥 링크. 주소는 본문에 드러내지 않는다."""
     rid = par.part.relate_to(url, RT.HYPERLINK, is_external=True)
     link = OxmlElement("w:hyperlink")
     link.set(qn("r:id"), rid)
     run = par.add_run(label)
-    set_font(run, FONT, size, False, color=LINK)
-    run.underline = True
+    set_font(run, LATIN, size, False, color=LINK)
     link.append(run._element)
     par._element.append(link)
 
 
-def add_inline_plain(par, text, size, bold, color):
+def add_plain(par, text, size, bold):
     # 굵게 안에 코드가 든 경우(**`make up`**)도 푼다
     for piece in re.split(r"(`[^`]+`)", text):
         if not piece:
             continue
         if piece.startswith("`"):
-            set_font(par.add_run(piece[1:-1]), MONO, size - 1, bold, color=color)
+            set_font(par.add_run(breakable(piece[1:-1])), MONO, size - 1, bold)
         else:
-            set_font(par.add_run(piece), FONT, size, bold, color=color)
+            set_font(par.add_run(piece), LATIN, size, bold)
+
+
+def breakable(code):
+    """긴 경로나 식이 줄 끝에서 끊길 수 있게 한다. 끊기지 않으면 양쪽 맞춤이 앞 낱말들을 크게 벌린다."""
+    return re.sub(r"([/_=.\-])(?=\w)", "\\1\u200b", code) if len(code) > 14 else code
 
 
 def strip_marks(text):
@@ -132,31 +133,45 @@ def longest_word(text):
     return max((plain_len(w) for w in words), default=0)
 
 
-EM_CM = 9 * 0.0353  # 표 글자(9pt) 한 자의 너비
+EM_CM = SMALL * 0.0353  # 표 글자 한 자의 너비
 
 
-def shade(cell, fill):
+def table_is_wide(rows):
+    """한 단(8.5cm)에 넣기 어려운 표인가: 열이 넷 이상이거나, 줄마다 글이 많다."""
+    ncol = len(rows[0])
+    body = rows[1:] or rows
+    per_row = sum(sum(plain_len(c) for c in r) for r in body) / len(body)
+    need = sum(min(4.6, max(0.9, max(longest_word(r[i]) for r in rows if i < len(r)) * EM_CM * 1.08 + 0.3)) for i in range(ncol))
+    return ncol >= 4 or per_row > 70 or need > COL_W
+
+
+def rule(cell, edge, size):
+    """칸의 한쪽에 가로줄을 긋는다. size는 1/8pt 단위."""
     tcpr = cell._element.get_or_add_tcPr()
-    shd = OxmlElement("w:shd")
-    shd.set(qn("w:val"), "clear")
-    shd.set(qn("w:color"), "auto")
-    shd.set(qn("w:fill"), fill)
-    tcpr.append(shd)
+    borders = tcpr.find(qn("w:tcBorders"))
+    if borders is None:
+        borders = OxmlElement("w:tcBorders")
+        tcpr.append(borders)
+    el = OxmlElement(f"w:{edge}")
+    el.set(qn("w:val"), "single")
+    el.set(qn("w:sz"), str(size))
+    el.set(qn("w:space"), "0")
+    el.set(qn("w:color"), "000000")
+    borders.append(el)
 
 
-def add_table(doc, rows):
+def add_table(doc, rows, width):
     ncol = len(rows[0])
     # 열 너비: 가장 긴 낱말이 끊기지 않을 최소 너비를 먼저 주고, 남는 폭을 글 길이에 비례해 나눈다
     col = [[r[i] for r in rows if i < len(r)] for i in range(ncol)]
-    mins = [min(4.6, max(0.95, max(longest_word(c) for c in cells) * EM_CM * 1.08 + 0.5)) for cells in col]
-    if sum(mins) > BODY_W:
-        mins = [m * BODY_W / sum(mins) for m in mins]
+    mins = [min(4.6, max(0.9, max(longest_word(c) for c in cells) * EM_CM * 1.08 + 0.3)) for cells in col]
+    if sum(mins) > width:
+        mins = [m * width / sum(mins) for m in mins]
     # 가장 긴 칸 하나가 폭을 다 가져가지 않게, 가장 긴 칸과 평균을 섞어 가중치로 쓴다
     weights = [min(60, max(plain_len(c) for c in cells)) * 0.5 + sum(plain_len(c) for c in cells) / len(cells) * 0.5 for cells in col]
-    rest = BODY_W - sum(mins)
+    rest = width - sum(mins)
     widths = [m + rest * w / sum(weights) for m, w in zip(mins, weights)]
     table = doc.add_table(rows=len(rows), cols=ncol)
-    table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
     # 칸 너비만 넣으면 열 격자는 고른 너비로 남아, 여는 프로그램마다 표 모양이 달라진다. 격자와 표 너비도 맞춘다
@@ -168,42 +183,45 @@ def add_table(doc, rows):
         tblw = OxmlElement("w:tblW")
         tblpr.append(tblw)
     tblw.set(qn("w:type"), "dxa")
-    tblw.set(qn("w:w"), str(int(BODY_W / 2.54 * 1440)))
+    tblw.set(qn("w:w"), str(int(width / 2.54 * 1440)))
     layout = OxmlElement("w:tblLayout")
     layout.set(qn("w:type"), "fixed")
     tblpr.append(layout)
+    margins = OxmlElement("w:tblCellMar")
+    for edge in ("left", "right"):
+        el = OxmlElement(f"w:{edge}")
+        el.set(qn("w:w"), "60")
+        el.set(qn("w:type"), "dxa")
+        margins.append(el)
+    tblpr.append(margins)
+    last = len(rows) - 1
     for ri, row in enumerate(rows):
         for ci in range(ncol):
             cell = table.cell(ri, ci)
             cell.width = Cm(widths[ci])
             par = cell.paragraphs[0]
-            par.paragraph_format.space_after = Pt(1)
-            par.paragraph_format.space_before = Pt(1)
-            par.paragraph_format.line_spacing = 1.15
-            add_inline(par, row[ci] if ci < len(row) else "", size=9, bold=(ri == 0))
+            par.paragraph_format.space_before = Pt(1.5)
+            par.paragraph_format.space_after = Pt(1.5)
+            par.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+            par.paragraph_format.line_spacing = Pt(11)
+            add_inline(par, row[ci] if ci < len(row) else "", size=SMALL, bold=(ri == 0))
+            # 가로줄만: 위(굵게), 머리 줄 아래(가늘게), 아래(굵게)
             if ri == 0:
-                shade(cell, "E9ECEF")
+                rule(cell, "top", 8)
+                rule(cell, "bottom", 4)
+            if ri == last:
+                rule(cell, "bottom", 8)
     # 줄이 쪽 경계에서 칸 중간에 잘리지 않게 한다
     for row in table.rows:
         row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
     # 머리 줄을 쪽마다 되풀이한다
-    trpr = table.rows[0]._tr.get_or_add_trPr()
     hdr = OxmlElement("w:tblHeader")
     hdr.set(qn("w:val"), "true")
-    trpr.append(hdr)
-    doc.add_paragraph().paragraph_format.space_after = Pt(2)
-
-
-def build_figures():
-    """글자를 키운 그림을 public_doc/figures/에 만든다. PNG만 남긴다."""
-    FIGS.mkdir(exist_ok=True)
-    env = {**os.environ, "TI_FIG_OUT": str(FIGS), "TI_FIG_TEXT_SCALE": FIG_TEXT_SCALE}
-    done = subprocess.run([sys.executable, str(DOCS / "figures" / "gen_figures.py")], env=env, capture_output=True, text=True, check=False)
-    if done.returncode != 0:
-        raise SystemExit(f"그림 생성 실패\n{done.stdout}{done.stderr}")
-    for f in FIGS.iterdir():
-        if f.suffix != ".png":
-            f.unlink()
+    table.rows[0]._tr.get_or_add_trPr().append(hdr)
+    gap = doc.add_paragraph()
+    gap.paragraph_format.space_after = Pt(0)
+    gap.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+    gap.paragraph_format.line_spacing = Pt(7)
 
 
 def split_row(line):
@@ -211,33 +229,77 @@ def split_row(line):
     return [c.replace("\\|", "|") for c in cells]
 
 
+def set_cols(section, num):
+    sect = section._sectPr
+    cols = sect.find(qn("w:cols"))
+    if cols is None:
+        cols = OxmlElement("w:cols")
+        sect.append(cols)
+    cols.set(qn("w:num"), str(num))
+    cols.set(qn("w:space"), str(int(GUTTER / 2.54 * 1440)))
+
+
+FIG_CAP = re.compile(r"^\*(그림 (\d+)\. .*)\*$")
+TAB_CAP = re.compile(r"^\*(표 (\d+)\. .*)\*$")
+
+
 def main():
-    build_figures()
     lines = SRC.read_text(encoding="utf-8").split("\n")
     doc = Document()
     sec = doc.sections[0]
-    sec.page_width, sec.page_height = Cm(21), Cm(29.7)
-    sec.left_margin = sec.right_margin = Cm(2)
-    sec.top_margin = sec.bottom_margin = Cm(2.2)
+    sec.page_width, sec.page_height = Cm(PAGE_W), Cm(PAGE_H)
+    sec.left_margin = sec.right_margin = Cm(SIDE)
+    sec.top_margin = sec.bottom_margin = Cm(TOP)
+    set_cols(sec, 1)
     normal = doc.styles["Normal"]
-    normal.font.name = FONT
-    normal.font.size = Pt(10.5)
-    normal.element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), FONT)
+    normal.font.name = LATIN
+    normal.font.size = Pt(BODY)
+    normal.element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), SERIF)
+    state = {"cols": 1, "fig": 0, "tab": 0}
+    floats = json.loads(FLOATS.read_text(encoding="utf-8")) if FLOATS.exists() else {}
+    held = []  # 미뤄 둔 그림: [남은 덩이 수, 파일, 캡션, 두 단 여부, 세로/가로 비]
 
-    def para(text, size=10.5, bold=False, align=None, color=None, after=6, before=0, indent=None, italic=False):
+    def place(img, text, wide, ratio):
+        cols(1 if wide else 2)
         p = doc.add_paragraph()
-        p.paragraph_format.space_after = Pt(after)
-        p.paragraph_format.space_before = Pt(before)
-        p.paragraph_format.line_spacing = 1.35
-        if align:
-            p.alignment = align
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.keep_with_next = True
+        p.paragraph_format.space_before = Pt(4)
+        p.paragraph_format.space_after = Pt(3)
+        # 쪽 높이를 넘지 않게 한다
+        width = min(FULL_W if wide else COL_W, (PAGE_H - 2 * TOP - 2.0) / ratio)
+        p.add_run().add_picture(str(img), width=Cm(width))
+        short = plain_len(text) * 9 * 0.0353 < (FULL_W if wide else COL_W)
+        para(text, size=9, after=8, align=WD_ALIGN_PARAGRAPH.CENTER if short else WD_ALIGN_PARAGRAPH.JUSTIFY)
+
+    def tick(force=False):
+        """본문 한 덩이가 들어갈 때마다 부른다. 차례가 된 그림을 넣는다(순서는 지킨다)."""
+        for item in held:
+            item[0] -= 1
+        while held and (force or held[0][0] <= 0):
+            place(*held.pop(0)[1:])
+            if not force:
+                break   # 한 덩이에 그림 하나씩만 넣는다
+
+    def cols(num):
+        """단 수를 바꾼다. 쪽은 넘기지 않는다(이어지는 구역)."""
+        if state["cols"] != num:
+            set_cols(doc.add_section(WD_SECTION.CONTINUOUS), num)
+            state["cols"] = num
+
+    def para(text, size=BODY, bold=False, align=WD_ALIGN_PARAGRAPH.JUSTIFY, after=4, before=0, indent=None, lead=None):
+        p = doc.add_paragraph()
+        fmt = p.paragraph_format
+        fmt.space_after, fmt.space_before = Pt(after), Pt(before)
+        fmt.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+        fmt.line_spacing = Pt(lead or LEAD * size / BODY)
+        p.alignment = align
         if indent is not None:
-            p.paragraph_format.left_indent = Cm(indent)
-            p.paragraph_format.first_line_indent = Cm(-0.5)
-        add_inline(p, text, size, bold, color)
-        if italic:
-            for r in p.runs:
-                r.italic = True
+            fmt.left_indent = Cm(indent)
+            fmt.first_line_indent = Cm(-0.38)
+        add_inline(p, text, size, bold)
+        for r in p.runs:
+            r.font.color.rgb = r.font.color.rgb or BLACK   # 제목 스타일의 파란색을 쓰지 않는다
         return p
 
     # 바닥글 가운데에 쪽 번호
@@ -245,7 +307,7 @@ def main():
     foot.alignment = WD_ALIGN_PARAGRAPH.CENTER
     for kind, text in (("begin", None), (None, "PAGE"), ("end", None)):
         run = foot.add_run()
-        set_font(run, FONT, 9, color=GRAY)
+        set_font(run, LATIN, 9)
         if kind:
             el = OxmlElement("w:fldChar")
             el.set(qn("w:fldCharType"), kind)
@@ -257,74 +319,56 @@ def main():
 
     i, n = 0, len(lines)
     buf = []
-    state = {"mode": "text"}
-    pending = []  # 이 장에서 나온 그림: [파일, 캡션]
+    front = {"on": True}       # 제목 아래, 첫 "## " 전까지: 두 단에 걸치는 제목부
+    skip = {"on": False}       # "## 목차"는 넣지 않는다
+    refs = {"on": False}       # "## 참고 문헌" 안의 번호 목록은 [n] 모양으로 작게 쓴다
 
-    def orient(mode):
-        """본문 쪽(text), 그림을 크게 넣는 가로 쪽(wide)과 세로 쪽(tall)을 오간다."""
-        if state["mode"] == mode:
-            return
-        s = doc.add_section(WD_SECTION.NEW_PAGE)
-        wide = mode == "wide"
-        s.orientation = WD_ORIENT.LANDSCAPE if wide else WD_ORIENT.PORTRAIT
-        s.page_width, s.page_height = (Cm(29.7), Cm(21)) if wide else (Cm(21), Cm(29.7))
-        s.left_margin = s.right_margin = Cm(2 if mode == "text" else FIG_MARGIN)
-        s.top_margin = s.bottom_margin = Cm(2.2 if mode == "text" else 1.5)
-        state["mode"] = mode
-
-    def put_picture(im, caption):
-        ratio = im.height / im.width
-        wide_w, tall_w = min(WIDE_W, WIDE_H / ratio), min(TALL_W, TALL_H / ratio)
-        use_wide = wide_w > tall_w * 1.05
-        orient("wide" if use_wide else "tall")
-        data = io.BytesIO()
-        im.save(data, format="PNG")
-        data.seek(0)
-        p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.paragraph_format.keep_with_next = True
-        p.paragraph_format.page_break_before = True
-        p.add_run().add_picture(data, width=Cm(wide_w if use_wide else tall_w))
-        para(caption, size=9.5, align=WD_ALIGN_PARAGRAPH.CENTER, color=GRAY, after=4)
-
-    def emit_figures():
-        """모아 둔 그림을 장의 끝에 한 쪽에 하나씩 크게 넣는다. 본문 사이에 넣으면 그림마다 앞 쪽이 반쯤 빈다."""
-        for img, caption in pending:
-            with Image.open(img) as im:
-                # 그림 안에 그려진 캡션 줄을 잘라 낸다(바로 아래에 본문 캡션이 온다)
-                cut = im.crop((0, 0, im.width, im.height - FIG_CAPTION_PX))
-            if img.stem in SPLIT:
-                at = int(im.height * SPLIT[img.stem])
-                put_picture(cut.crop((0, 0, cut.width, at)), caption + " (1/2)")
-                put_picture(cut.crop((0, at, cut.width, cut.height)), caption + " (2/2)")
-            else:
-                put_picture(cut, caption)
-        pending.clear()
-
-    def next_is_block(k):
-        """k번째 줄 뒤의 첫 내용이 표나 그림인가."""
+    def nxt(k):
+        """k번째 줄부터 첫 내용 줄의 번호."""
         while k < n and not lines[k].strip():
             k += 1
-        return k < n and (lines[k].startswith("|") or lines[k].startswith("!["))
+        return k
 
     def flush():
-        if buf:
-            text = " ".join(buf)
-            p = para(text)
-            # 표나 그림을 소개하는 문단, 통째로 굵은 소제목은 다음 것과 같은 쪽에 둔다
-            if next_is_block(i) or re.fullmatch(r"\*\*[^*]+\*\*", text):
-                p.paragraph_format.keep_with_next = True
-            buf.clear()
+        if not buf:
+            return
+        text = " ".join(buf)
+        buf.clear()
+        if front["on"]:
+            # 제목부: 부제와 날짜 줄. 가운데 정렬
+            para(text, size=11, align=WD_ALIGN_PARAGRAPH.CENTER, after=3)
+            return
+        p = para(text)
+        tick()
+        k = nxt(i)
+        # 표나 그림을 소개하는 문단, 통째로 굵은 소제목은 다음 것과 같은 쪽에 둔다
+        if (k < n and (lines[k].startswith("|") or lines[k].startswith("![") or TAB_CAP.match(lines[k].strip()))) \
+                or re.fullmatch(r"\*\*[^*]+\*\*", text):
+            p.paragraph_format.keep_with_next = True
+
+    def read_table(k):
+        rows = [split_row(lines[k])]
+        k += 2
+        while k < n and lines[k].startswith("|"):
+            rows.append(split_row(lines[k]))
+            k += 1
+        return rows, k
+
+    def is_table(k):
+        return k + 1 < n and lines[k].startswith("|") and re.match(r"^\|[\s:|-]+\|$", lines[k + 1].strip())
 
     while i < n:
         line = lines[i]
-        is_fig = line.startswith("![")
-        is_cap = bool(re.match(r"^\*그림 \d+\..*\*$", line.strip()))
-        if re.match(r"^#{1,2} ", line) and pending:
+        s = line.strip()
+        if m := re.match(r"^## (.+)$", line):
             flush()
-            emit_figures()
-        if line.strip() and line.strip() != "---" and not is_cap:
-            orient("text")
+            skip["on"] = m.group(1).strip() == "목차"
+            refs["on"] = m.group(1).strip() == "참고 문헌"
+            if front["on"]:
+                front["on"] = False
+        if skip["on"]:
+            i += 1
+            continue
         if line.startswith("```"):
             flush()
             i += 1
@@ -333,79 +377,102 @@ def main():
                 code.append(lines[i])
                 i += 1
             p = doc.add_paragraph()
-            p.paragraph_format.left_indent = Cm(0.5)
+            p.paragraph_format.left_indent = Cm(0.2)
             p.paragraph_format.space_after = Pt(6)
-            p.paragraph_format.space_after = Pt(10)
-            set_font(p.add_run("\n".join(code)), MONO, 9)
-        elif line.startswith("|") and i + 1 < n and re.match(r"^\|[\s:|-]+\|$", lines[i + 1].strip()):
+            p.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+            p.paragraph_format.line_spacing = Pt(10.5)
+            set_font(p.add_run("\n".join(code)), MONO, 7.5)
+        elif TAB_CAP.match(s) or is_table(i):
             flush()
-            rows = [split_row(line)]
-            i += 2
-            while i < n and lines[i].startswith("|"):
-                rows.append(split_row(lines[i]))
-                i += 1
-            add_table(doc, rows)
+            caption = None
+            if m := TAB_CAP.match(s):
+                caption = m.group(1)
+                state["tab"] += 1
+                if int(m.group(2)) != state["tab"]:
+                    raise SystemExit(f"{i + 1}행: 표 번호가 차례가 아니다(기대 {state['tab']}): {caption}")
+                i = nxt(i + 1)
+                if not is_table(i):
+                    raise SystemExit(f"{i + 1}행: 표 캡션 뒤에 표가 없다")
+            rows, i = read_table(i)
+            wide = table_is_wide(rows)
+            if not front["on"]:
+                cols(1 if wide else 2)
+            if caption:
+                p = para(caption, size=9, align=WD_ALIGN_PARAGRAPH.CENTER, after=3, before=4)
+                p.paragraph_format.keep_with_next = True
+            add_table(doc, rows, FULL_W if wide else COL_W)
+            tick()
             continue
         elif m := re.match(r"^(#{1,4}) (.+)$", line):
             flush()
             level, text = len(m.group(1)), m.group(2)
-            # Word의 제목 스타일을 쓴다(탐색 창과 자동 목차가 동작한다). 모양은 글자마다 직접 준다
+            # Word의 제목 스타일을 쓴다(탐색 창이 동작한다). 모양은 글자마다 직접 준다
             if level == 1:
-                p = para(text, size=20, bold=True, after=6, color=BLACK)
-                p.style = doc.styles["Title"]
-                p.paragraph_format.space_after = Pt(6)
+                p = para(text, size=16, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, after=8, lead=21)
             else:
-                size = {2: 15, 3: 12.5, 4: 11}[level]
-                p = para(text, size=size, bold=True, before=14 if level == 2 else 8, after=5, color=BLACK)
+                cols(2)
+                size = {2: 12, 3: 11, 4: 10}[level]
+                center = level == 2 and text in ("초록",)
+                p = para(text, size=size, bold=True, before={2: 10, 3: 7, 4: 5}[level], after=4,
+                         align=WD_ALIGN_PARAGRAPH.CENTER if center else WD_ALIGN_PARAGRAPH.LEFT)
                 p.style = doc.styles[f"Heading {level - 1}"]
-                p.paragraph_format.space_before = Pt(14 if level == 2 else 8)
-                p.paragraph_format.space_after = Pt(5)
+                p.paragraph_format.space_before = Pt({2: 10, 3: 7, 4: 5}[level])
+                p.paragraph_format.space_after = Pt(4)
                 p.paragraph_format.keep_with_next = True
         elif m := re.match(r"^!\[([^\]]*)\]\(([^)]+)\)", line):
             flush()
             img = FIGS / Path(m.group(2)).name
             if not img.exists():
-                raise SystemExit(f"그림이 없다: {img}")
-            pending.append([img, m.group(1)])
-        elif re.match(r"^\*그림 \d+\..*\*$", line.strip()) and "-concept-" in pending[-1][0].name:
-            flush()
-            # 개념 그림은 본문 폭에 맞춰 그렸으므로 본문 사이에 그대로 넣는다
-            img, _ = pending.pop()
+                raise SystemExit(f"{i + 1}행: 그림이 없다: {img}")
+            k = nxt(i + 1)
+            cap = FIG_CAP.match(lines[k].strip()) if k < n else None
+            if not cap:
+                raise SystemExit(f"{i + 1}행: 그림 뒤에 캡션(*그림 N. …*)이 없다")
+            state["fig"] += 1
+            if int(cap.group(2)) != state["fig"]:
+                raise SystemExit(f"{k + 1}행: 그림 번호가 차례가 아니다(기대 {state['fig']}): {cap.group(1)}")
             with Image.open(img) as im:
-                cut = im.crop((0, 0, im.width, im.height - FIG_CAPTION_PX))
-            data = io.BytesIO()
-            cut.save(data, format="PNG")
-            data.seek(0)
-            p = doc.add_paragraph()
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            p.paragraph_format.keep_with_next = True
-            p.add_run().add_picture(data, width=Cm(16.5))
-            para(line.strip()[1:-1], size=9.5, align=WD_ALIGN_PARAGRAPH.CENTER, color=GRAY, after=10)
-        elif re.match(r"^\*그림 \d+\..*\*$", line.strip()):
-            flush()
-            # 그림은 장의 끝에 넣는다. 본문에는 그 자리를 알리는 한 줄만 남긴다
-            pending[-1][1] = line.strip()[1:-1]
-            num = re.match(r"그림 \d+", pending[-1][1]).group(0)
-            para(f"〔{num}: 이 장의 끝에 크게 실었다〕", size=9, align=WD_ALIGN_PARAGRAPH.CENTER, color=GRAY, after=8)
+                wide = im.width > 1000
+                ratio = im.height / im.width
+            delay = floats.get(img.stem, 0)
+            if delay or held:
+                # 앞의 그림이 아직 미뤄져 있으면 그 뒤에 줄을 선다(번호 순서를 지킨다)
+                held.append([delay, img, cap.group(1), wide, ratio])
+            else:
+                place(img, cap.group(1), wide, ratio)
+            i = k
         elif m := re.match(r"^(\s*)(-|\d+\.) (.+)$", line):
             flush()
-            depth = len(m.group(1)) // 2
-            mark = "•" if m.group(2) == "-" else m.group(2)
-            para(f"{mark} {m.group(3)}", after=3, indent=0.6 + depth * 0.6)
-        elif line.strip() == "---":
-            flush()
-        elif not line.strip():
+            if front["on"]:
+                para(m.group(3), size=9, align=WD_ALIGN_PARAGRAPH.CENTER, after=2)
+            else:
+                cols(2)
+                depth = len(m.group(1)) // 2
+                mark = "•" if m.group(2) == "-" else m.group(2)
+                if refs["on"]:
+                    body, _, url = m.group(3).rpartition(" [")
+                    p = para("", size=9, after=2, align=WD_ALIGN_PARAGRAPH.LEFT)
+                    add_plain(p, f"[{mark.rstrip('.')}] {body} ", 9, False)
+                    add_link(p, url.split("](")[0], url.split("](")[1].rstrip(")"), 8)
+                    p.paragraph_format.left_indent = Cm(0.6)
+                    p.paragraph_format.first_line_indent = Cm(-0.6)
+                else:
+                    para(f"{mark} {m.group(3)}", after=2, indent=0.4 + depth * 0.4)
+                tick()
+        elif s == "---" or not s:
             flush()
         else:
-            buf.append(line.strip())
+            if not front["on"] and not buf:
+                cols(2)
+            buf.append(s)
         i += 1
     flush()
-    emit_figures()
+    tick(force=True)
     doc.core_properties.title = "단일 호스트 KVM 가상화 환경의 운영 사이클 자동화"
     doc.core_properties.author = "TOSS_INFRA"
     doc.core_properties.created = doc.core_properties.modified = datetime.datetime.now()
     doc.save(str(OUT))
-    print(f"생성: {OUT}")
+    print(f"생성: {OUT} (그림 {state['fig']}개, 표 {state['tab']}개)")
 
 
 if __name__ == "__main__":

@@ -64,8 +64,8 @@ make down             # 전부 삭제
 
 ## 문서
 
-- **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (배경 → 문제 → 해결 → 결과 순서로 전체를 엮은 문서. 용어 풀이, 기술 스택 설명, 공고 요구사항과의 대응표, 배경 개념 그림 7개와 구성·측정 그림 28개 포함)
-- 제출용 보고서(Word): [public_doc/toss-infra-report.docx](public_doc/toss-infra-report.docx) (`public_doc/gen_docx.py`가 paper.md에서 만든다. 직접 고치지 않는다)
+- **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (초록, 배경 개념, 장마다 배경 → 문제 → 해결 → 결과, 참고 문헌, 부록. 그림 37개와 표 45개)
+- 제출용 보고서: [PDF](public_doc/toss-infra-report.pdf) · [Word](public_doc/toss-infra-report.docx) (두 단 논문 조판. `public_doc/gen_docx.py`가 paper.md에서 만든다. 직접 고치지 않는다)
 - 발표 자료: [public_doc/toss-infra-slides.pptx](public_doc/toss-infra-slides.pptx) (28장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
 - 단계별 기록: [docs/stages/](docs/stages/README.md)
 - 트러블슈팅: `docs/troubleshooting/`

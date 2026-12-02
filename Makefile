@@ -60,6 +60,7 @@ restore-verify: ## 최신 백업을 격리 VM에 복원해 검증하고 리포�
 figures: ## 문서용 그림 생성(.figcraft 원본, SVG, PNG)
 	./scripts/install-figcraft.sh >/dev/null
 	python3 docs/figures/gen_figures.py
+	python3 docs/figures/gen_paper_figures.py
 
 down: ## VM, 디스크, 네트워크 전부 삭제(데이터가 사라진다)
 	$(TF) destroy -input=false -auto-approve

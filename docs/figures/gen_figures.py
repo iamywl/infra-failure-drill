@@ -41,6 +41,16 @@ def text_width(s, size):
     return sum(size * TEXT_SCALE * (1.0 if ord(c) > 0x2E80 else 0.56) for c in s)
 
 
+# 논문용 그림(gen_paper_figures.py)을 그릴 때만 켠다. 캡션을 그림 안에 그리지 않고, 파일 이름에서 번호를 뗀다.
+PAPER = False
+PAPER_NUM = {}  # 그림 이름(번호를 뗀 파일 이름) -> 논문에서의 번호
+
+
+def ref(stem):
+    """논문용 그림 안에서 다른 그림을 가리킬 때 쓴다. 번호는 paper.md에 나온 순서로 정해진다."""
+    return f"그림 {PAPER_NUM.get(stem, '?')}"
+
+
 class Fig:
     """그림 한 장. 좌표는 왼쪽 위가 원점인 픽셀 단위이고, 글자의 y는 기준선이다."""
 
@@ -163,11 +173,17 @@ class Fig:
         return [clean(n) for n in shapes] + backs + texts
 
     def caption(self, s):
+        if PAPER:
+            # 캡션은 본문이 단다. 캡션 자리만큼 캔버스를 줄인다
+            self.h -= 30
+            return
         self.text(self.w / 2, self.h - 16, s, size=13.5)
 
     def save(self, name):
         """FigCraft로 그려 .figcraft, .svg, .png를 남긴다. name은 확장자를 뺀 파일 이름으로 쓴다."""
         stem = name.removesuffix(".svg")
+        if PAPER:
+            stem = re.sub(r"^fig\d+-", "", stem)
         script = [{"command": "node.create", "params": {
             "type": "frame", "name": stem, "x": 0, "y": 0, "width": self.w, "height": self.h,
             "props": {"fill": "#ffffff"}, "children": self._layered()}}]

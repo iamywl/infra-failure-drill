@@ -128,7 +128,20 @@
 - **그림 27**: 단계 ①~⑧과 시험용 재시작은 `ansible/rolling-patch.yml`의 작업을 순서대로 옮긴 것이고, `gen_figures.py`가 작업 이름·순서·명령(`show servers state app`, `state drain`, `show stat`의 5번째·18번째 열, `/healthz`의 200, `state ready`)·`serial: 1`·`any_errors_fatal`을 플레이북에서 확인한다. 재시도 횟수와 간격(`retries`, `delay`), 재부팅 제한 시간도 거기서 읽는다. 상태 점검 주기와 `fall`·`rise`·`retries`·`redispatch`는 `haproxy.cfg.j2`에서 읽는다. "②·③·⑦을 건너뛴다"는 그 세 작업에만 `when: drain | bool`이 붙어 있는지 확인해 적는다. **한계**: 설정을 근거로 그린 순서도다. "②~⑦ 동안 ti-web-2가 요청을 혼자 받는다"와 "새 요청을 ti-web-1에 보내지 않는다"는 HAProxy의 drain 동작에 대한 설명이며, 훈련 중 서버별 요청 분포를 기록해 확인한 것은 아니다(`loadgen.jsonl`에는 응답한 서버가 남지 않는다). 근거는 rolling 실행 2회에서 실패가 0건이었다는 것까지다. `show stat`의 5번째 열이 현재 세션 수, 18번째 열이 상태라는 것은 HAProxy의 CSV 형식에 따른 것이다. ①의 "정상"은 `show servers state`의 6번째 열이 2인지로 본다. 어느 단계에서 실패해 멈추는 경우(`any_errors_fatal`)는 일부러 만들어 보지 않았다. 멈추면 그 서버는 drain 상태로 남는데 되돌리는 절차는 플레이북에 없다.
 - **그림 28**: 실행 4개의 값은 `docs/reports/patch/*/result.json`(`requests_total`, `requests_failed`, `failed_by_status`, `servers`)에서 읽고, `loadgen.jsonl`에서 다시 센 값과 대조한다. "패키지를 실제로 올림"은 `patch.json`의 `packages_changed`, "서비스 재시작 재현"은 `patch.log`에 시험용 재시작 작업이 `changed`로 남았는지, 작업 구간은 `patch.json`의 `t_begin`·`t_reboot`·`t_end`, 실패한 요청의 시각은 `loadgen.jsonl`에서 `ok`가 false인 줄의 `t_send`(응답 없음은 `t_done`까지 선)다. 타임라인의 두 실행은 조건이 같은 재현 실행 가운데 방식별 첫 실행이다(`20261201-145444-naive`, `20261201-145647-rolling`). **한계**: 패키지를 실제로 올린 실행은 naive 한 번뿐이고(`20261201-144950-naive`), 그 뒤로는 올릴 패키지가 없어 나머지 세 번은 앱·Nginx 재시작과 재부팅만 재현했다. 실제 패치를 rolling으로 올린 측정은 없다. 방식마다 2회뿐이라 rolling의 0건은 "이 두 번에서 실패가 없었다"는 뜻이지 실패율이 0이라는 뜻이 아니다. 실행마다 걸린 시간이 달라 보낸 요청 수가 다르므로(2,639건 대 842~972건) 실패 건수를 실행끼리 곧바로 견줄 수 없다. 부하는 초당 10건의 주문 생성 한 종류이고 오래 걸리는 요청은 없었다. 실패의 원인(재시작 중인 서버로 간 요청인지 등)은 `loadgen.jsonl`에 응답한 서버가 남지 않아 요청별로 확인하지 못했다. 실제 패치 실행에서 올라간 패키지 수는 결과 파일에 없어 그림에 넣지 않았다. 시각은 모두 호스트 시계다.
 
+## 논문용 그림 (paper/)
+
+`docs/paper.md`와 제출용 보고서는 `paper/` 아래의 그림을 쓴다. `gen_paper_figures.py`가 만든다(`make figures`에 포함).
+
+- 위의 그림 1~28은 화면 폭에 맞춰 넓게 그려, 종이의 본문 폭에 넣으면 글자가 4~5pt가 된다. 그래서 같은 내용을 지면 폭(캔버스 820, 글자 13 이상)에 맞춰 다시 배치했다. 코드는 `paper_parts/part_a.py`~`part_f.py`에 있다.
+- 값과 설정을 읽는 함수는 `gen_figures.py`의 것을 그대로 쓴다. 손으로 옮겨 적은 수치는 없다.
+- 파일 이름에는 번호가 없다(`paper/restore-pipeline.png`). 번호는 paper.md에 나오는 순서로 정해지고, 그림 안에서 다른 그림을 가리키는 번호도 그 순서를 따른다. paper.md에서 그림의 순서를 바꾸면 다시 생성한다.
+- 캡션은 그림 안에 그리지 않는다. 본문이 단다.
+- `alert-sequence`와 `patch-comparison`은 한 장에 들어가지 않아 둘로 나눴다(`-1`, `-2`).
+- 원본 그림 아래에 있던 긴 설명 문단은 뺐다. 범례에 해당하는 것은 본문의 캡션으로 옮겼다.
+
 ## 배경 개념 (paper.md 1.2절)
+
+논문용 그림으로도 그대로 쓴다(`paper/concept-*.png`).
 
 측정값이 없는 개념도다. 결과 파일을 읽지 않는다. 본문 폭에 그대로 넣어도 읽히도록 좁은 캔버스(820)에 큰 글자로 그렸다.
 
