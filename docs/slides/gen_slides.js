@@ -745,7 +745,7 @@ content("교차 검토: 숫자는 맞았고, 결함은 더 있었다",
 }
 
 content("검토 뒤 수정: 대부분은 다시 고장 내서 확인했다",
-  `근거는 docs/reports/audit/20261202-fixes/와 docs/paper.md 5.10절. DB 서버 정지 훈련: 전에는 원인 알림(PostgresDown)이 오지 않고 통지 ${vmBefore.firing}건, 후에는 ${vmAfter.latency}초에 도착하고 통지 ${vmAfter.firing}건. 삭제 시나리오: 12/1 실행에서 응답받고 사라진 주문은 ${deleteLost}건이었고 그중 5건은 삭제 전 주문이었다. 고친 뒤에는 목표 시각 전 ${del2.acked_before_boundary}건 중 손실 ${del2.lost_acked_orders}건, 사라진 ${del2.acked_missing_total}건은 모두 복구 시작 뒤의 주문이다. 모든 수정을 그렇게 확인한 것은 아니다. 확인하지 않은 것: 새 규칙 셋이 실제로 울리는지, 로그 중복 문서 수의 전후, 드리프트 훈련을 중간에 죽였을 때의 복구.`);
+  `근거는 docs/reports/audit/20261202-fixes/와 docs/paper.md 5.11절. DB 서버 정지 훈련: 전에는 원인 알림(PostgresDown)이 오지 않고 통지 ${vmBefore.firing}건, 후에는 ${vmAfter.latency}초에 도착하고 통지 ${vmAfter.firing}건. 삭제 시나리오: 12/1 실행에서 응답받고 사라진 주문은 ${deleteLost}건이었고 그중 5건은 삭제 전 주문이었다. 고친 뒤에는 목표 시각 전 ${del2.acked_before_boundary}건 중 손실 ${del2.lost_acked_orders}건, 사라진 ${del2.acked_missing_total}건은 모두 복구 시작 뒤의 주문이다. 모든 수정을 그렇게 확인한 것은 아니다. 확인하지 않은 것: 새 규칙 셋이 실제로 울리는지, 로그 중복 문서 수의 전후, 드리프트 훈련을 중간에 죽였을 때의 복구.`);
 table(M, Y0, CW, [{ title: "결함", w: 0.34 }, { title: "고친 것", w: 0.32 }, { title: "고친 뒤 확인한 결과", w: 0.34 }], [
   ["DB 서버가 죽으면 원인 알림이 없다", "지표 수집이 끊긴 것도 알림 조건에 넣었다", `전: 알림 없음 → 후: ${vmAfter.latency}초에 도착`],
   ["사전 점검이 비워진 서버를 정상으로 센다", "살아 있는지와 비워져 있는지를 함께 본다", "한 대를 비운 채 실행하면 첫 작업에서 멈춘다"],
