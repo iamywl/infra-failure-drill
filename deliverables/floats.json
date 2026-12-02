@@ -1,8 +1,5 @@
 {
- "provisioning-pipeline": 3,
- "access-control": 5,
  "restore-isolation": 1,
- "signal-decision": 1,
- "db-down-timeline": 1,
- "patch-comparison-2": 1
+ "failure-timeline": 1,
+ "alert-before-after": 1
 }
