@@ -24,6 +24,8 @@ HERE = Path(__file__).resolve().parent
 # 보고서(Word)용 변형: 다른 폴더에 내보내고 글자만 키운다(public_doc/gen_docx.py가 쓴다). 평소에는 쓰지 않는다.
 OUT = Path(os.environ.get("TI_FIG_OUT", HERE))
 TEXT_SCALE = float(os.environ.get("TI_FIG_TEXT_SCALE", "1"))
+# 글자를 키운 판에서 축 끝의 단위가 마지막 눈금 숫자와 붙지 않게 띄우는 거리
+UNIT_PAD = 12 if TEXT_SCALE > 1 else 0
 REPORTS = HERE.parent / "reports"
 CLI = os.environ.get("FIGCRAFT_CLI", str(Path.home() / ".local/opt/figcraft/bin/figcraft-cli"))
 FONT = "Noto Sans CJK KR"
@@ -46,7 +48,7 @@ class Fig:
         self.w, self.h, self.nodes = width, height, []
 
     # --- 기본 요소 -------------------------------------------------------
-    def text(self, x, y, s, size=12, anchor="middle", weight="normal", fill=INK, fit=None):
+    def text(self, x, y, s, size=12, anchor="middle", weight="normal", fill=INK, fit=None, lift=0.65):
         # fit: 글자를 키울 때 이 너비를 넘지 않는 만큼만 키운다(상자 안의 글)
         if TEXT_SCALE > 1:
             # 키운 글자가 그림 밖으로 나가면 그만큼 덜 키운다
@@ -55,13 +57,17 @@ class Fig:
             size *= max(1.0, min(TEXT_SCALE, fit / max(1.0, text_width(s, size) / TEXT_SCALE))) / TEXT_SCALE
         props = {"fontSize": size * TEXT_SCALE, "fontWeight": 700 if weight == "bold" else 400,
                  "fontFamily": FONT, "fill": fill}
-        top = y - size * BASELINE - size * (TEXT_SCALE - 1) * 0.65
+        # lift: 키운 만큼을 위로 얼마나 올릴지. 선 위에 얹는 이름표는 전부 위로 올려 선에 닿지 않게 한다
+        top = y - size * BASELINE - size * (TEXT_SCALE - 1) * lift
+        tw = text_width(s, size)
+        # 글자가 차지하는 자리(왼쪽, 위, 너비, 높이). 글자를 키운 판에서 선과 겹친 글자 밑에 흰 바탕을 까는 데 쓴다
+        bbox = [x - tw / 2 if anchor == "middle" else x, top + size * TEXT_SCALE * 0.12, tw, size * TEXT_SCALE * 1.2]
         if anchor == "middle":
-            half = text_width(s, size) / 2 + 40
+            half = tw / 2 + 40
             self.nodes.append({"type": "text", "x": x - half, "y": top, "width": 2 * half,
-                               "text": s, "props": {**props, "textAlign": "center"}})
+                               "text": s, "props": {**props, "textAlign": "center"}, "_bbox": bbox})
         else:
-            self.nodes.append({"type": "text", "x": x, "y": top, "text": s, "props": props})
+            self.nodes.append({"type": "text", "x": x, "y": top, "text": s, "props": props, "_bbox": bbox})
 
     def rect(self, x, y, w, h, dashed=False, sw=1.2, stroke=INK, rx=3, fill="#ffffff"):
         props = {"fill": fill, "stroke": stroke, "strokeWeight": sw, "cornerRadius": rx}
@@ -103,14 +109,19 @@ class Fig:
             if label_at is None:
                 (x1, y1), (x2, y2) = pts[0], pts[1]
                 label_at = ((x1 + x2) / 2, (y1 + y2) / 2 - 6)
-            self.label(label_at[0], label_at[1], label)
+            # 가로 화살표 위의 이름표는 글자를 키워도 화살표보다 길어지지 않게 한다
+            (x1, y1), (x2, y2) = pts[0], pts[1]
+            room = 2 * min(label_at[0] - min(x1, x2), max(x1, x2) - label_at[0]) - 14
+            self.label(label_at[0], label_at[1], label, fit=room if y1 == y2 and len(pts) == 2 and room > 0 else None)
 
-    def label(self, x, y, s, size=11):
+    def label(self, x, y, s, size=11, fit=None):
         """선 위에 얹는 이름표. 선이 글자를 가리지 않도록 흰 바탕을 깐다."""
+        if fit and TEXT_SCALE > 1:
+            size *= max(1.0, min(TEXT_SCALE, fit / max(1.0, text_width(s, size) / TEXT_SCALE))) / TEXT_SCALE
         w = text_width(s, size) + 8
         self.nodes.append({"type": "rectangle", "x": x - w / 2, "y": y - size, "width": w, "height": size + 5,
                            "props": {"fill": "#ffffff", "stroke": "none"}})
-        self.text(x, y, s, size=size)
+        self.text(x, y, s, size=size, lift=1.05)
 
     def dot(self, x, y, r=5, sw=1.5, fill="#ffffff", dashed=False):
         """측정값 하나를 나타내는 원. 기본은 속이 비어 있다."""
@@ -121,6 +132,36 @@ class Fig:
         self.line(x - r, y - r, x + r, y + r, sw=2)
         self.line(x - r, y + r, x + r, y - r, sw=2)
 
+    def _layered(self):
+        """내보낼 순서. 글자를 키운 판에서는 글자를 선 위로 올리고 밑에 흰 바탕을 깔아, 지나가는 선이 글자를 가리지 않게 한다."""
+        clean = lambda n: {k: v for k, v in n.items() if k != "_bbox"}
+        if TEXT_SCALE == 1:
+            return [clean(n) for n in self.nodes]
+        shapes = [n for n in self.nodes if n["type"] != "text"]
+        boxes = [n for n in shapes if n["type"] == "rectangle"
+                 and (n["props"].get("stroke", INK) != "none" or n["props"].get("fill", "#ffffff").lower() != "#ffffff")]
+        backs, texts = [], []
+        for n in self.nodes:
+            if n["type"] != "text":
+                continue
+            texts.append(clean(n))
+            bx, by, bw, bh = n["_bbox"]
+            # 어림한 너비는 실제보다 조금 넓다. 바탕은 글자 몸통만 덮는다(아래로 내려오는 획과 밑의 선은 두고)
+            x0, x1, y0, y1 = bx + bw * 0.04, bx + bw * 0.96, by, by + bh * 0.78
+
+            def touches(r):
+                rx0, ry0, rx1, ry1 = r["x"], r["y"], r["x"] + r["width"], r["y"] + r["height"]
+                apart = x1 < rx0 or rx1 < x0 or y1 < ry0 or ry1 < y0
+                inside_white = (rx0 <= x0 and x1 <= rx1 and ry0 <= y0 and y1 <= ry1
+                                and r["props"].get("fill", "#ffffff").lower() == "#ffffff")
+                return not apart and not inside_white
+            # 상자 테두리, 막대, 점에 걸친 글자에는 바탕을 깔지 않는다(그것들이 지워진다). 선만 가린다
+            if n["text"].strip() and not any(touches(r) for r in boxes):
+                backs.append({"type": "rectangle", "x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0,
+                              "props": {"fill": "#ffffff", "stroke": "none"}})
+        # 바탕을 모두 깐 다음 글자를 올린다. 바탕이 옆 줄의 글자를 가리지 않는다
+        return [clean(n) for n in shapes] + backs + texts
+
     def caption(self, s):
         self.text(self.w / 2, self.h - 16, s, size=13.5)
 
@@ -129,7 +170,7 @@ class Fig:
         stem = name.removesuffix(".svg")
         script = [{"command": "node.create", "params": {
             "type": "frame", "name": stem, "x": 0, "y": 0, "width": self.w, "height": self.h,
-            "props": {"fill": "#ffffff"}, "children": self.nodes}}]
+            "props": {"fill": "#ffffff"}, "children": self._layered()}}]
         source = OUT / f"{stem}.figcraft"
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tmp:
             json.dump(script, tmp, ensure_ascii=False)
@@ -284,7 +325,7 @@ def fig3_sequence():
 
     def note(x, y, s):
         w = min(text_width(s, 11.5) + 20, 2 * min(x, f.w - x) - 6)
-        f.rect(x - w / 2, y - 14 - 5 * (TEXT_SCALE - 1), w, 24 + 8 * (TEXT_SCALE - 1))
+        f.rect(x - w / 2, y - 14 - 10 * (TEXT_SCALE - 1), w, 24 + 24 * (TEXT_SCALE - 1))
         f.text(x, y + 3, s, size=11.5, fill=SUB, fit=w - 14)
 
     def section(y, s):
@@ -415,7 +456,7 @@ def fig6_access_control():
     f.box(365, 262, 250, 60, ["sshd :22", "웹 서버와 같은 설정"])
     f.box(365, 346, 250, 76, ["HAProxy 관리 소켓", f"{sock} · mode {sock_mode}", "서버 비우기 · 복귀 · 상태 조회"])
     f.box(365, 446, 250, 76, [f"HAProxy 지표 :{mport}", "/metrics (Prometheus 형식)", "관측 서버만 수집한다"])
-    f.arrow([(490, 322), (490, 346)], label="Ansible이 socat으로", label_at=(558, 338))
+    f.arrow([(490, 322), (490, 346)], label="Ansible이 socat으로", label_at=(558 + UNIT_PAD, 338))
 
     f.group(730, 50, 300, 510, "웹 서버 (ti-web-1, ti-web-2)")
     f.box(755, 90, 250, 62, ["방화벽: 22, 80만 허용", "서비스 대역에서 오는 연결만"])
@@ -584,7 +625,7 @@ def fig10_backup_sequence():
 
     def note(x, y, s):
         w = min(text_width(s, 11.5) + 20, 2 * min(x, f.w - x) - 6)
-        f.rect(x - w / 2, y - 14 - 5 * (TEXT_SCALE - 1), w, 24 + 8 * (TEXT_SCALE - 1))
+        f.rect(x - w / 2, y - 14 - 10 * (TEXT_SCALE - 1), w, 24 + 24 * (TEXT_SCALE - 1))
         f.text(x, y + 3, s, size=11.5, fill=SUB, fit=w - 14)
 
     def section(y, s):
@@ -847,7 +888,7 @@ def fig14_chaos_timeline():
     f.line(xs[0], wy, xs[2], wy)
     f.line(xs[0], wy - 6, xs[0], wy + 6)
     f.line(xs[2], wy - 6, xs[2], wy + 6)
-    f.label((xs[0] + xs[2]) / 2, wy + 4, f"장애 전 부하 시간: 실행마다 무작위 (이 실행은 {run['warmup_seconds']}초)", size=11.5)
+    f.label((xs[0] + xs[2]) / 2, wy + 4, f"장애 전 부하 시간: 실행마다 무작위 (이 실행은 {run['warmup_seconds']}초)", size=11.5, fit=xs[2] - xs[0] - 60)
 
     # 측정 구간
     by = 455
@@ -1186,7 +1227,7 @@ def fig18_alert_sequence():
 
     def note(x, y, s):
         w = min(text_width(s, 11.5) + 20, 2 * min(x, f.w - x) - 6)
-        f.rect(x - w / 2, y - 14 - 5 * (TEXT_SCALE - 1), w, 24 + 8 * (TEXT_SCALE - 1))
+        f.rect(x - w / 2, y - 14 - 10 * (TEXT_SCALE - 1), w, 24 + 24 * (TEXT_SCALE - 1))
         f.text(x, y + 3, s, size=11.5, fill=SUB, fit=w - 14)
 
     def section(y, s):
@@ -1364,7 +1405,7 @@ def fig20_alert_drill(run_name, data):
     for sec in range(0, axis_max + 1, step):
         f.line(sx(sec), axis_y - 5, sx(sec), axis_y + 5)
         f.text(sx(sec), axis_y + 22, str(sec), size=11.5)
-    f.text(x1 + 14, axis_y + 22, "초", size=11.5, anchor="start", fill=SUB)
+    f.text(x1 + 14 + UNIT_PAD, axis_y + 22, "초", size=11.5, anchor="start", fill=SUB)
 
     ny = axis_y + 58
     bound = " 짧은 세로선은 그 규칙의 for + 묶음 대기(설정값)다." if same_config else ""
@@ -1551,7 +1592,7 @@ def fig21_alert_before_after(comp):
     for sec in range(0, axis_max + 1, step):
         f.line(sx(sec), axis_y - 5, sx(sec), axis_y + 5)
         f.text(sx(sec), axis_y + 22, str(sec), size=11.5)
-    f.text(x1 + 14, axis_y + 22, "초", size=11.5, anchor="start", fill=SUB)
+    f.text(x1 + 14 + UNIT_PAD, axis_y + 22, "초", size=11.5, anchor="start", fill=SUB)
 
     # 같은 시나리오를 후에 두 번 잰 것: 같은 설정에서의 변동을 가늠하는 유일한 근거
     repeats = []
@@ -1626,7 +1667,7 @@ def fig22_db_down_timeline(comp, scenario="db-down"):
         f.text(rx, top + 22, f"장애를 되돌림 {r['restore']:.1f}초", size=11, fill=SUB)
         for k, lane in enumerate(lanes):
             ry = top + head + k * lane_h + 20
-            f.text(262, ry + 4, lane, size=11.5, anchor="start", weight="bold" if lane in cause else "normal")
+            f.text(262, ry + 4, lane, size=11.5, anchor="start", weight="bold" if lane in cause else "normal", fit=x0 - 262 - 8)
             f.line(x0, ry, x1, ry, sw=0.6, stroke="#bbbbbb")
             marks = sorted((t, [h for a, h in alerts if a == lane]) for t, alerts in r["firing"] if any(a == lane for a, _ in alerts))
             held = (r["suppressed"] or {}).get(lane)
@@ -1659,7 +1700,7 @@ def fig22_db_down_timeline(comp, scenario="db-down"):
     for sec in range(0, axis_max + 1, step):
         f.line(sx(sec), axis_y - 5, sx(sec), axis_y + 5)
         f.text(sx(sec), axis_y + 22, str(sec), size=11.5)
-    f.text(x1 + 12, axis_y + 22, "초", size=11.5, anchor="start", fill=SUB)
+    f.text(x1 + 12 + UNIT_PAD, axis_y + 22, "초", size=11.5, anchor="start", fill=SUB)
     f.text(x0 - 14 - text_width("장애를 낸 시각부터", 11.5), axis_y + 22, "장애를 낸 시각부터", size=11.5, anchor="start", fill=SUB)
 
     ny = axis_y + 62
@@ -1881,7 +1922,7 @@ def fig24_hardening_index(rows):
     f.text(646, 34, "후 (after.json)", size=11.5, anchor="start")
     cols = [(790, "지적(suggestion) 건수"), (950, "경고(warning) 건수"), (1090, "검사 수")]
     for cx, head in cols:
-        f.text(cx, 68, head, size=12, weight="bold")
+        f.text(cx, 68, head, size=12, weight="bold", fit=146)
     f.text(20, 68, "VM", size=12, anchor="start", weight="bold")
 
     for i, r in enumerate(rows):
@@ -1900,7 +1941,7 @@ def fig24_hardening_index(rows):
     for v in range(0, 101, 20):
         f.line(sx(v), axis_y - 5, sx(v), axis_y + 5)
         f.text(sx(v), axis_y + 22, str(v), size=11.5)
-    f.text(x1 + 14, axis_y + 22, "강화 지수", size=11.5, anchor="start", fill=SUB)
+    f.text(x1 + 14 + UNIT_PAD, axis_y + 22, "강화 지수", size=11.5, anchor="start", fill=SUB)
 
     # (나) 지적 항목의 변화. 호스트마다 다를 수 있으므로 모든 호스트에 공통인 것과 일부에만 있는 것을 가른다.
     def common(key):
@@ -2320,7 +2361,7 @@ def fig27_rolling_sequence():
 
     def note(x, y, s, sw=1.2):
         w = min(text_width(s, 11.5) + 20, 2 * min(x, f.w - x) - 6)
-        f.rect(x - w / 2, y - 14 - 5 * (TEXT_SCALE - 1), w, 24 + 8 * (TEXT_SCALE - 1), sw=sw)
+        f.rect(x - w / 2, y - 14 - 10 * (TEXT_SCALE - 1), w, 24 + 24 * (TEXT_SCALE - 1), sw=sw)
         f.text(x, y + 3, s, size=11.5, fill=SUB if sw < 2 else INK, fit=w - 14)
 
     def section(y, s):
@@ -2515,7 +2556,7 @@ def fig28_patch_comparison(runs):
     for sec in range(0, axis_max + 1, step):
         f.line(sx(sec), axis_y - 5, sx(sec), axis_y + 5)
         f.text(sx(sec), axis_y + 22, str(sec), size=11.5)
-    f.text(x1 + 12, axis_y + 22, "초", size=11.5, anchor="start", fill=SUB)
+    f.text(x1 + 12 + UNIT_PAD, axis_y + 22, "초", size=11.5, anchor="start", fill=SUB)
     s = "첫 서버의 작업 시작부터"
     f.text(x0 - 14 - text_width(s, 11.5), axis_y + 22, s, size=11.5, anchor="start", fill=SUB)
 
