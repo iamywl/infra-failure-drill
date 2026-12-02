@@ -1,4 +1,4 @@
-# TOSS_INFRA — 에이전트 작업 지침
+# Infra Failure Drill — 에이전트 작업 지침
 
 토스뱅크 Infrastructure Operations Engineer 공고를 겨냥한 포트폴리오 프로젝트.
 오픈소스 프라이빗 클라우드(KVM) 위에서 **프로비저닝 → 데이터 보호·복구 검증 → 관측성**을

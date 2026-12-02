@@ -76,7 +76,7 @@
       apiVersion: 1
       providers:
         - name: ti
-          folder: TOSS_INFRA
+          folder: Infra Failure Drill
           type: file
           allowUiUpdates: false
           options:

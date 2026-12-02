@@ -78,7 +78,7 @@ AGE = [("green", None), ("orange", 86400), ("red", 93600)]
 
 
 def overview():
-    b = Board("ti-overview", "TOSS_INFRA 운영 현황", ["ti"])
+    b = Board("ti-overview", "Infra Failure Drill 운영 현황", ["ti"])
 
     b.row("서비스: 사용자가 보는 것")
     b.panel("stat", "상태 점검(/healthz)", "probe_success", w=6, thresholds=OK_BAD,
@@ -140,7 +140,7 @@ def overview():
 
 
 def logs():
-    b = Board("ti-logs", "TOSS_INFRA 로그", ["ti"])
+    b = Board("ti-logs", "Infra Failure Drill 로그", ["ti"])
 
     def log_panel(title, uid, query, w=24, h=9):
         ds = {"type": "grafana-opensearch-datasource", "uid": uid}

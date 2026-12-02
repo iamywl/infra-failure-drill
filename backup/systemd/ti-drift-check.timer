@@ -1,6 +1,6 @@
 # 매일 05:30(한국 시각)에 드리프트 점검을 돌린다. 복구 검증(04:30)과 겹치지 않게 한 시간 뒤로 잡았다.
 [Unit]
-Description=Schedule TOSS_INFRA nightly configuration drift check
+Description=Schedule Infra Failure Drill nightly configuration drift check
 
 [Timer]
 OnCalendar=*-*-* 05:30:00 Asia/Seoul

@@ -1,4 +1,4 @@
-# TOSS_INFRA
+# Infra Failure Drill
 
 호스트 한 대의 KVM 위에 작은 서비스를 올리고, **프로비저닝 → 데이터 보호와 복구 검증 → 관측 → 보안 → 무중단 패치**를 하나의 운영 사이클로 자동화한 실습 프로젝트다.
 "구성했다"에서 멈추지 않고, 일부러 고장 내서 잰 숫자와 그 과정에서 틀렸던 것을 함께 남겼다.
@@ -71,8 +71,8 @@ make down             # 전부 삭제
 ## 문서
 
 - **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (초록, 배경 개념, 배경 지식 → 문제 인식 → 솔루션 → 평가의 순서, 참고 문헌, 부록. 그림 39개와 표 50개)
-- 제출용 보고서: [PDF](public_doc/toss-infra-report.pdf) · [Word](public_doc/toss-infra-report.docx) (두 단 논문 조판. `public_doc/gen_docx.py`가 paper.md에서 만든다. 직접 고치지 않는다)
-- 발표 자료: [public_doc/toss-infra-slides.pptx](public_doc/toss-infra-slides.pptx) (28장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
+- 제출용 보고서: [PDF](public_doc/infra-failure-drill-report.pdf) · [Word](public_doc/infra-failure-drill-report.docx) (두 단 논문 조판. `public_doc/gen_docx.py`가 paper.md에서 만든다. 직접 고치지 않는다)
+- 발표 자료: [public_doc/infra-failure-drill-slides.pptx](public_doc/infra-failure-drill-slides.pptx) (28장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
 - 단계별 기록: [docs/stages/](docs/stages/README.md)
 - 트러블슈팅: `docs/troubleshooting/`
 - 그림(생성 코드 포함): [docs/figures/](docs/figures/README.md)

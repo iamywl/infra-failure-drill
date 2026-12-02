@@ -148,7 +148,7 @@ tail -f /var/log/ti-alerts/notifications.jsonl | jq -c '{status, alerts: [.alert
 
 # 고장 내 볼 것
 #  - web-1에서 sudo systemctl stop tiapp → 약 1분 반 뒤 수신기 파일에 ServiceProbeFailed
-#  - DB 서버에서 sudo cat /etc/wal-g/env → Grafana "TOSS_INFRA 로그" 대시보드의 감사 기록 패널
+#  - DB 서버에서 sudo cat /etc/wal-g/env → Grafana "Infra Failure Drill 로그" 대시보드의 감사 기록 패널
 #  - 아무 VM에서 sudo auditctl -D (규칙 전부 삭제) 뒤 make config → auditd 역할이 다시 적재하는가
 ```
 

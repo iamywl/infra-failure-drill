@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""docs/paper.md를 제출용 Word 보고서(public_doc/toss-infra-report.docx)로 만든다.
+"""docs/paper.md를 제출용 Word 보고서(public_doc/infra-failure-drill-report.docx)로 만든다.
 
     python3 public_doc/gen_docx.py      # python-docx와 Pillow가 필요하다
 
@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 DOCS = HERE.parent / "docs"
 SRC = Path(os.environ.get("TI_PAPER_SRC", DOCS / "paper.md"))
 FIGS = DOCS / "figures" / "paper"
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "toss-infra-report.docx"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "infra-failure-drill-report.docx"
 # PDF를 만들 때는 이 서버에 있는 글꼴로 바꿔 쓴다(TI_DOC_FONTS="한글 글꼴,영문 글꼴")
 SERIF, LATIN = os.environ.get("TI_DOC_FONTS", "바탕,Times New Roman").split(",")
 MONO = "Consolas"
@@ -469,7 +469,7 @@ def main():
     flush()
     tick(force=True)
     doc.core_properties.title = "단일 호스트 KVM 가상화 환경의 운영 사이클 자동화"
-    doc.core_properties.author = "TOSS_INFRA"
+    doc.core_properties.author = "Infra Failure Drill"
     doc.core_properties.created = doc.core_properties.modified = datetime.datetime.now()
     doc.save(str(OUT))
     print(f"생성: {OUT} (그림 {state['fig']}개, 표 {state['tab']}개)")

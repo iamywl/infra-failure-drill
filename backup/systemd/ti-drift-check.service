@@ -1,6 +1,6 @@
 # 호스트의 사용자 systemd 유닛. scripts/install-restore-verify-timer.sh가 경로를 채워 설치한다.
 [Unit]
-Description=TOSS_INFRA nightly configuration drift check (ansible --check)
+Description=Infra Failure Drill nightly configuration drift check (ansible --check)
 
 [Service]
 Type=oneshot
