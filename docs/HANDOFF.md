@@ -39,7 +39,7 @@
 | 1 | `docs/stages/01-provisioning.md` | |
 | 2 | `docs/stages/02-backup.md` | |
 | 3 | `docs/stages/03-restore-verification.md` | 디스크 손실 측정 RPO 2.3~8.9초(10초 주기 6회), RTO 12.2~13.6초 |
-| 4 | `docs/stages/04-observability.md` | 장애 5종에서 기대한 알림 8종 모두 도착 |
+| 4 | `docs/stages/04-observability.md` | 장애 5종에서 기대한 알림 8건(7종) 모두 도착 |
 | 5 | `docs/stages/05-alert-tuning.md` | 발생 통지 12건 → 6건, 원인 알림 누락 0건 |
 | 6 | `docs/stages/06-hardening.md` | Lynis 강화 지수 63 → 70~71, 드리프트 6건 중 5건 탐지 |
 | 7 | `docs/stages/07-rolling-patch.md` | 그냥 재부팅 842건 중 9건 실패, 미리 비우면 972건·963건 중 0건 |

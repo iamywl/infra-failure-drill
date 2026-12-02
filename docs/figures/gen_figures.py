@@ -20,8 +20,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent
-REPORTS = OUT.parent / "reports"
+HERE = Path(__file__).resolve().parent
+# 보고서(Word)용 변형: 다른 폴더에 내보내고 글자만 키운다(public_doc/gen_docx.py가 쓴다). 평소에는 쓰지 않는다.
+OUT = Path(os.environ.get("TI_FIG_OUT", HERE))
+TEXT_SCALE = float(os.environ.get("TI_FIG_TEXT_SCALE", "1"))
+REPORTS = HERE.parent / "reports"
 CLI = os.environ.get("FIGCRAFT_CLI", str(Path.home() / ".local/opt/figcraft/bin/figcraft-cli"))
 FONT = "Noto Sans CJK KR"
 INK = "#000000"
@@ -33,7 +36,7 @@ BASELINE = 1.03
 
 def text_width(s, size):
     """글자 폭을 어림한다. 한글·한자는 정사각형, 나머지는 절반 남짓으로 본다."""
-    return sum(size * (1.0 if ord(c) > 0x2E80 else 0.56) for c in s)
+    return sum(size * TEXT_SCALE * (1.0 if ord(c) > 0x2E80 else 0.56) for c in s)
 
 
 class Fig:
@@ -43,10 +46,16 @@ class Fig:
         self.w, self.h, self.nodes = width, height, []
 
     # --- 기본 요소 -------------------------------------------------------
-    def text(self, x, y, s, size=12, anchor="middle", weight="normal", fill=INK):
-        props = {"fontSize": size, "fontWeight": 700 if weight == "bold" else 400,
+    def text(self, x, y, s, size=12, anchor="middle", weight="normal", fill=INK, fit=None):
+        # fit: 글자를 키울 때 이 너비를 넘지 않는 만큼만 키운다(상자 안의 글)
+        if TEXT_SCALE > 1:
+            # 키운 글자가 그림 밖으로 나가면 그만큼 덜 키운다
+            room = (2 * min(x, self.w - x) if anchor == "middle" else self.w - x) - 8
+            fit = min(fit, room) if fit else room
+            size *= max(1.0, min(TEXT_SCALE, fit / max(1.0, text_width(s, size) / TEXT_SCALE))) / TEXT_SCALE
+        props = {"fontSize": size * TEXT_SCALE, "fontWeight": 700 if weight == "bold" else 400,
                  "fontFamily": FONT, "fill": fill}
-        top = y - size * BASELINE
+        top = y - size * BASELINE - size * (TEXT_SCALE - 1) * 0.65
         if anchor == "middle":
             half = text_width(s, size) / 2 + 40
             self.nodes.append({"type": "text", "x": x - half, "y": top, "width": 2 * half,
@@ -69,12 +78,12 @@ class Fig:
             self.text(x + w / 2, top + i * LINE_H, line,
                       size=13 if head else 11.5,
                       weight="bold" if head else "normal",
-                      fill=INK if head else SUB)
+                      fill=INK if head else SUB, fit=w - 12)
 
     def group(self, x, y, w, h, label, dashed=False):
         """여러 상자를 묶는 테두리. 이름은 왼쪽 위에 적는다."""
         self.rect(x, y, w, h, dashed=dashed, sw=1, stroke="#555555", rx=6)
-        self.text(x + 12, y + 20, label, size=12.5, anchor="start", weight="bold")
+        self.text(x + 12, y + 20, label, size=12.5, anchor="start", weight="bold", fit=w - 20)
 
     def _path(self, pts, dashed, sw, stroke, arrow):
         props = {"fill": "none", "stroke": stroke, "strokeWeight": sw}
@@ -274,12 +283,12 @@ def fig3_sequence():
         f.arrow([(xs[a] + pad, y), (xs[b] - pad, y)], dashed=ret, label=s, label_at=((xs[a] + xs[b]) / 2, y - 7))
 
     def note(x, y, s):
-        w = text_width(s, 11.5) + 20
-        f.rect(x - w / 2, y - 14, w, 24)
-        f.text(x, y + 3, s, size=11.5, fill=SUB)
+        w = min(text_width(s, 11.5) + 20, 2 * min(x, f.w - x) - 6)
+        f.rect(x - w / 2, y - 14 - 5 * (TEXT_SCALE - 1), w, 24 + 8 * (TEXT_SCALE - 1))
+        f.text(x, y + 3, s, size=11.5, fill=SUB, fit=w - 14)
 
     def section(y, s):
-        f.nodes.append({"type": "rectangle", "x": 20, "y": y - 14, "width": text_width(s, 12.5) + 12, "height": 20,
+        f.nodes.append({"type": "rectangle", "x": 20, "y": y - 14 - 6 * (TEXT_SCALE - 1), "width": text_width(s, 12.5) + 12, "height": 20 + 8 * (TEXT_SCALE - 1),
                         "props": {"fill": "#ffffff", "stroke": "none"}})
         f.text(24, y, s, size=12.5, anchor="start", weight="bold")
 
@@ -502,7 +511,7 @@ def fig8_backup_flow():
     f.text(1075, 488, "서로 다른 OSD에 저장", size=11.5, fill=SUB)
     f.text(1075, 520, "장애 단위: OSD", size=11.5, fill=SUB)
     f.text(1075, 538, "(노드가 1대일 때의 규칙)", size=11.5, fill=SUB)
-    f.text(1075, 570, "OSD 1개를 내린 채 백업·복원 확인(3단계)", size=11.5, fill=SUB)
+    f.text(1075, 570, "OSD 1개를 내린 채 백업·복원 확인(3단계)", size=11.5, fill=SUB, fit=236)
 
     f.arrow([(330, 225), (510, 225)], label="S3 · walg 키", label_at=(420, 216))
     f.arrow([(330, 530), (510, 530)], label="S3 · restic 키", label_at=(420, 521))
@@ -574,12 +583,12 @@ def fig10_backup_sequence():
         f.arrow([(xs[a] + pad, y), (xs[b] - pad, y)], dashed=ret, label=s, label_at=((xs[a] + xs[b]) / 2, y - 7))
 
     def note(x, y, s):
-        w = text_width(s, 11.5) + 20
-        f.rect(x - w / 2, y - 14, w, 24)
-        f.text(x, y + 3, s, size=11.5, fill=SUB)
+        w = min(text_width(s, 11.5) + 20, 2 * min(x, f.w - x) - 6)
+        f.rect(x - w / 2, y - 14 - 5 * (TEXT_SCALE - 1), w, 24 + 8 * (TEXT_SCALE - 1))
+        f.text(x, y + 3, s, size=11.5, fill=SUB, fit=w - 14)
 
     def section(y, s):
-        f.nodes.append({"type": "rectangle", "x": 20, "y": y - 14, "width": text_width(s, 12.5) + 12, "height": 20,
+        f.nodes.append({"type": "rectangle", "x": 20, "y": y - 14 - 6 * (TEXT_SCALE - 1), "width": text_width(s, 12.5) + 12, "height": 20 + 8 * (TEXT_SCALE - 1),
                         "props": {"fill": "#ffffff", "stroke": "none"}})
         f.text(24, y, s, size=12.5, anchor="start", weight="bold")
 
@@ -958,7 +967,7 @@ def fig16_archive_timeout_trace():
 # ---------------------------------------------------------------------------
 # 포트, 주기, 규칙 이름과 식은 손으로 옮겨 적지 않고 설정 파일에서 읽는다.
 # 설정 파일에 변수로 빠져 있지 않은 값(2020, 8880, 9115)만 템플릿을 읽고 여기에 적었다.
-ROOT = OUT.parent.parent
+ROOT = HERE.parent.parent
 UNIT_KO = {"s": "초", "m": "분", "h": "시간", "d": "일"}
 UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 
@@ -1176,12 +1185,12 @@ def fig18_alert_sequence():
         f.arrow([(xs[a] + pad, y), (xs[b] - pad, y)], dashed=ret, label=s, label_at=((xs[a] + xs[b]) / 2, y - 7))
 
     def note(x, y, s):
-        w = text_width(s, 11.5) + 20
-        f.rect(x - w / 2, y - 14, w, 24)
-        f.text(x, y + 3, s, size=11.5, fill=SUB)
+        w = min(text_width(s, 11.5) + 20, 2 * min(x, f.w - x) - 6)
+        f.rect(x - w / 2, y - 14 - 5 * (TEXT_SCALE - 1), w, 24 + 8 * (TEXT_SCALE - 1))
+        f.text(x, y + 3, s, size=11.5, fill=SUB, fit=w - 14)
 
     def section(y, s):
-        f.nodes.append({"type": "rectangle", "x": 20, "y": y - 14, "width": text_width(s, 12.5) + 12, "height": 20,
+        f.nodes.append({"type": "rectangle", "x": 20, "y": y - 14 - 6 * (TEXT_SCALE - 1), "width": text_width(s, 12.5) + 12, "height": 20 + 8 * (TEXT_SCALE - 1),
                         "props": {"fill": "#ffffff", "stroke": "none"}})
         f.text(24, y, s, size=12.5, anchor="start", weight="bold")
 
@@ -2310,12 +2319,12 @@ def fig27_rolling_sequence():
                 label_at=((xs[a] + xs[b]) / 2, y - 7))
 
     def note(x, y, s, sw=1.2):
-        w = text_width(s, 11.5) + 20
-        f.rect(x - w / 2, y - 14, w, 24, sw=sw)
-        f.text(x, y + 3, s, size=11.5, fill=SUB if sw < 2 else INK)
+        w = min(text_width(s, 11.5) + 20, 2 * min(x, f.w - x) - 6)
+        f.rect(x - w / 2, y - 14 - 5 * (TEXT_SCALE - 1), w, 24 + 8 * (TEXT_SCALE - 1), sw=sw)
+        f.text(x, y + 3, s, size=11.5, fill=SUB if sw < 2 else INK, fit=w - 14)
 
     def section(y, s):
-        f.nodes.append({"type": "rectangle", "x": 20, "y": y - 14, "width": text_width(s, 12.5) + 12, "height": 20,
+        f.nodes.append({"type": "rectangle", "x": 20, "y": y - 14 - 6 * (TEXT_SCALE - 1), "width": text_width(s, 12.5) + 12, "height": 20 + 8 * (TEXT_SCALE - 1),
                         "props": {"fill": "#ffffff", "stroke": "none"}})
         f.text(24, y, s, size=12.5, anchor="start", weight="bold")
 
@@ -2513,9 +2522,10 @@ def fig28_patch_comparison(runs):
     # 범례
     ly = axis_y + 56
     f.rect(60, ly - 11, 30, 16, rx=0)
-    f.text(98, ly + 2, "작업 시작(t_begin) ~ 재부팅 명령 직전(t_reboot): (비우기) · 패치 · 서비스 재시작", size=11.5, anchor="start")
-    f.rect(610, ly - 11, 30, 16, rx=0, fill="#dddddd")
-    f.text(648, ly + 2, "t_reboot ~ 작업 끝(t_end): 재부팅 · /healthz 200 · (복귀) · UP 확인", size=11.5, anchor="start")
+    f.text(98, ly + 2, "작업 시작(t_begin) ~ 재부팅 명령 직전(t_reboot): (비우기) · 패치 · 서비스 재시작", size=11.5, anchor="start", fit=(504 if TEXT_SCALE == 1 else 590))
+    lx = 610 if TEXT_SCALE == 1 else 700
+    f.rect(lx, ly - 11, 30, 16, rx=0, fill="#dddddd")
+    f.text(lx + 38, ly + 2, "t_reboot ~ 작업 끝(t_end): 재부팅 · /healthz 200 · (복귀) · UP 확인", size=11.5, anchor="start")
     ly += 26
     f.line(75, ly - 12, 75, ly + 6, sw=2)
     f.text(98, ly + 2, "세로선: 502로 실패한 요청을 보낸 시각", size=11.5, anchor="start")
