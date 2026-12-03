@@ -1,5 +1,7 @@
 # 시나리오 D: /etc 설정 파손 → Restic 복원(Config RTO)
 
+보고서(`docs/paper.md`) 4.10절에서는 흐름 h(추가)로 부른다. "시나리오 D"는 작업 이름이다.
+
 스크립트: `chaos/etc-config-restore.sh lb|db`, 계산: `chaos/config_restore_report.py`. 실행일 2026-12-03(디렉터리 이름은 UTC).
 
 | 대상 | 망가뜨린 것 | 장애를 만든 방법 | 복원 |
