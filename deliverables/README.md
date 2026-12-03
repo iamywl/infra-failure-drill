@@ -4,7 +4,6 @@
 
 | 파일 | 내용 | 만드는 법 |
 |---|---|---|
-| `infra-failure-drill-report.pdf` | 보고서(PDF). 쪽 나눔이 고정된 판 | 아래 "PDF 만들기" |
 | `infra-failure-drill-report.docx` | 보고서(Word). `docs/paper.md`를 변환한 것 | `python3 deliverables/gen_docx.py` |
 | `infra-failure-drill-slides.pptx` | 발표 자료 36장 | `node docs/slides/gen_slides.js` |
 
@@ -22,12 +21,6 @@ USENIX의 논문 규격을 A4에 옮겼다: 두 단, 본문 10pt, 글 상자 너
 ## 알아 둘 것
 
 - `gen_docx.py`는 python-docx와 Pillow가, `tune_floats.py`는 wordcraft-cli와 pdftotext가 필요하다.
-- Word 파일의 글꼴은 바탕과 Times New Roman이다. 이 글꼴이 없는 환경에서 열면 줄바꿈과 쪽 나눔이 달라진다. 쪽 나눔까지 같은 판이 필요하면 PDF를 쓴다.
-- PDF는 이 서버에 있는 명조 글꼴(Noto Serif CJK KR)로 만든다. Word 파일과 글꼴이 달라 쪽 나눔이 조금 다를 수 있다. `floats.json`은 PDF 기준으로 맞춘 값이다.
-
-## PDF 만들기
-
-```
-TI_DOC_FONTS="Noto Serif CJK KR,Noto Serif CJK KR" python3 deliverables/gen_docx.py /tmp/report-pdf.docx
-wordcraft-cli convert /tmp/report-pdf.docx deliverables/infra-failure-drill-report.pdf
-```
+- Word 파일의 글꼴은 바탕과 Times New Roman이다. 이 글꼴이 없는 환경에서 열면 줄바꿈과 쪽 나눔이 달라진다.
+- PDF는 만들지 않는다(12/3 사용자 결정). 제출물은 마크다운(`docs/paper.md`)과 pptx가 기준이다.
+- `tune_floats.py`는 쪽 나눔을 재려고 임시 디렉터리에 PDF를 만들었다가 지운다. 제출물이 아니다. `floats.json`은 이 서버의 명조 글꼴(Noto Serif CJK KR)로 잰 값이다.

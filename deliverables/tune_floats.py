@@ -5,7 +5,8 @@
 
 Word에는 논문 조판기의 플로트(그림을 쪽 위로 띄우기)가 없다. 그림이 남은 자리에 들어가지 않으면 다음 쪽으로 넘어가고
 앞 쪽 아래가 빈다. 그래서 그런 그림을 본문 한 덩이씩 뒤로 미뤄 가며 다시 만들어 보고, 빈자리가 가장 작은 값을 남긴다.
-쪽 나눔은 이 서버의 글꼴로 계산한 것이다. 다른 글꼴로 열면 달라질 수 있어 PDF도 함께 낸다.
+쪽 나눔은 이 서버의 글꼴로 계산한 것이다. 다른 글꼴로 열면 달라질 수 있다.
+쪽을 재려고 임시 디렉터리에 PDF를 만들었다가 지운다. PDF는 제출물이 아니다(12/3 사용자 결정).
 """
 import json
 import os
@@ -17,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 FLOATS = HERE / "floats.json"
-PDF_FONTS = "Noto Serif CJK KR,Noto Serif CJK KR"   # 이 서버에 있는 명조 글꼴. PDF는 이 글꼴로 만든다
+PDF_FONTS = "Noto Serif CJK KR,Noto Serif CJK KR"   # 이 서버에 있는 명조 글꼴. 쪽을 잴 때 이 글꼴을 쓴다
 LIMIT = 0.80        # 쪽의 이 비율보다 위에서 내용이 끝나면 빈 것으로 본다
 MAX_DELAY = 8
 
