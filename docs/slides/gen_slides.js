@@ -386,66 +386,190 @@ content("운영 사이클: 일곱 영역은 앞 영역이 남긴 것에서 출�
   takeaway("영역을 따로 만든 것이 아니다. 앞에서 드러난 한계가 다음 영역의 과제가 됐다.", cy + ch + 0.25);
 }
 
-content("환경: 호스트 1대 위에 코드로 정의한 VM 6대",
-  "i5-8500 6코어, RAM 31GB 호스트 한 대. 서비스 네트워크 ti-svc 192.168.80.0/24(NAT), 복구 검증 네트워크 ti-restore 192.168.81.0/24(격리, 외부 통신 불가). 복구 검증 VM은 검증할 때만 만들고 지운다. 관측 서버는 6대 모두의 지표와 로그를 모은다. 프라이빗 클라우드의 구성 요소 가운데 가상화, 저장소, 코드 관리 계층을 한 호스트에서 다뤄 본 것이고, 여러 호스트에 걸친 배치나 이전은 없다.");
-{
-  const ph = 4.55;
-  box(M, Y0, CW, ph, C.background2);
-  txt("호스트 1대 (Ubuntu 24.04 · KVM + libvirt) — Terraform이 VM을 만들고 Ansible이 구성한다", { x: M + 0.25, y: Y0 + 0.15, w: CW - 0.5, h: 0.3, fontSize: 13, bold: true, color: C.accent3 });
-  const y1 = Y0 + 0.85, h1 = 1.3, wy = 0.6;
-  txt("사용자\n요청", { x: M + 0.2, y: y1, w: 0.8, h: h1, fontSize: 13, align: "center", valign: "middle", color: C.text1 });
-  arrow(M + 1.0, y1 + h1 / 2, M + 1.45, y1 + h1 / 2);
-  node(M + 1.45, y1, 2.0, h1, "ti-lb-1", "HAProxy\n로드밸런서");
-  arrow(M + 3.45, y1 + wy / 2, M + 3.95, y1 + wy / 2);
-  arrow(M + 3.45, y1 + h1 - wy / 2, M + 3.95, y1 + h1 - wy / 2);
-  node(M + 3.95, y1, 2.15, wy, "ti-web-1", "Nginx + 주문 API", { titlePt: 13 });
-  node(M + 3.95, y1 + h1 - wy, 2.15, wy, "ti-web-2", "Nginx + 주문 API", { titlePt: 13 });
-  arrow(M + 6.1, y1 + wy / 2, M + 6.75, y1 + wy / 2);
-  arrow(M + 6.1, y1 + h1 - wy / 2, M + 6.75, y1 + h1 - wy / 2);
-  node(M + 6.75, y1, 2.0, h1, "ti-db-1", "PostgreSQL 16\n+ WAL-G", { lineW: 3 });
-  arrow(M + 8.75, y1 + h1 / 2, M + 9.85, y1 + h1 / 2, "백업(암호화)");
-  node(M + 9.85, y1, 2.05, h1, "ti-backup-1", "Ceph OSD 3개\n+ S3 게이트웨이");
-  const y2 = Y0 + 2.95, h2 = 1.35;
-  arrow(M + 5.02, y1 + h1, M + 5.02, y2, "각 VM의 지표 · 로그", { dash: true, labelW: 2.4 });
-  node(M + 1.45, y2, 7.3, h2, "ti-obs-1 · 관측", "VictoriaMetrics · Alertmanager · OpenSearch · Grafana\n지표와 로그를 모으고 알림을 낸다", { subPt: 14, titlePt: 16 });
-  arrow(M + 10.87, y1 + h1, M + 10.87, y2, "복원", { dash: true, labelW: 0.8 });
-  node(M + 9.85, y2, 2.05, h2, "ti-restore-*", "격리 네트워크\n검증 때만 생성", { dash: true });
-  txt("호스트 = 실제 컴퓨터 한 대, VM = 그 안에서 도는 가상 서버. 굵은 테두리 = 다시 만들 수 없는 상태(DB). 점선 = 필요할 때만.", { x: M, y: Y0 + ph + 0.12, w: CW, h: 0.28, fontSize: 13 });
-  txt("서비스 네트워크 192.168.80.0/24 · 복구 검증 네트워크 192.168.81.0/24(바깥과 통신 불가)", { x: M, y: Y0 + ph + 0.42, w: CW, h: 0.28, fontSize: 13 });
+// ── 도해 전용 도우미(글은 이름표만 쓴다. 설명은 발표자 노트로 보낸다) ──────────
+// 이벤트: 일을 일으키는 계기. 양 끝이 둥근 알약 모양으로 처리(사각형)와 구별한다.
+function evt(x, y, w, h, label, sub) {
+  guard(y, h, `이벤트 ${label}`);
+  cur.addShape(pres.ShapeType.flowChartTerminator, { x, y, w, h, fill: { color: THEME.colors.lt1 },
+    line: { color: THEME.colors.dk1, width: 2.5 }, objectName: `event-${++seq}` });
+  const runs = [{ text: label, options: { fontSize: 16, bold: true, color: C.text1, breakLine: !!sub } }];
+  if (sub) runs.push({ text: sub, options: { fontSize: 13, color: C.text2 } });
+  if (need(label, w - 0.5, 16) + (sub ? need(sub, w - 0.5, 13) : 0) > h - 0.06) fail(`이벤트에 글자가 넘친다: ${label}`);
+  cur.addText(runs, { isTextBox: true, x: x + 0.25, y, w: w - 0.5, h, margin: 0, align: "center", valign: "middle", objectName: `event-text-${seq}` });
+}
+// 영역(네트워크, 호스트): 바탕을 칠하지 않은 테두리와 왼쪽 위 이름표.
+function zone(x, y, w, h, label, o = {}) {
+  guard(y, h, `영역 ${label}`);
+  cur.addShape(pres.ShapeType.rect, { x, y, w, h, fill: { type: "none" },
+    line: { color: o.color || THEME.colors.dk2, width: o.lineW || 1.5, dashType: o.dash ? "dash" : "solid" }, objectName: `zone-${++seq}` });
+  txt(label, { x: x + 0.15, y: y + 0.08, w: w - 0.3, h: 0.32, fontSize: o.pt || 14, bold: true, color: o.labelColor || C.text1 });
+}
+// 꺾인 연결선: 점들을 잇고 마지막 구간에만 화살촉을 단다(구간은 가로나 세로).
+function elbow(pts, o = {}) {
+  for (let i = 0; i < pts.length - 2; i++) seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], o);
+  const [a, b] = pts.slice(-2);
+  arrow(a[0], a[1], b[0], b[1], null, o);
+}
+// 막힌 길: 끊긴 선 끝의 ✕
+function blocked(x, y) {
+  txt("✕", { x: x - 0.2, y: y - 0.22, w: 0.4, h: 0.44, fontSize: 24, bold: true, align: "center", valign: "middle", color: C.accent1 });
 }
 
-content("기술 스택 한눈에: 네 가지 흐름과 도구가 이어지는 순서",
-  "네 줄은 각각 만들기, 사용자 요청, 백업, 관측의 흐름이다. 화살표는 왼쪽이 오른쪽에게 일을 넘긴다는 뜻이다. 각 도구가 무엇인지는 다음 다섯 장의 표에 있다. S3: 파일을 '버킷'이라는 통에 넣고 꺼내는, 사실상 표준이 된 저장 방식. 통지는 파일에 기록될 뿐 사람에게 가지 않는다.");
+content("환경: 서비스망과 격리망",
+  "호스트 한 대(i5-8500 6코어, RAM 31GB, Ubuntu 24.04, KVM + libvirt) 안에 네트워크가 두 개다. "
+  + "ti-svc 192.168.80.0/24는 NAT 모드로, VM 6대가 여기에 있고 바깥(패키지 저장소 등)으로 나갈 수 있다. "
+  + "ti-restore 192.168.81.0/24는 libvirt의 mode=none 네트워크로, 호스트 밖으로 라우팅되지 않아 운영망과 인터넷 어디에도 닿지 않는다. "
+  + "DB는 두 곳에 있다. 운영 DB(ti-db-1, 192.168.80.21)는 서비스망에, 복원 DB(ti-restore-*, 192.168.81.10)는 격리망에 있다. 복원 DB는 복구 검증 때만 만들고 끝나면 지운다. "
+  + "각 VM의 NIC는 하나씩이다. 두 망을 잇는 길은 없고, 복구 검증이 도는 동안에만 호스트의 SSH 역방향 포트 전달(-R 18080)이 복원 VM의 127.0.0.1:18080을 백업 저장소의 S3 게이트웨이(:8080) 한 곳으로 이어 준다. "
+  + "그래서 복원한 DB가 잘못된 설정으로 운영 DB에 접속하거나 운영 백업을 덮어쓸 길이 없다. 굵은 테두리는 다시 만들 수 없는 상태(DB), 점선은 필요할 때만 있는 것이다.");
 {
-  const lh = 1.16, lg = 0.2, lx = M + 1.5, lw = W - M - lx, ag = 0.36;
-  const lanes = [
-    ["만들기", [["make up", "명령 한 줄"], ["Terraform", "VM·네트워크·디스크"], ["cloud-init", "첫 부팅 때 초기 설정"], ["Ansible", "SSH로 설정과 배포"], ["VM 6대", "서비스가 도는 상태"]]],
-    ["요청", [["사용자", "주문 요청(HTTP)"], ["HAProxy", "로드밸런서"], ["Nginx", "웹 서버"], ["Flask 앱", "주문 API"], ["PostgreSQL", "데이터베이스"]]],
-    ["백업", [["DB · /etc", "DB와 각 VM의 설정"], ["WAL-G · Restic", "압축하고 암호화"], ["Ceph RGW", "S3 호환 주소"], ["Ceph OSD 3개", "3중 복제로 보관"], ["격리 VM", "복원해 검증"]]],
-  ];
-  const nw = (lw - 4 * ag) / 5;
-  const lane = (i, name) => {
-    const y = Y0 + i * (lh + lg);
-    box(M, y, 1.3, lh, C.text2);
-    txt(name, { x: M, y, w: 1.3, h: lh, fontSize: 16, bold: true, align: "center", valign: "middle", color: C.background1 });
-    return y;
-  };
-  lanes.forEach(([name, ns], i) => {
-    const y = lane(i, name);
-    ns.forEach(([a, b], k) => {
-      const x = lx + k * (nw + ag);
-      node(x, y, nw, lh, a, b, { titlePt: 14, subPt: 12 });
-      if (k < 4) arrow(x + nw, y + lh / 2, x + nw + ag, y + lh / 2);
-    });
+  const fx = 2.0, fy = Y0 - 0.05, fw = W - M - fx, fh = 5.3;
+  zone(fx, fy, fw, fh, "호스트 · KVM", { lineW: 2, pt: 14 });
+  // 서비스망
+  const ax = fx + 0.2, ay = fy + 0.45, aw = fw - 0.4, ah = 2.85;
+  zone(ax, ay, aw, ah, "ti-svc · 192.168.80.0/24 · NAT", { color: THEME.colors.dk2 });
+  const ry = ay + 0.55, rh = 1.25, hw = 0.58;
+  node(M, ry, 1.2, rh, "사용자", null, { titlePt: 15, line: THEME.colors.accent3 });
+  arrow(M + 1.2, ry + rh / 2, 2.45, ry + rh / 2);
+  node(2.45, ry, 1.75, rh, "ti-lb-1", ".51\nHAProxy", { titlePt: 16, subPt: 13 });
+  node(4.7, ry, 1.85, hw, "ti-web-1  .11", null, { titlePt: 15 });
+  node(4.7, ry + rh - hw, 1.85, hw, "ti-web-2  .12", null, { titlePt: 15 });
+  arrow(4.2, ry + hw / 2, 4.7, ry + hw / 2);
+  arrow(4.2, ry + rh - hw / 2, 4.7, ry + rh - hw / 2);
+  node(7.05, ry, 1.85, rh, "ti-db-1", ".21\n운영 DB", { titlePt: 16, subPt: 13, lineW: 3 });
+  arrow(6.55, ry + hw / 2, 7.05, ry + hw / 2);
+  arrow(6.55, ry + rh - hw / 2, 7.05, ry + rh - hw / 2);
+  node(9.4, ry, 1.95, rh, "ti-backup-1", ".31\nCeph S3 :8080", { titlePt: 16, subPt: 13 });
+  arrow(8.9, ry + rh / 2, 9.4, ry + rh / 2, "백업");
+  node(4.7, ry + rh + 0.3, 4.2, 0.6, "ti-obs-1  .41  관측", null, { titlePt: 15 });
+  // 격리망
+  const by = fy + 3.6, bh = 1.55;
+  zone(ax, by, aw, bh, "ti-restore · 192.168.81.0/24 · 격리", { color: THEME.colors.dk2, dash: true });
+  const rx = 9.4, rvy = by + 0.45, rvh = 0.95;
+  node(rx, rvy, 1.95, rvh, "ti-restore-*", ".81.10  복원 DB", { titlePt: 16, subPt: 13, lineW: 3, dash: true });
+  arrow(rx + 0.975, ry + rh, rx + 0.975, rvy, "호스트 SSH 터널", { dash: true, labelW: 1.75 });
+  seg(rx, rvy + rvh / 2, 7.65, rvy + rvh / 2, { dash: true, color: THEME.colors.accent1 });
+  blocked(7.45, rvy + rvh / 2);
+  txt("ti-svc · 인터넷", { x: 4.6, y: rvy + rvh / 2 - 0.16, w: 2.6, h: 0.32, fontSize: 15, bold: true, align: "right", color: C.accent1 });
+}
+
+// 흐름 다섯 장. 각 장은 이벤트(알약) → 처리(사각형)의 차례만 그린다.
+const EW = 2.15; // 이벤트 폭
+content("흐름 ① 만들기",
+  "make up 한 줄이 시작이다. 각 단계가 끝나는 것이 다음 단계를 부르는 이벤트다. "
+  + "Terraform이 네트워크, 디스크, VM을 만들고, VM이 처음 켜지면 cloud-init이 계정, SSH 키, 고정 IP, 패키지 미러를 넣는다. "
+  + "Ansible은 SSH가 열리고 cloud-init이 끝나기를 기다린 뒤(wait_for_connection, cloud-init status --wait) 하드닝과 서비스, 백업, 관측을 구성한다. "
+  + "마지막으로 smoke 점검이 서비스, 백업, 관측 상태를 확인한다. 12/2에 빈 상태에서 약 10분 걸렸다(인계 문서).");
+{
+  const h = 1.3, rw = 2.9, g = (CW - 2 * EW - 2 * rw) / 3, y1 = Y0 + 0.35, y2 = Y0 + 3.2;
+  const xs = [M, M + EW + g, M + EW + g + rw + g, M + 2 * EW + 2 * g + rw];
+  const row = (y, items) => items.forEach(([kind, t, s], i) => {
+    const w = kind === "e" ? EW : rw;
+    if (kind === "e") evt(xs[i], y, w, h, t, s); else node(xs[i], y, w, h, t, s, { titlePt: 18, subPt: 14 });
+    if (i < 3) arrow(xs[i] + w, y + h / 2, xs[i + 1], y + h / 2);
   });
-  const y = lane(3, "관측"), hh = (lh - 0.12) / 2, w3 = lw - 2 * (nw + ag);
-  node(lx, y, nw, lh, "각 VM", "node exporter(지표)\nFluent Bit(로그)", { titlePt: 14 });
-  arrow(lx + nw, y + lh / 2, lx + nw + ag, y + lh / 2);
-  node(lx + nw + ag, y, nw, lh, "저장", "VictoriaMetrics(지표)\nOpenSearch(로그)", { titlePt: 14 });
-  arrow(lx + 2 * nw + ag, y + hh / 2, lx + 2 * (nw + ag), y + hh / 2);
-  arrow(lx + 2 * nw + ag, y + lh - hh / 2, lx + 2 * (nw + ag), y + lh - hh / 2);
-  node(lx + 2 * (nw + ag), y, w3, hh, "vmalert → Alertmanager: 규칙을 평가해 알림을 통지", null, { titlePt: 13 });
-  node(lx + 2 * (nw + ag), y + lh - hh, w3, hh, "Grafana: 지표와 로그를 화면으로", null, { titlePt: 13 });
+  row(y1, [["e", "make up"], ["r", "Terraform", "네트워크 · 디스크 · VM"], ["e", "VM 첫 부팅"], ["r", "cloud-init", "계정 · SSH 키 · 고정 IP"]]);
+  row(y2, [["e", "cloud-init 끝"], ["r", "Ansible", "하드닝 · 서비스 · 백업 · 관측"], ["e", "구성 끝"], ["r", "smoke 점검", "서비스 · 백업 · 관측"]]);
+  const cx = xs[3] + rw / 2, mid = (y1 + h + y2) / 2;
+  elbow([[cx, y1 + h], [cx, mid], [M + EW / 2, mid], [M + EW / 2, y2]]);
+}
+
+content("흐름 ② 요청",
+  "사용자 요청은 로드밸런서(ti-lb-1, HAProxy :80)로 들어와 웹 서버 두 대의 Nginx(:80)로 나뉘고, Nginx는 같은 VM의 Flask 앱(gunicorn, 127.0.0.1:8000)에 넘기며, 앱은 PostgreSQL(ti-db-1 :5432)을 읽고 쓴다. "
+  + "HAProxy는 2초마다 웹 서버를 점검한다. 두 번 연속 실패하면 그 서버를 빼고 남은 서버로만 보낸다(fall 2). 두 번 연속 성공하면 다시 넣는다(rise 2). "
+  + "롤링 패치는 이 점검을 기다리지 않고 미리 서버를 비운다(흐름과 별개, 7단계).");
+{
+  const h = 1.15, g = 0.45, rw = (CW - EW - 4 * g) / 4, ys = [Y0 + 0.25, Y0 + 2.05, Y0 + 3.6];
+  const col = (k) => M + EW + g + k * (rw + g);
+  evt(M, ys[0], EW, h, "HTTP 요청");
+  [["HAProxy", ":80"], ["Nginx ×2", ":80"], ["Flask 앱", "gunicorn :8000"], ["PostgreSQL", ":5432"]].forEach(([t, s], k) => {
+    node(col(k), ys[0], rw, h, t, s, { titlePt: 18, subPt: 14, lineW: k === 3 ? 3 : 1.25 });
+    arrow(k === 0 ? M + EW : col(k - 1) + rw, ys[0] + h / 2, col(k), ys[0] + h / 2);
+  });
+  evt(M, ys[1], EW, h, "점검 실패", "2초 간격 × 2");
+  node(col(0), ys[1], rw, h, "HAProxy", "서버 제외", { titlePt: 18, subPt: 14 });
+  node(col(1), ys[1], rw, h, "남은 1대", null, { titlePt: 18 });
+  arrow(M + EW, ys[1] + h / 2, col(0), ys[1] + h / 2);
+  arrow(col(0) + rw, ys[1] + h / 2, col(1), ys[1] + h / 2);
+  evt(M, ys[2], EW, h, "점검 성공", "2초 간격 × 2");
+  node(col(0), ys[2], rw, h, "HAProxy", "서버 복귀", { titlePt: 18, subPt: 14 });
+  node(col(1), ys[2], rw, h, "2대", null, { titlePt: 18 });
+  arrow(M + EW, ys[2] + h / 2, col(0), ys[2] + h / 2);
+  arrow(col(0) + rw, ys[2] + h / 2, col(1), ys[2] + h / 2);
+}
+
+content("흐름 ③ 백업",
+  "백업은 시각이나 데이터 변화가 이벤트다. WAL은 최소 10초마다(archive_timeout) WAL-G wal-push로, DB 전체 백업은 매일 02:00, 변경분은 08·14·20시에 WAL-G backup-push로, "
+  + "각 VM의 /etc는 매일 03:00 Restic으로 올라간다. 모두 보내기 전에 암호화하고, ti-backup-1의 Ceph RGW(S3 호환 게이트웨이, :8080)를 거쳐 OSD 3개에 3중 복제로 저장된다. "
+  + "매일 04:30에는 복구 검증이 격리 VM을 새로 만들고, SSH 터널로 같은 저장소에서 최신 백업을 내려받아 복원한 뒤 운영 DB와 대조하고 VM을 지운다. "
+  + "백업과 검증의 결과는 JSON으로 남아 관측으로 넘어간다(흐름 ④).");
+{
+  const h = 0.95, gy = 0.28, ys = [0, 1, 2, 3].map((i) => Y0 + 0.2 + i * (h + gy));
+  const c1 = M + EW + 0.5, w1 = 2.75, c2 = c1 + w1 + 0.55, w2 = 2.55, c3 = c2 + w2 + 0.55, w3 = W - M - c3;
+  [["WAL", "10초마다", "WAL-G", "wal-push"], ["정해진 시각", "02 · 08 · 14 · 20시", "WAL-G", "전체 · 변경분"], ["03:00", null, "Restic", "각 VM /etc"]].forEach(([e, es, t, s], i) => {
+    evt(M, ys[i], EW, h, e, es);
+    node(c1, ys[i], w1, h, t, s, { titlePt: 17, subPt: 14 });
+    arrow(M + EW, ys[i] + h / 2, c1, ys[i] + h / 2);
+    arrow(c1 + w1, ys[i] + h / 2, c2, ys[i] + h / 2);
+  });
+  const gh = ys[2] + h - ys[0];
+  node(c2, ys[0], w2, gh, "Ceph RGW", "S3 :8080", { titlePt: 18, subPt: 14 });
+  node(c3, ys[1], w3, h, "OSD × 3", "3중 복제", { titlePt: 18, subPt: 14 });
+  arrow(c2 + w2, ys[1] + h / 2, c3, ys[1] + h / 2);
+  evt(M, ys[3], EW, h, "04:30");
+  node(c1, ys[3], w1, h, "복구 검증", "restore-verify", { titlePt: 17, subPt: 14 });
+  node(c2, ys[3], w2, h, "ti-restore-*", "복원 · 대조 · 삭제", { titlePt: 17, subPt: 14, dash: true, lineW: 3 });
+  arrow(M + EW, ys[3] + h / 2, c1, ys[3] + h / 2);
+  arrow(c1 + w1, ys[3] + h / 2, c2, ys[3] + h / 2);
+  arrow(c2 + w2 / 2, ys[0] + gh, c2 + w2 / 2, ys[3], "SSH 터널", { dash: true, labelW: 1.3 });
+}
+
+content("흐름 ④ 관측: 지표와 알림",
+  "백업과 복구 검증이 끝나면 결과를 /var/lib/ti-backup/*.json에 남기고(성공·실패 모두), textfile 수집기가 이를 node exporter가 읽는 형식(ti.prom)으로 바꾼다. "
+  + "VictoriaMetrics(ti-obs-1 :8428)는 15초마다 각 VM의 node exporter(:9100)에서 지표를 가져온다. "
+  + "vmalert가 15초마다 규칙(observability/rules/ti.yml)을 평가해 조건이 맞으면 Alertmanager(:9093)로 보내고, Alertmanager는 묶고 거른 통지를 수신기(:9099)로 보낸다. "
+  + "수신기는 notifications.jsonl과 alerts.log 파일에 적는다. 사람에게 보내지는 않는다(12/3 사용자 결정).");
+{
+  const h = 1.05, ys = [Y0 + 0.2, Y0 + 1.95, Y0 + 3.7];
+  const cw = (CW - EW - 4 * 0.4) / 4, col = (k) => M + EW + 0.4 + k * (cw + 0.4);
+  evt(M, ys[0], EW, h, "백업 · 검증 끝");
+  node(col(0), ys[0], cw, h, "결과 JSON", "ti-backup/*.json", { titlePt: 17, subPt: 13 });
+  arrow(M + EW, ys[0] + h / 2, col(0), ys[0] + h / 2);
+  evt(M, ys[1], EW, h, "15초마다", "수집");
+  node(col(0), ys[1], cw, h, "node exporter", "각 VM :9100", { titlePt: 17, subPt: 13 });
+  node(col(1), ys[1], cw, h, "VictoriaMetrics", ":8428", { titlePt: 17, subPt: 13 });
+  arrow(col(0) + cw / 2, ys[0] + h, col(0) + cw / 2, ys[1], "textfile", { labelW: 1.2 });
+  arrow(M + EW, ys[1] + h / 2, col(0), ys[1] + h / 2);
+  arrow(col(0) + cw, ys[1] + h / 2, col(1), ys[1] + h / 2);
+  evt(M, ys[2], EW, h, "15초마다", "평가");
+  node(col(1), ys[2], cw, h, "vmalert", "규칙", { titlePt: 17, subPt: 13 });
+  node(col(2), ys[2], cw, h, "Alertmanager", ":9093", { titlePt: 17, subPt: 13 });
+  node(col(3), ys[2], cw, h, "수신기", "alerts.log", { titlePt: 17, subPt: 13 });
+  arrow(M + EW, ys[2] + h / 2, col(1), ys[2] + h / 2);
+  arrow(col(1) + cw / 2, ys[1] + h, col(1) + cw / 2, ys[2], "조회", { labelW: 0.8 });
+  arrow(col(1) + cw, ys[2] + h / 2, col(2), ys[2] + h / 2);
+  arrow(col(2) + cw, ys[2] + h / 2, col(3), ys[2] + h / 2);
+}
+
+content("흐름 ⑤ 관측: 로그와 화면",
+  "로그는 한 줄이 생길 때마다가 이벤트다. 각 VM의 Fluent Bit이 journald, auditd(/var/log/audit/audit.log), Nginx 접근 로그, PostgreSQL 로그를 읽어 "
+  + "OpenSearch(ti-obs-1 :9200)의 인덱스 ti-journal, ti-audit, ti-nginx, ti-postgres로 보낸다. 보관은 14일이다. "
+  + "사람이 화면을 열면 Grafana(:3000)가 그때 VictoriaMetrics(지표)와 OpenSearch(로그)에 질의해 대시보드를 그린다. 대시보드는 observability/gen_dashboards.py가 만든다.");
+{
+  const h = 1.15, ys = [Y0 + 0.3, Y0 + 2.05, Y0 + 3.8];
+  const cw = (CW - EW - 3 * 0.5) / 3, col = (k) => M + EW + 0.5 + k * (cw + 0.5);
+  evt(M, ys[0], EW, h, "로그 한 줄");
+  node(col(0), ys[0], cw, h, "Fluent Bit", "각 VM", { titlePt: 18, subPt: 14 });
+  node(col(1), ys[0], cw, h, "OpenSearch", ":9200 · 14일", { titlePt: 18, subPt: 14 });
+  arrow(M + EW, ys[0] + h / 2, col(0), ys[0] + h / 2);
+  arrow(col(0) + cw, ys[0] + h / 2, col(1), ys[0] + h / 2);
+  evt(M, ys[1], EW, h, "화면 열기");
+  node(col(2), ys[1], cw, h, "Grafana", ":3000", { titlePt: 18, subPt: 14 });
+  arrow(M + EW, ys[1] + h / 2, col(2), ys[1] + h / 2);
+  node(col(1), ys[2], cw, h, "VictoriaMetrics", ":8428", { titlePt: 18, subPt: 14 });
+  const gx = col(2) + cw / 2;
+  elbow([[col(1) + cw, ys[0] + h / 2], [gx, ys[0] + h / 2], [gx, ys[1]]]);
+  elbow([[col(1) + cw, ys[2] + h / 2], [gx, ys[2] + h / 2], [gx, ys[1] + h]]);
 }
 
 const STACK_COLS = [{ title: "도구", w: 0.18 }, { title: "무엇인가", w: 0.44 }, { title: "여기서 맡은 일", w: 0.38 }];
