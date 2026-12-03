@@ -1,0 +1,30 @@
+2026-12-03T11:27:59.102251+09:00 ti-lb-1 systemd[1]: haproxy.service: Scheduled restart job, restart counter is at 3.
+2026-12-03T11:27:59.108834+09:00 ti-lb-1 systemd[1]: Starting haproxy.service - HAProxy Load Balancer...
+2026-12-03T11:27:59.130573+09:00 ti-lb-1 haproxy[22265]: [NOTICE]   (22265) : haproxy version is 2.8.30-0ubuntu0.24.04.2
+2026-12-03T11:27:59.131616+09:00 ti-lb-1 haproxy[22265]: [NOTICE]   (22265) : path to executable is /usr/sbin/haproxy
+2026-12-03T11:27:59.131616+09:00 ti-lb-1 haproxy[22265]: [ALERT]    (22265) : config : Cannot open configuration file/directory /etc/haproxy/haproxy.cfg : No such file or directory
+2026-12-03T11:27:59.134196+09:00 ti-lb-1 systemd[1]: haproxy.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-03T11:27:59.134328+09:00 ti-lb-1 systemd[1]: haproxy.service: Failed with result 'exit-code'.
+2026-12-03T11:27:59.134870+09:00 ti-lb-1 systemd[1]: Failed to start haproxy.service - HAProxy Load Balancer.
+2026-12-03T11:27:59.273052+09:00 ti-lb-1 systemd[1]: haproxy.service: Scheduled restart job, restart counter is at 4.
+2026-12-03T11:27:59.280049+09:00 ti-lb-1 systemd[1]: Starting haproxy.service - HAProxy Load Balancer...
+2026-12-03T11:27:59.323836+09:00 ti-lb-1 haproxy[22270]: [NOTICE]   (22270) : haproxy version is 2.8.30-0ubuntu0.24.04.2
+2026-12-03T11:27:59.323836+09:00 ti-lb-1 haproxy[22270]: [NOTICE]   (22270) : path to executable is /usr/sbin/haproxy
+2026-12-03T11:27:59.323836+09:00 ti-lb-1 haproxy[22270]: [ALERT]    (22270) : config : Cannot open configuration file/directory /etc/haproxy/haproxy.cfg : No such file or directory
+2026-12-03T11:27:59.327204+09:00 ti-lb-1 systemd[1]: haproxy.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-03T11:27:59.327304+09:00 ti-lb-1 systemd[1]: haproxy.service: Failed with result 'exit-code'.
+2026-12-03T11:27:59.328278+09:00 ti-lb-1 systemd[1]: Failed to start haproxy.service - HAProxy Load Balancer.
+2026-12-03T11:27:59.467843+09:00 ti-lb-1 systemd[1]: haproxy.service: Scheduled restart job, restart counter is at 5.
+2026-12-03T11:27:59.468896+09:00 ti-lb-1 systemd[1]: haproxy.service: Start request repeated too quickly.
+2026-12-03T11:27:59.469710+09:00 ti-lb-1 systemd[1]: haproxy.service: Failed with result 'exit-code'.
+2026-12-03T11:27:59.469927+09:00 ti-lb-1 systemd[1]: Failed to start haproxy.service - HAProxy Load Balancer.
+2026-12-03T11:28:01.887535+09:00 ti-lb-1 systemd[1]: haproxy.service: Start request repeated too quickly.
+2026-12-03T11:28:01.887547+09:00 ti-lb-1 systemd[1]: haproxy.service: Failed with result 'exit-code'.
+2026-12-03T11:28:01.887816+09:00 ti-lb-1 systemd[1]: Failed to start haproxy.service - HAProxy Load Balancer.
+2026-12-03T11:28:02.240878+09:00 ti-lb-1 systemd[1]: Starting haproxy.service - HAProxy Load Balancer...
+2026-12-03T11:28:02.298152+09:00 ti-lb-1 haproxy[22591]: [NOTICE]   (22591) : haproxy version is 2.8.30-0ubuntu0.24.04.2
+2026-12-03T11:28:02.298703+09:00 ti-lb-1 haproxy[22591]: [NOTICE]   (22591) : path to executable is /usr/sbin/haproxy
+2026-12-03T11:28:02.298703+09:00 ti-lb-1 haproxy[22591]: [WARNING]  (22591) : config : log format ignored for frontend 'metrics' since it has no log address.
+2026-12-03T11:28:02.318647+09:00 ti-lb-1 haproxy[22591]: [NOTICE]   (22591) : New worker (22593) forked
+2026-12-03T11:28:02.316223+09:00 ti-lb-1 systemd[1]: Started haproxy.service - HAProxy Load Balancer.
+2026-12-03T11:28:02.322056+09:00 ti-lb-1 haproxy[22591]: [NOTICE]   (22591) : Loading success.

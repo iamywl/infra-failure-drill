@@ -1,0 +1,74 @@
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-web-1  fluentbit 지표를 ti-web-1에서 수집하지 못한다
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-web-2  fluentbit 지표를 ti-web-2에서 수집하지 못한다
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-db-1  fluentbit 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-backup-1  fluentbit 지표를 ti-backup-1에서 수집하지 못한다
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-obs-1  fluentbit 지표를 ti-obs-1에서 수집하지 못한다
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-lb-1  fluentbit 지표를 ti-lb-1에서 수집하지 못한다
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-web-1  node 지표를 ti-web-1에서 수집하지 못한다
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-web-2  node 지표를 ti-web-2에서 수집하지 못한다
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-db-1  node 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-backup-1  node 지표를 ti-backup-1에서 수집하지 못한다
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-obs-1  node 지표를 ti-obs-1에서 수집하지 못한다
+2026-12-02 09:27:43 KST  발생  TargetDown  severity=warning  대상=ti-lb-1  node 지표를 ti-lb-1에서 수집하지 못한다
+2026-12-02 09:29:43 KST  발생  TargetDown  severity=warning  대상=ti-web-1  fluentbit 지표를 ti-web-1에서 수집하지 못한다
+2026-12-02 09:29:43 KST  발생  TargetDown  severity=warning  대상=ti-web-2  fluentbit 지표를 ti-web-2에서 수집하지 못한다
+2026-12-02 09:29:43 KST  발생  TargetDown  severity=warning  대상=ti-db-1  fluentbit 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 09:29:43 KST  발생  TargetDown  severity=warning  대상=ti-backup-1  fluentbit 지표를 ti-backup-1에서 수집하지 못한다
+2026-12-02 09:29:43 KST  발생  TargetDown  severity=warning  대상=ti-obs-1  fluentbit 지표를 ti-obs-1에서 수집하지 못한다
+2026-12-02 09:29:43 KST  발생  TargetDown  severity=warning  대상=ti-lb-1  fluentbit 지표를 ti-lb-1에서 수집하지 못한다
+2026-12-02 09:29:43 KST  해소  TargetDown  severity=warning  대상=ti-web-1  node 지표를 ti-web-1에서 수집하지 못한다
+2026-12-02 09:29:43 KST  해소  TargetDown  severity=warning  대상=ti-web-2  node 지표를 ti-web-2에서 수집하지 못한다
+2026-12-02 09:29:43 KST  해소  TargetDown  severity=warning  대상=ti-db-1  node 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 09:29:43 KST  발생  TargetDown  severity=warning  대상=ti-backup-1  node 지표를 ti-backup-1에서 수집하지 못한다
+2026-12-02 09:29:43 KST  해소  TargetDown  severity=warning  대상=ti-obs-1  node 지표를 ti-obs-1에서 수집하지 못한다
+2026-12-02 09:29:43 KST  해소  TargetDown  severity=warning  대상=ti-lb-1  node 지표를 ti-lb-1에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-web-1  fluentbit 지표를 ti-web-1에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-web-2  fluentbit 지표를 ti-web-2에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-db-1  fluentbit 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-backup-1  fluentbit 지표를 ti-backup-1에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-obs-1  fluentbit 지표를 ti-obs-1에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-lb-1  fluentbit 지표를 ti-lb-1에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-web-1  node 지표를 ti-web-1에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-web-2  node 지표를 ti-web-2에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-db-1  node 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-backup-1  node 지표를 ti-backup-1에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-obs-1  node 지표를 ti-obs-1에서 수집하지 못한다
+2026-12-02 09:30:43 KST  해소  TargetDown  severity=warning  대상=ti-lb-1  node 지표를 ti-lb-1에서 수집하지 못한다
+2026-12-02 10:44:13 KST  발생  ServiceProbeFailed  severity=critical  대상=ti-lb-1  ti-lb-1의 상태 점검(/healthz)이 실패한다
+2026-12-02 10:44:13 KST  발생  ServiceProbeFailed  severity=critical  대상=ti-web-1  ti-web-1의 상태 점검(/healthz)이 실패한다
+2026-12-02 10:44:13 KST  발생  ServiceProbeFailed  severity=critical  대상=ti-web-2  ti-web-2의 상태 점검(/healthz)이 실패한다
+2026-12-02 10:44:43 KST  발생  TargetDown  severity=warning  대상=ti-db-1  fluentbit 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 10:44:43 KST  발생  TargetDown  severity=warning  대상=ti-db-1  node 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 10:46:43 KST  해소  TargetDown  severity=warning  대상=ti-db-1  fluentbit 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 10:46:43 KST  해소  TargetDown  severity=warning  대상=ti-db-1  node 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 10:46:58 KST  발생  HighErrorRate  severity=critical  대상=ti-web-1  ti-web-1에서 5xx 응답 비율이 5%를 넘는다
+2026-12-02 10:46:58 KST  발생  HighErrorRate  severity=critical  대상=ti-web-2  ti-web-2에서 5xx 응답 비율이 5%를 넘는다
+2026-12-02 10:47:13 KST  해소  ServiceProbeFailed  severity=critical  대상=ti-lb-1  ti-lb-1의 상태 점검(/healthz)이 실패한다
+2026-12-02 10:47:13 KST  해소  ServiceProbeFailed  severity=critical  대상=ti-web-1  ti-web-1의 상태 점검(/healthz)이 실패한다
+2026-12-02 10:47:13 KST  해소  ServiceProbeFailed  severity=critical  대상=ti-web-2  ti-web-2의 상태 점검(/healthz)이 실패한다
+2026-12-02 10:47:58 KST  해소  HighErrorRate  severity=critical  대상=ti-web-1  ti-web-1에서 5xx 응답 비율이 5%를 넘는다
+2026-12-02 10:47:58 KST  해소  HighErrorRate  severity=critical  대상=ti-web-2  ti-web-2에서 5xx 응답 비율이 5%를 넘는다
+2026-12-02 10:54:24 KST  발생  PostgresDown  severity=critical  대상=ti-db-1  ti-db-1의 PostgreSQL이 질의에 응답하지 않는다
+2026-12-02 10:55:13 KST  발생  TargetDown  severity=warning  대상=ti-db-1  fluentbit 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 10:55:13 KST  발생  TargetDown  severity=warning  대상=ti-db-1  node 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 10:57:13 KST  해소  TargetDown  severity=warning  대상=ti-db-1  fluentbit 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 10:57:13 KST  해소  TargetDown  severity=warning  대상=ti-db-1  node 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 10:57:13 KST  발생  HighErrorRate  severity=critical  대상=ti-web-1  ti-web-1에서 5xx 응답 비율이 5%를 넘는다
+2026-12-02 10:57:13 KST  발생  HighErrorRate  severity=critical  대상=ti-web-2  ti-web-2에서 5xx 응답 비율이 5%를 넘는다
+2026-12-02 10:57:24 KST  해소  PostgresDown  severity=critical  대상=ti-db-1  ti-db-1의 PostgreSQL이 질의에 응답하지 않는다
+2026-12-02 10:58:13 KST  해소  HighErrorRate  severity=critical  대상=ti-web-1  ti-web-1에서 5xx 응답 비율이 5%를 넘는다
+2026-12-02 10:58:13 KST  해소  HighErrorRate  severity=critical  대상=ti-web-2  ti-web-2에서 5xx 응답 비율이 5%를 넘는다
+2026-12-02 11:01:39 KST  발생  PostgresDown  severity=critical  대상=ti-db-1  ti-db-1의 PostgreSQL이 질의에 응답하지 않는다
+2026-12-02 11:02:28 KST  발생  TargetDown  severity=warning  대상=ti-db-1  fluentbit 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 11:02:28 KST  발생  TargetDown  severity=warning  대상=ti-db-1  node 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 11:04:28 KST  해소  TargetDown  severity=warning  대상=ti-db-1  fluentbit 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 11:04:28 KST  해소  TargetDown  severity=warning  대상=ti-db-1  node 지표를 ti-db-1에서 수집하지 못한다
+2026-12-02 11:04:39 KST  해소  PostgresDown  severity=critical  대상=ti-db-1  ti-db-1의 PostgreSQL이 질의에 응답하지 않는다
+2026-12-02 11:16:22 KST  발생  CephOsdDown  severity=critical  대상=ti-backup-1  백업 저장소의 osd.1가 내려가 있다. 스스로 다시 뜨지 않는다
+2026-12-02 11:17:22 KST  해소  CephOsdDown  severity=critical  대상=ti-backup-1  백업 저장소의 osd.1가 내려가 있다. 스스로 다시 뜨지 않는다
+2026-12-02 11:18:28 KST  발생  ServiceProbeFailed  severity=critical  대상=ti-web-1  ti-web-1의 상태 점검(/healthz)이 실패한다
+2026-12-02 11:20:28 KST  해소  ServiceProbeFailed  severity=critical  대상=ti-web-1  ti-web-1의 상태 점검(/healthz)이 실패한다
+2026-12-02 11:22:09 KST  발생  PostgresDown  severity=critical  대상=ti-db-1  ti-db-1의 PostgreSQL이 질의에 응답하지 않는다
+2026-12-02 11:24:09 KST  해소  PostgresDown  severity=critical  대상=ti-db-1  ti-db-1의 PostgreSQL이 질의에 응답하지 않는다
+2026-12-02 11:27:22 KST  발생  CephOsdDown  severity=critical  대상=ti-backup-1  백업 저장소의 osd.1가 내려가 있다. 스스로 다시 뜨지 않는다
+2026-12-02 11:29:22 KST  해소  CephOsdDown  severity=critical  대상=ti-backup-1  백업 저장소의 osd.1가 내려가 있다. 스스로 다시 뜨지 않는다

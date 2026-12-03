@@ -1,0 +1,5 @@
+{
+  "sha256": "8062ce15383c89b5f252ca07ea7b4ff3afd50aceb9fd018ac1e4f1156e351b15",
+  "stat": "postgres:postgres 640 5641",
+  "restore_exit_code": 0
+}

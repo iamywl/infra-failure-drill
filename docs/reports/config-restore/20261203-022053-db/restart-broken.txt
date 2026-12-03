@@ -1,0 +1,2 @@
+Job for postgresql@16-main.service failed because the service did not take the steps required by its unit configuration.
+See "systemctl status postgresql@16-main.service" and "journalctl -xeu postgresql@16-main.service" for details.

@@ -1,0 +1,74 @@
+{
+  "run_id": "20261203-021631",
+  "target": "lb",
+  "host": "ti-lb-1",
+  "file": "/etc/haproxy/haproxy.cfg",
+  "unit": "haproxy",
+  "snapshot": {
+    "short_id": "ec7dc509",
+    "time": "2026-12-03T03:07:18.980992186+09:00",
+    "paths": [
+      "/etc"
+    ]
+  },
+  "fresh_backup_taken": false,
+  "operator_delay_s": 5.0,
+  "config_rto_s": 9.8,
+  "outage_observed_s": 3.9,
+  "segments_s": {
+    "break_to_restart": 5.7,
+    "restart_to_detected": 0.2,
+    "restart_command": 0.5,
+    "detected_to_restore_start": 0.7,
+    "restore": 1.4,
+    "restore_end_to_service_start": 0.7,
+    "service_restart_command": 0.8,
+    "service_end_to_normal": 0.4
+  },
+  "restart": {
+    "restart_while_broken_rc": 1,
+    "first_restart_after_restore_rc": 1,
+    "retried_after_reset_failed": true
+  },
+  "file_check": {
+    "sha256_before": "927cc9b34d0e808131724f560aaf1fb8c9b607c01c8c5186133d04a74bd218a8",
+    "sha256_after": "927cc9b34d0e808131724f560aaf1fb8c9b607c01c8c5186133d04a74bd218a8",
+    "sha256_match": true,
+    "stat_before": "root:root 644 1266",
+    "stat_after": "root:root 644 1266",
+    "stat_match": true
+  },
+  "load": {
+    "sent": 182,
+    "ok": 163,
+    "failed": 19,
+    "failed_by_status": {
+      "0": 19
+    },
+    "failed_before_break": 0,
+    "first_failed_send_after_break_s": 5.7,
+    "last_failed_send_after_break_s": 9.3,
+    "failure_window_s": 3.6
+  },
+  "wal_resume": null,
+  "archiver_before": null,
+  "archiver_after": null,
+  "smoke_before": {
+    "passed": 21,
+    "failed": 0,
+    "absent": 0
+  },
+  "smoke_after": {
+    "passed": 21,
+    "failed": 0,
+    "absent": 0
+  },
+  "smoke_after_rc": 0,
+  "drift_after_rc": 0,
+  "drift_after": {
+    "drift": false,
+    "changed_tasks": 0,
+    "failed_tasks": 0
+  },
+  "alerts_after_break": []
+}

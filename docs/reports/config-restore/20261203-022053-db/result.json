@@ -1,0 +1,90 @@
+{
+  "run_id": "20261203-022053",
+  "target": "db",
+  "host": "ti-db-1",
+  "file": "/etc/postgresql/16/main/pg_hba.conf",
+  "unit": "postgresql@16-main",
+  "snapshot": {
+    "short_id": "e9b65ab8",
+    "time": "2026-12-03T03:07:35.180970553+09:00",
+    "paths": [
+      "/etc"
+    ]
+  },
+  "fresh_backup_taken": false,
+  "operator_delay_s": 5.0,
+  "config_rto_s": 11.8,
+  "outage_observed_s": 5.9,
+  "segments_s": {
+    "break_to_restart": 5.6,
+    "restart_to_detected": 0.2,
+    "restart_command": 0.8,
+    "detected_to_restore_start": 1.0,
+    "restore": 1.3,
+    "restore_end_to_service_start": 0.7,
+    "service_restart_command": 2.6,
+    "service_end_to_normal": 0.4
+  },
+  "restart": {
+    "restart_while_broken_rc": 1,
+    "first_restart_after_restore_rc": 0,
+    "retried_after_reset_failed": false
+  },
+  "file_check": {
+    "sha256_before": "8062ce15383c89b5f252ca07ea7b4ff3afd50aceb9fd018ac1e4f1156e351b15",
+    "sha256_after": "8062ce15383c89b5f252ca07ea7b4ff3afd50aceb9fd018ac1e4f1156e351b15",
+    "sha256_match": true,
+    "stat_before": "postgres:postgres 640 5641",
+    "stat_after": "postgres:postgres 640 5641",
+    "stat_match": true
+  },
+  "load": {
+    "sent": 194,
+    "ok": 176,
+    "failed": 18,
+    "failed_by_status": {
+      "503": 18
+    },
+    "failed_before_break": 0,
+    "first_failed_send_after_break_s": 5.8,
+    "last_failed_send_after_break_s": 9.2,
+    "failure_window_s": 3.4
+  },
+  "wal_resume": {
+    "switched_wal": "00000002000000000000008A",
+    "archived": true,
+    "seconds_switch_to_archived": 0.4
+  },
+  "archiver_before": {
+    "archived_count": 71,
+    "failed_count": 0,
+    "last_archived_wal": "000000020000000000000085",
+    "last_archived_time": 1796264453.821241,
+    "ready_files": 0
+  },
+  "archiver_after": {
+    "archived_count": 75,
+    "failed_count": 0,
+    "last_archived_wal": "00000002000000000000008A",
+    "last_archived_time": 1796264504.585479,
+    "ready_files": 0
+  },
+  "smoke_before": {
+    "passed": 21,
+    "failed": 0,
+    "absent": 0
+  },
+  "smoke_after": {
+    "passed": 21,
+    "failed": 0,
+    "absent": 0
+  },
+  "smoke_after_rc": 0,
+  "drift_after_rc": 0,
+  "drift_after": {
+    "drift": false,
+    "changed_tasks": 0,
+    "failed_tasks": 0
+  },
+  "alerts_after_break": []
+}

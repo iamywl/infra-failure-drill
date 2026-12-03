@@ -1,0 +1,2 @@
+2026-12-03T11:21:28.471972+09:00 ti-lb-1 haproxy[15319]: Server app/ti-web-2 is DOWN, reason: Layer7 wrong status, code: 503, info: "SERVICE UNAVAILABLE", check duration: 2ms. 1 active and 0 backup servers left. 0 sessions active, 0 requeued, 0 remaining in queue.
+2026-12-03T11:21:32.531264+09:00 ti-lb-1 haproxy[15319]: Server app/ti-web-2 is UP, reason: Layer7 check passed, code: 200, check duration: 39ms. 2 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.

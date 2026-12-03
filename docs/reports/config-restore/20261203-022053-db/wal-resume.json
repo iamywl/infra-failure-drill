@@ -1,0 +1,5 @@
+{
+  "switched_wal": "00000002000000000000008A",
+  "archived": true,
+  "seconds_switch_to_archived": 0.4
+}

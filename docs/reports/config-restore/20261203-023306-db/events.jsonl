@@ -1,0 +1,9 @@
+{"event":"break","t":1796265214.397657865}
+{"event":"restart_issued","t":1796265220.074026925}
+{"event":"restart_returned","t":1796265220.781597038}
+{"event":"detected","t":1796265220.310822763}
+{"event":"restore_start","t":1796265221.144139398}
+{"event":"restore_end","t":1796265222.471371660}
+{"event":"service_start","t":1796265223.118625475}
+{"event":"service_end","t":1796265225.736374176}
+{"event":"normal","t":1796265226.471625546}

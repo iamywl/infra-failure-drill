@@ -1,0 +1,21 @@
+2026-12-03T11:33:40.098221+09:00 ti-db-1 systemd[1]: Stopping postgresql@16-main.service - PostgreSQL Cluster 16-main...
+2026-12-03T11:33:40.252103+09:00 ti-db-1 systemd[1]: postgresql@16-main.service: Deactivated successfully.
+2026-12-03T11:33:40.252259+09:00 ti-db-1 systemd[1]: Stopped postgresql@16-main.service - PostgreSQL Cluster 16-main.
+2026-12-03T11:33:40.252309+09:00 ti-db-1 systemd[1]: postgresql@16-main.service: Consumed 8.946s CPU time.
+2026-12-03T11:33:40.257191+09:00 ti-db-1 systemd[1]: Starting postgresql@16-main.service - PostgreSQL Cluster 16-main...
+2026-12-03T11:33:40.409926+09:00 ti-db-1 postgresql@16-main[49026]: Error: /usr/lib/postgresql/16/bin/pg_ctl /usr/lib/postgresql/16/bin/pg_ctl start -D /var/lib/postgresql/16/main -l /var/log/postgresql/postgresql-16-main.log -s -o  -c config_file="/etc/postgresql/16/main/postgresql.conf"  exited with status 1:
+2026-12-03T11:33:40.409926+09:00 ti-db-1 postgresql@16-main[49026]: 2026-12-03 11:33:40.351 KST [49031] LOG:  starting PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+2026-12-03T11:33:40.409926+09:00 ti-db-1 postgresql@16-main[49026]: 2026-12-03 11:33:40.351 KST [49031] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+2026-12-03T11:33:40.409926+09:00 ti-db-1 postgresql@16-main[49026]: 2026-12-03 11:33:40.351 KST [49031] LOG:  listening on IPv6 address "::", port 5432
+2026-12-03T11:33:40.409926+09:00 ti-db-1 postgresql@16-main[49026]: 2026-12-03 11:33:40.353 KST [49031] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-03T11:33:40.409926+09:00 ti-db-1 postgresql@16-main[49026]: 2026-12-03 11:33:40.357 KST [49031] LOG:  invalid connection type "hostbroken"
+2026-12-03T11:33:40.409926+09:00 ti-db-1 postgresql@16-main[49026]: 2026-12-03 11:33:40.357 KST [49031] CONTEXT:  line 107 of configuration file "/etc/postgresql/16/main/pg_hba.conf"
+2026-12-03T11:33:40.409926+09:00 ti-db-1 postgresql@16-main[49026]: 2026-12-03 11:33:40.357 KST [49031] FATAL:  could not load /etc/postgresql/16/main/pg_hba.conf
+2026-12-03T11:33:40.409926+09:00 ti-db-1 postgresql@16-main[49026]: 2026-12-03 11:33:40.359 KST [49031] LOG:  database system is shut down
+2026-12-03T11:33:40.409926+09:00 ti-db-1 postgresql@16-main[49026]: pg_ctl: could not start server
+2026-12-03T11:33:40.409926+09:00 ti-db-1 postgresql@16-main[49026]: Examine the log output.
+2026-12-03T11:33:40.413214+09:00 ti-db-1 systemd[1]: postgresql@16-main.service: Can't open PID file /run/postgresql/16-main.pid (yet?) after start: No such file or directory
+2026-12-03T11:33:40.413702+09:00 ti-db-1 systemd[1]: postgresql@16-main.service: Failed with result 'protocol'.
+2026-12-03T11:33:40.419100+09:00 ti-db-1 systemd[1]: Failed to start postgresql@16-main.service - PostgreSQL Cluster 16-main.
+2026-12-03T11:33:43.460218+09:00 ti-db-1 systemd[1]: Starting postgresql@16-main.service - PostgreSQL Cluster 16-main...
+2026-12-03T11:33:45.728687+09:00 ti-db-1 systemd[1]: Started postgresql@16-main.service - PostgreSQL Cluster 16-main.

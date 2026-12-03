@@ -1,0 +1,2 @@
+Job for haproxy.service failed because the control process exited with error code.
+See "systemctl status haproxy.service" and "journalctl -xeu haproxy.service" for details.

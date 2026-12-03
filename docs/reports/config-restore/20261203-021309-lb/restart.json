@@ -1,0 +1,5 @@
+{
+  "restart_while_broken_rc": 1,
+  "first_restart_after_restore_rc": 1,
+  "retried_after_reset_failed": true
+}

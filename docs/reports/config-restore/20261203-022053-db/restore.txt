@@ -1,0 +1,2 @@
+restoring <Snapshot e9b65ab8 of [/etc] at 2026-12-03 03:07:35.180970553 +0900 KST by root@ti-db-1> to /
+Summary: Restored 5 / 1 files/dirs (5.509 KiB / 5.509 KiB) in 0:00

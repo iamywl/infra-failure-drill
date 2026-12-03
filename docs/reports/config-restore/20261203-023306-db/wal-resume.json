@@ -1,0 +1,5 @@
+{
+  "switched_wal": "0000000200000000000000A4",
+  "archived": true,
+  "seconds_switch_to_archived": 0.4
+}

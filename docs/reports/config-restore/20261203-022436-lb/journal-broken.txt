@@ -1,0 +1,26 @@
+activating
+2026-12-03T11:25:10+09:00 ti-lb-1 haproxy[19559]: [NOTICE]   (19559) : path to executable is /usr/sbin/haproxy
+2026-12-03T11:25:10+09:00 ti-lb-1 haproxy[19559]: [ALERT]    (19559) : config : Cannot open configuration file/directory /etc/haproxy/haproxy.cfg : No such file or directory
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: haproxy.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: haproxy.service: Failed with result 'exit-code'.
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: Failed to start haproxy.service - HAProxy Load Balancer.
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: haproxy.service: Scheduled restart job, restart counter is at 3.
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: Starting haproxy.service - HAProxy Load Balancer...
+2026-12-03T11:25:10+09:00 ti-lb-1 haproxy[19611]: [NOTICE]   (19611) : haproxy version is 2.8.30-0ubuntu0.24.04.2
+2026-12-03T11:25:10+09:00 ti-lb-1 haproxy[19611]: [NOTICE]   (19611) : path to executable is /usr/sbin/haproxy
+2026-12-03T11:25:10+09:00 ti-lb-1 haproxy[19611]: [ALERT]    (19611) : config : Cannot open configuration file/directory /etc/haproxy/haproxy.cfg : No such file or directory
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: haproxy.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: haproxy.service: Failed with result 'exit-code'.
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: Failed to start haproxy.service - HAProxy Load Balancer.
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: haproxy.service: Scheduled restart job, restart counter is at 4.
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: Starting haproxy.service - HAProxy Load Balancer...
+2026-12-03T11:25:10+09:00 ti-lb-1 haproxy[19616]: [NOTICE]   (19616) : haproxy version is 2.8.30-0ubuntu0.24.04.2
+2026-12-03T11:25:10+09:00 ti-lb-1 haproxy[19616]: [NOTICE]   (19616) : path to executable is /usr/sbin/haproxy
+2026-12-03T11:25:10+09:00 ti-lb-1 haproxy[19616]: [ALERT]    (19616) : config : Cannot open configuration file/directory /etc/haproxy/haproxy.cfg : No such file or directory
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: haproxy.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: haproxy.service: Failed with result 'exit-code'.
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: Failed to start haproxy.service - HAProxy Load Balancer.
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: haproxy.service: Scheduled restart job, restart counter is at 5.
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: haproxy.service: Start request repeated too quickly.
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: haproxy.service: Failed with result 'exit-code'.
+2026-12-03T11:25:10+09:00 ti-lb-1 systemd[1]: Failed to start haproxy.service - HAProxy Load Balancer.
