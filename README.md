@@ -70,8 +70,8 @@ make down             # 전부 삭제
 
 ## 문서
 
-- **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (초록, 배경 개념, 배경 지식 → 문제 인식 → 솔루션 → 평가의 순서, 참고 문헌, 부록. 도해 위주로 쓴 본문에 그림 113개, 세부 표와 설명은 부록 E)
-- 발표 자료: [deliverables/infra-failure-drill-slides.pptx](deliverables/infra-failure-drill-slides.pptx) (63장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
+- **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (초록, 배경 개념, 배경 지식 → 문제 인식 → 솔루션 → 평가의 순서, 참고 문헌, 부록. 도해 위주로 쓴 본문에 그림 116개, 세부 표와 설명은 부록 E)
+- 발표 자료: [deliverables/infra-failure-drill-slides.pptx](deliverables/infra-failure-drill-slides.pptx) (66장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
 - 단계별 기록: [docs/stages/](docs/stages/README.md)
 - 트러블슈팅: `docs/troubleshooting/`
 - 그림(생성 코드 포함): [docs/figures/](docs/figures/README.md)
