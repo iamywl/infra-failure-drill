@@ -44,7 +44,7 @@ lint: ## 코드 정적 검사
 	terraform -chdir=terraform fmt -check -recursive
 	$(TF) validate
 	yamllint -s .
-	cd $(ANSIBLE_DIR) && ansible-lint site.yml restore-verify.yml pitr-restore.yml security-audit.yml rolling-patch.yml
+	cd $(ANSIBLE_DIR) && ansible-lint site.yml restore-verify.yml pitr-restore.yml security-audit.yml rolling-patch.yml key-restore-check.yml
 	shellcheck scripts/*.sh backup/*.sh chaos/*.sh
 
 alerts: ## 울린 알림 보기(받은 시각과 함께, 최근 30건)

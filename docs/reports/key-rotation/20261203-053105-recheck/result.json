@@ -1,0 +1,107 @@
+{
+  "run_id": "20261203-053105",
+  "scenario": "C 키 교체 뒤 과거 백업 복구",
+  "rotation": {
+    "old_key_file": "ansible/.secrets/walg_encryption_key.v1",
+    "old_fingerprint": "e7257c06602e",
+    "new_fingerprint": "f06055adccd7",
+    "apply_seconds": 56.2,
+    "wal_archived_with_new_key_at_check": "0000000F000000010000001F",
+    "full_backup_in_rotation": "건너뜀(1차 실험)"
+  },
+  "backups": {},
+  "snapshots": {
+    "p1": {
+      "t": "2026-12-03T05:05:00.853383Z",
+      "count": 8312,
+      "max_id": 8491,
+      "digest": "f755fe6d5a247966ca9f5904355ba9bf"
+    },
+    "p4": {
+      "t": "2026-12-03T05:31:07.882931Z",
+      "count": 9109,
+      "max_id": 9288,
+      "digest": "7686397cd5362a1e3a2236ce4df29f45"
+    }
+  },
+  "cases": [
+    {
+      "case": "r1-v2-keyring-latest",
+      "key": "V2 + 옛 키 목록",
+      "backup": "LATEST",
+      "target": "latest(저장소의 마지막 WAL까지)",
+      "hypothesis": "옛 키 목록이 있으면 V1으로 암호화된 이력 파일도 읽혀 최신까지 복원된다",
+      "expected_outcome": "restored",
+      "outcome": "restored",
+      "hypothesis_held": true,
+      "fetch_exit_code": 0,
+      "fetch_seconds": 5.6,
+      "restore_seconds": 9.6,
+      "expected": {
+        "count": 9109,
+        "digest": "7686397cd5362a1e3a2236ce4df29f45",
+        "max_id": 9288,
+        "t": "2026-12-03T05:31:07.882931Z"
+      },
+      "restored": {
+        "count_le_max_id": 9109,
+        "digest_le_max_id": "7686397cd5362a1e3a2236ce4df29f45",
+        "max_id": 9288,
+        "timeline": 16,
+        "total_rows": 9109
+      },
+      "evidence": [
+        "ERROR: 2026/12/03 14:32:06.414955 Archive '0000000F0000000100000030' does not exist.",
+        "2026-12-03 05:32:06.419 UTC [1673] LOG:  redo done at 1/2F000148 system usage: CPU: user: 0.00 s, system: 0.01 s, elapsed: 0.37 s",
+        "ERROR: 2026/12/03 14:32:06.606898 Archive '00000010.history' does not exist.",
+        "ERROR: 2026/12/03 14:32:06.701735 corrupted chunk",
+        "ti-wal-restore: 0000000F.history 를 보관된 옛 키로 내려받았다.",
+        "2026-12-03 05:32:06.775 UTC [1673] LOG:  archive recovery complete"
+      ]
+    },
+    {
+      "case": "r2-v2-keyring-v1-backup",
+      "key": "V2 + 옛 키 목록",
+      "backup": "base_0000000F0000000100000014",
+      "target": "2026-12-03T05:05:00.853383Z",
+      "hypothesis": "옛 키 목록은 WAL에만 쓰인다. V1 전체 백업 내려받기는 V2 키로 실패한다(남은 한계)",
+      "expected_outcome": "not writable",
+      "outcome": "fetch_failed",
+      "hypothesis_held": true,
+      "fetch_exit_code": 137,
+      "fetch_seconds": 330.3,
+      "restore_seconds": 330.3,
+      "expected": {
+        "count": 8312,
+        "digest": "f755fe6d5a247966ca9f5904355ba9bf",
+        "max_id": 8491,
+        "t": "2026-12-03T05:05:00.853383Z"
+      },
+      "restored": {},
+      "evidence": [
+        "ERROR: 2026/12/03 14:32:15.781670 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk",
+        "ERROR: 2026/12/03 14:33:15.879327 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk",
+        "ERROR: 2026/12/03 14:35:15.922528 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk"
+      ]
+    }
+  ],
+  "loadgen": {},
+  "archiver": {
+    "failed_before": 0,
+    "failed_after": 0,
+    "detail": {
+      "0-before": {
+        "archived": 47,
+        "failed": 0,
+        "last_archived_wal": "0000000F000000010000002F",
+        "last_failed_wal": null
+      },
+      "2-after": {
+        "archived": 47,
+        "failed": 0,
+        "last_archived_wal": "0000000F000000010000002F",
+        "last_failed_wal": null
+      }
+    }
+  }
+}

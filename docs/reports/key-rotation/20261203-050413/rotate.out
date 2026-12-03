@@ -1,0 +1,9 @@
+[1/5] 지금 키 보관
+  옛 키 → /home/ywlee/infra-failure-drill/ansible/.secrets/walg_encryption_key.v1 (지문 e7257c06602e)
+[2/5] 새 키 생성
+  새 키 지문 f06055adccd7
+[3/5] DB 서버에 반영 (site.yml --limit db)
+[4/5] 반영 확인
+  DB 서버 키 지문 f06055adccd7, WAL 0000000F000000010000001F 새 키로 보관 완료(보관 실패 증가 없음)
+[5/5] 전체 백업 건너뜀(--skip-full-backup). 다음 전체 백업 전까지는 새 키만으로 복원할 수 있는 백업이 없다.
+{"old_key_file":"ansible/.secrets/walg_encryption_key.v1","old_fingerprint":"e7257c06602e","new_fingerprint":"f06055adccd7","apply_started":1796274316.706481926,"apply_finished":1796274372.869827241,"wal_segment_after":"0000000F000000010000001F","full_backup":""}

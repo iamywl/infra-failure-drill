@@ -132,6 +132,16 @@
           PGDATA={{ pgdata }}
       no_log: true
 
+    # 키 교체 전에 옛 키로 암호화된 WAL·타임라인 이력 파일을 읽는 데 쓴다(ti-wal-restore, 트러블슈팅 013).
+    - name: 옛 암호화 키 목록 배포
+      ansible.builtin.copy:
+        dest: /etc/wal-g/keyring
+        owner: root
+        group: postgres
+        mode: "0640"
+        content: "{{ '' if inject_fault | default('') == 'wrong_key' else walg_keyring_content }}"
+      no_log: true
+
     - name: WAL-G 실행 래퍼 배포
       ansible.builtin.copy:
         dest: /usr/local/bin/walg

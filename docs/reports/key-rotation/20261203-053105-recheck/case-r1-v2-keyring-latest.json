@@ -1,0 +1,67 @@
+{
+  "backup_requested": "LATEST",
+  "case": "r1-v2-keyring-latest",
+  "expected": {
+    "count": 9109,
+    "digest": "7686397cd5362a1e3a2236ce4df29f45",
+    "max_id": 9288,
+    "t": "2026-12-03T05:31:07.882931Z"
+  },
+  "fetch": {
+    "exit_code": "0",
+    "output_tail": [
+      "INFO: 2026/12/03 14:31:59.198798 Selecting the latest backup...",
+      "INFO: 2026/12/03 14:31:59.199752 Backup to fetch will be searched in storages: [default]",
+      "INFO: 2026/12/03 14:31:59.212825 LATEST backup is: 'base_0000000F000000010000002B'",
+      "INFO: 2026/12/03 14:32:04.443389 Finished extraction of part_001.tar.lz4",
+      "INFO: 2026/12/03 14:32:04.498112 Finished extraction of pg_control.tar.lz4",
+      "INFO: 2026/12/03 14:32:04.521861 Finished extraction of backup_label.tar.lz4",
+      "INFO: 2026/12/03 14:32:04.522002 ",
+      "Backup extraction complete."
+    ],
+    "seconds": "5.6"
+  },
+  "key": "V2 + \uc61b \ud0a4 \ubaa9\ub85d",
+  "matches_expected": true,
+  "pg_log_tail": [
+    "ti-wal-restore: 0000000F.history \ub97c \ubcf4\uad00\ub41c \uc61b \ud0a4\ub85c \ub0b4\ub824\ubc1b\uc558\ub2e4.",
+    "2026-12-03 05:32:05.913 UTC [1673] LOG:  restored log file \"0000000F.history\" from archive",
+    "2026-12-03 05:32:06.006 UTC [1673] LOG:  restored log file \"0000000F000000010000002B\" from archive",
+    "2026-12-03 05:32:06.045 UTC [1673] LOG:  redo starts at 1/2B000028",
+    "2026-12-03 05:32:06.087 UTC [1673] LOG:  restored log file \"0000000F000000010000002C\" from archive",
+    "2026-12-03 05:32:06.116 UTC [1673] LOG:  completed backup recovery with redo LSN 1/2B000028 and end LSN 1/2B003088",
+    "2026-12-03 05:32:06.116 UTC [1673] LOG:  consistent recovery state reached at 1/2B003088",
+    "2026-12-03 05:32:06.117 UTC [1670] LOG:  database system is ready to accept read-only connections",
+    "2026-12-03 05:32:06.148 UTC [1673] LOG:  restored log file \"0000000F000000010000002D\" from archive",
+    "2026-12-03 05:32:06.212 UTC [1673] LOG:  restored log file \"0000000F000000010000002E\" from archive",
+    "2026-12-03 05:32:06.274 UTC [1673] LOG:  restored log file \"0000000F000000010000002F\" from archive",
+    "ERROR: 2026/12/03 14:32:06.355299 Archive '0000000F0000000100000030' does not exist.",
+    "ERROR: 2026/12/03 14:32:06.414955 Archive '0000000F0000000100000030' does not exist.",
+    "2026-12-03 05:32:06.419 UTC [1673] LOG:  redo done at 1/2F000148 system usage: CPU: user: 0.00 s, system: 0.01 s, elapsed: 0.37 s",
+    "2026-12-03 05:32:06.419 UTC [1673] LOG:  last completed transaction was at log time 2026-12-03 05:20:08.975531+00",
+    "2026-12-03 05:32:06.491 UTC [1673] LOG:  restored log file \"0000000F000000010000002F\" from archive",
+    "ERROR: 2026/12/03 14:32:06.606898 Archive '00000010.history' does not exist.",
+    "2026-12-03 05:32:06.609 UTC [1673] LOG:  selected new timeline ID: 16",
+    "ERROR: 2026/12/03 14:32:06.701735 corrupted chunk",
+    "ti-wal-restore: 0000000F.history \ub97c \ubcf4\uad00\ub41c \uc61b \ud0a4\ub85c \ub0b4\ub824\ubc1b\uc558\ub2e4.",
+    "2026-12-03 05:32:06.771 UTC [1673] LOG:  restored log file \"0000000F.history\" from archive",
+    "2026-12-03 05:32:06.775 UTC [1673] LOG:  archive recovery complete",
+    "2026-12-03 05:32:06.777 UTC [1671] LOG:  checkpoint starting: end-of-recovery immediate wait",
+    "2026-12-03 05:32:06.802 UTC [1671] LOG:  checkpoint complete: wrote 10 buffers (0.1%); 0 WAL file(s) added, 0 removed, 5 recycled; write=0.003 s, sync=0.004 s, total=0.027 s; sync files=7, longest=0.002 s, average=0.001 s; distance=81920 kB, estimate=81920 kB; lsn=1/30000028, redo lsn=1/30000028",
+    "2026-12-03 05:32:06.809 UTC [1670] LOG:  database system is ready to accept connections"
+  ],
+  "replay": {
+    "attempted": true,
+    "final_state": "f"
+  },
+  "restore_seconds": "9.6",
+  "restored": {
+    "count_le_max_id": 9109,
+    "digest_le_max_id": "7686397cd5362a1e3a2236ce4df29f45",
+    "max_id": 9288,
+    "timeline": 16,
+    "total_rows": 9109
+  },
+  "target_time": "latest(\uc800\uc7a5\uc18c\uc758 \ub9c8\uc9c0\ub9c9 WAL\uae4c\uc9c0)",
+  "writable": true
+}

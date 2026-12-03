@@ -1,0 +1,283 @@
+---
+# 시나리오 C(키 교체 뒤 복구)의 한 경우: 정해 준 키·백업·목표 시각으로 격리 VM에 복원해 보고 결과를 남긴다.
+# 직접 실행하지 않고 chaos/key-rotation-restore.sh가 격리 VM을 만든 뒤 경우마다 한 번씩 부른다.
+# 운영 DB는 건드리지 않는다(읽기 전용 S3 계정으로 내려받기만 한다).
+#
+# 복원이 실패해도 플레이북은 실패로 끝나지 않는다. 실패도 측정 결과다(어느 단계에서, 종료 코드 몇으로, 몇 초 만에).
+# 플레이북이 실패로 끝나는 것은 VM 접속이나 터널 같은 실험 장치가 고장 났을 때뿐이다.
+#
+# 필요한 변수(-e):
+#   case_name      경우 이름(결과에 그대로 남는다)
+#   key_file       복원에 쓸 WAL-G 암호화 키가 든 파일(호스트 경로). 키를 명령줄에 쓰지 않으려고 파일로 받는다.
+#   key_label      결과에 남길 키 이름(V1, V2, 틀린 키). 키 값 자체는 남기지 않는다.
+#   expected_file  비교 기준(운영 DB에서 같은 시점에 잰 건수·최대 id·요약값 JSON)
+#   result_file    결과 JSON 경로
+# 선택 변수:
+#   backup_name    내려받을 백업 이름(기본 LATEST)
+#   target_time    UTC ISO 8601(…T…Z). 비우면 저장소에 있는 마지막 WAL까지 재생한다.
+#   use_keyring    true면 보관된 옛 키 목록(/etc/wal-g/keyring)도 둔다. 운영 구성과 같다(트러블슈팅 013).
+#                  기본 false: 정해 준 키 하나만으로 복원되는지 본다.
+
+- name: 격리 VM을 인벤토리에 추가
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: 격리 VM 등록
+      ansible.builtin.add_host:
+        name: ti-restore-1
+        groups: restore
+        ansible_host: "{{ restore_ip | default('192.168.81.10') }}"
+        # 이 SSH 연결이 살아 있는 동안에만 VM의 127.0.0.1:18080을 S3 게이트웨이로 이어 준다(restore-verify.yml과 같다).
+        ansible_ssh_extra_args: "-R 18080:{{ s3_host }}:{{ s3_port }}"
+
+- name: 정해 준 키로 복원 시도
+  hosts: restore
+  become: true
+  gather_facts: false
+  vars:
+    ref_host: "{{ groups['db'][0] }}"
+    backup_name: LATEST
+    target_time: ""
+    use_keyring: false
+    expected: "{{ lookup('ansible.builtin.file', expected_file) | from_json }}"
+    pgdata: "/var/lib/postgresql/{{ pg_version }}/main"
+    pglog: "/var/log/postgresql/postgresql-{{ pg_version }}-main.log"
+    psql_restored: "psql -X -q -At -v ON_ERROR_STOP=1 -d {{ app_db_name }}"
+  tasks:
+    - name: 목표 시각 형식 확인
+      ansible.builtin.assert:
+        that:
+          - target_time is match('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$')
+        fail_msg: "target_time은 UTC, ISO 8601 형식이어야 한다. 받은 값: {{ target_time }}"
+      when: target_time | length > 0
+
+    - name: SSH 접속 대기
+      ansible.builtin.wait_for_connection:
+        timeout: 180
+
+    - name: Cloud-init 완료 대기
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: 터널을 통해 S3 게이트웨이에 닿는지 확인
+      ansible.builtin.uri:
+        url: http://127.0.0.1:18080
+        status_code: 200
+
+    - name: WAL-G 설정 디렉터리 생성
+      ansible.builtin.file:
+        path: /etc/wal-g
+        state: directory
+        owner: root
+        group: postgres
+        mode: "0750"
+
+    # 읽기 전용 계정(restore)의 키를 쓴다. 이 VM에서는 백업을 지우거나 덮어쓸 수 없다.
+    - name: WAL-G 환경 파일 배포(이 경우의 키)
+      ansible.builtin.copy:
+        dest: /etc/wal-g/env
+        owner: root
+        group: postgres
+        mode: "0640"
+        content: |
+          AWS_ACCESS_KEY_ID={{ s3_users.restore.access_key }}
+          AWS_SECRET_ACCESS_KEY={{ s3_users.restore.secret_key }}
+          AWS_ENDPOINT=http://127.0.0.1:18080
+          AWS_REGION=us-east-1
+          AWS_S3_FORCE_PATH_STYLE=true
+          WALG_S3_PREFIX=s3://{{ s3_users.walg.bucket }}/{{ ref_host }}
+          WALG_LIBSODIUM_KEY={{ lookup('ansible.builtin.file', key_file) | trim }}
+          WALG_LIBSODIUM_KEY_TRANSFORM=none
+          PGHOST=/var/run/postgresql
+          PGUSER=postgres
+          PGDATA={{ pgdata }}
+      no_log: true
+
+    - name: 옛 암호화 키 목록 배포(use_keyring일 때만 내용이 있다)
+      ansible.builtin.copy:
+        dest: /etc/wal-g/keyring
+        owner: root
+        group: postgres
+        mode: "0640"
+        content: "{{ walg_keyring_content if use_keyring | bool else '' }}"
+      no_log: true
+
+    - name: WAL-G 실행 래퍼 배포
+      ansible.builtin.copy:
+        dest: /usr/local/bin/walg
+        owner: root
+        group: root
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          set -a
+          . /etc/wal-g/env
+          set +a
+          exec /usr/local/bin/wal-g "$@"
+
+    # 운영 복구와 같은 restore_command 래퍼(트러블슈팅 012).
+    - name: WAL 복구 래퍼 배포
+      ansible.builtin.copy:
+        src: roles/walg/files/ti-wal-restore
+        dest: /usr/local/bin/ti-wal-restore
+        owner: root
+        group: root
+        mode: "0755"
+
+    # 앞 경우의 흔적을 지운다. 같은 VM을 여러 경우에 다시 쓰므로 매번 빈 데이터 디렉터리에서 시작한다.
+    - name: PostgreSQL 중지
+      ansible.builtin.systemd_service:
+        name: "postgresql@{{ pg_version }}-main"
+        state: stopped
+
+    - name: 앞 경우의 데이터 디렉터리와 복구 설정 삭제
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ pgdata }}"
+        - "/etc/postgresql/{{ pg_version }}/main/conf.d/90-restore.conf"
+
+    - name: 데이터 디렉터리 생성
+      ansible.builtin.file:
+        path: "{{ pgdata }}"
+        state: directory
+        owner: postgres
+        group: postgres
+        mode: "0700"
+
+    - name: PostgreSQL 로그 비우기(이 경우의 로그만 남긴다)
+      ansible.builtin.copy:
+        dest: "{{ pglog }}"
+        content: ""
+        owner: postgres
+        group: adm
+        mode: "0640"
+
+    - name: 시각 기록 - 백업 내려받기 시작
+      ansible.builtin.set_fact:
+        t_fetch_start: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+    # 키가 맞지 않으면 WAL-G는 바로 끝내지 않고 다시 시도한다. 운영과 같은 제한 시간(walg_fetch_timeout)으로 끊는다.
+    - name: 백업 내려받기
+      ansible.builtin.shell:
+        # pipefail: 파이프 앞 명령(timeout, wal-g)의 종료 코드를 받는다.
+        cmd: >-
+          set -o pipefail;
+          timeout --kill-after=30 {{ walg_fetch_timeout }} /usr/local/bin/walg backup-fetch {{ pgdata }} {{ backup_name }} 2>&1
+          | tail -n 15
+        executable: /bin/bash
+      become_user: postgres
+      register: fetch
+      changed_when: true
+      failed_when: false
+
+    - name: 시각 기록 - 백업 내려받기 끝
+      ansible.builtin.set_fact:
+        t_fetch_end: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+
+    - name: 내려받기가 성공했을 때만 WAL 재생
+      when: fetch.rc == 0
+      block:
+        - name: 복구 설정 배포
+          ansible.builtin.copy:
+            dest: "/etc/postgresql/{{ pg_version }}/main/conf.d/90-restore.conf"
+            owner: postgres
+            group: postgres
+            mode: "0644"
+            content: |
+              restore_command = '/usr/local/bin/ti-wal-restore "%f" "%p" {{ walg_wal_fetch_timeout }}'
+              recovery_target_timeline = 'latest'
+              archive_mode = off
+              {% if target_time %}
+              recovery_target_time = '{{ target_time | replace('T', ' ') | replace('Z', '+00') }}'
+              recovery_target_action = 'promote'
+              {% endif %}
+
+        - name: 복구 모드 표시 파일 생성
+          ansible.builtin.file:
+            path: "{{ pgdata }}/recovery.signal"
+            state: touch
+            owner: postgres
+            group: postgres
+            mode: "0600"
+
+        # 복구가 중단되면 서비스 시작 자체가 실패할 수 있다. 실패도 결과로 남긴다.
+        - name: PostgreSQL 시작(WAL 재생 시작)
+          ansible.builtin.systemd_service:
+            name: "postgresql@{{ pg_version }}-main"
+            state: started
+          register: pg_start
+          failed_when: false
+
+        - name: 쓰기 가능(f) 또는 멈춤(stopped)까지 대기
+          ansible.builtin.shell:
+            cmd: |
+              s=$(psql -X -q -At -c "SELECT pg_is_in_recovery()" 2>/dev/null) && { echo "$s"; exit 0; }
+              pgrep -u postgres -x postgres >/dev/null && echo starting || echo stopped
+            executable: /bin/bash
+          become_user: postgres
+          register: in_recovery
+          until: in_recovery.stdout | trim in ['f', 'stopped']
+          retries: 900
+          delay: 1
+          changed_when: false
+          failed_when: false
+
+    - name: 시각 기록 - 복구 끝(쓰기 가능 또는 중단)
+      ansible.builtin.set_fact:
+        t_end: "{{ lookup('ansible.builtin.pipe', 'date +%s.%N') | float }}"
+        writable: "{{ fetch.rc == 0 and (in_recovery.stdout | default('') | trim) == 'f' }}"
+
+    - name: 복원본 비교 - 기준 시점까지의 건수와 요약값, 전체 건수, 타임라인
+      ansible.builtin.command: >-
+        {{ psql_restored }} -c "SELECT json_build_object(
+        'count_le_max_id', (SELECT count(*) FROM orders WHERE id <= {{ expected.max_id }}),
+        'digest_le_max_id', (SELECT coalesce(md5(string_agg(id || ':' || item || ':' || qty || ':' || checksum, '|' ORDER BY id)), '')
+                             FROM orders WHERE id <= {{ expected.max_id }}),
+        'total_rows', (SELECT count(*) FROM orders),
+        'max_id', (SELECT coalesce(max(id), 0) FROM orders),
+        'timeline', (SELECT timeline_id FROM pg_control_checkpoint()))"
+      become_user: postgres
+      register: v_agg
+      changed_when: false
+      failed_when: false
+      when: writable | bool
+
+    - name: PostgreSQL 로그 끝부분(복구가 왜 멈췄는지의 근거)
+      ansible.builtin.command: "tail -n 25 {{ pglog }}"
+      register: pg_log_tail
+      changed_when: false
+      failed_when: false
+
+    - name: 결과 파일 작성
+      ansible.builtin.copy:
+        dest: "{{ result_file }}"
+        mode: "0644"
+        content: "{{ result | to_nice_json(indent=2) }}\n"
+      delegate_to: localhost
+      become: false
+      vars:
+        restored: "{{ (v_agg.stdout | from_json) if (writable | bool and v_agg.rc | default(1) == 0) else {} }}"
+        result:
+          case: "{{ case_name }}"
+          key: "{{ key_label }}{{ ' + 옛 키 목록' if use_keyring | bool else '' }}"
+          backup_requested: "{{ backup_name }}"
+          target_time: "{{ target_time if target_time else 'latest(저장소의 마지막 WAL까지)' }}"
+          fetch:
+            exit_code: "{{ fetch.rc }}"
+            seconds: "{{ (t_fetch_end | float - t_fetch_start | float) | round(1) }}"
+            output_tail: "{{ fetch.stdout_lines | default([]) }}"
+          replay:
+            attempted: "{{ fetch.rc == 0 }}"
+            final_state: "{{ in_recovery.stdout | default('') | trim if fetch.rc == 0 else '' }}"
+          writable: "{{ writable | bool }}"
+          restore_seconds: "{{ (t_end | float - t_fetch_start | float) | round(1) }}"
+          expected: "{{ expected }}"
+          restored: "{{ restored }}"
+          matches_expected: >-
+            {{ (restored.count_le_max_id | default(-1) | int == expected.count | int)
+               and (restored.digest_le_max_id | default('') == expected.digest)
+               and (restored.total_rows | default(-1) | int == expected.count | int) }}
+          pg_log_tail: "{{ pg_log_tail.stdout_lines | default([]) }}"

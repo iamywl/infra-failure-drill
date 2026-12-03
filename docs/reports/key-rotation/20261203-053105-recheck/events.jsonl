@@ -1,0 +1,6 @@
+{"event":"snapshot_p4","t":1796275868.633910459,"value":"0000000F000000010000002F"}
+{"event":"vm_created","t":1796275870.203625186,"value":"1.121136521"}
+{"event":"case_start_r1-v2-keyring-latest","t":1796275870.206591158,"value":""}
+{"event":"case_end_r1-v2-keyring-latest","t":1796275930.362806190,"value":"0"}
+{"event":"case_start_r2-v2-keyring-v1-backup","t":1796275930.371222833,"value":""}
+{"event":"case_end_r2-v2-keyring-v1-backup","t":1796276267.245683293,"value":"0"}

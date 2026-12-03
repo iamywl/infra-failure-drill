@@ -1,0 +1,41 @@
+{
+  "backup_requested": "base_0000000F0000000100000014",
+  "case": "r2-v2-keyring-v1-backup",
+  "expected": {
+    "count": 8312,
+    "digest": "f755fe6d5a247966ca9f5904355ba9bf",
+    "max_id": 8491,
+    "t": "2026-12-03T05:05:00.853383Z"
+  },
+  "fetch": {
+    "exit_code": "137",
+    "output_tail": [
+      "INFO: 2026/12/03 14:32:15.562181 Selecting the backup with name base_0000000F0000000100000014...",
+      "INFO: 2026/12/03 14:32:15.562539 Backup to fetch will be searched in storages: [default]",
+      "INFO: 2026/12/03 14:32:15.781608 Finished extraction of part_001.tar.lz4",
+      "ERROR: 2026/12/03 14:32:15.781670 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk",
+      "WARNING: 2026/12/03 14:32:15.781949 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.",
+      "WARNING: 2026/12/03 14:32:15.781990 retries left: 14",
+      "INFO: 2026/12/03 14:33:15.879143 Finished extraction of part_001.tar.lz4",
+      "ERROR: 2026/12/03 14:33:15.879327 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk",
+      "WARNING: 2026/12/03 14:33:15.879633 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.",
+      "WARNING: 2026/12/03 14:33:15.880170 retries left: 13",
+      "INFO: 2026/12/03 14:35:15.921319 Finished extraction of part_001.tar.lz4",
+      "ERROR: 2026/12/03 14:35:15.922528 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk",
+      "WARNING: 2026/12/03 14:35:15.922727 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.",
+      "WARNING: 2026/12/03 14:35:15.922771 retries left: 12"
+    ],
+    "seconds": "330.3"
+  },
+  "key": "V2 + \uc61b \ud0a4 \ubaa9\ub85d",
+  "matches_expected": false,
+  "pg_log_tail": [],
+  "replay": {
+    "attempted": false,
+    "final_state": ""
+  },
+  "restore_seconds": "330.3",
+  "restored": {},
+  "target_time": "2026-12-03T05:05:00.853383Z",
+  "writable": false
+}

@@ -1,0 +1,25 @@
+{"event":"loadgen_start_a","t":1796274255.248149308,"value":""}
+{"event":"backup_full_v1","t":1796274280.224419833,"value":"0 base_0000000F0000000100000014"}
+{"event":"snapshot_p1","t":1796274301.624240945,"value":"0000000F0000000100000017"}
+{"event":"rotate_start","t":1796274316.631061699,"value":""}
+{"event":"rotate_end","t":1796274374.671399543,"value":""}
+{"event":"backup_delta_v2","t":1796274399.609812630,"value":"0 base_0000000F0000000100000023_D_0000000F0000000100000014"}
+{"event":"loadgen_stop_a","t":1796274419.689729560,"value":""}
+{"event":"snapshot_p2","t":1796274420.898357671,"value":"0000000F0000000100000026"}
+{"event":"vm_created","t":1796274424.302583110,"value":"1.111005202"}
+{"event":"case_start_c1-v1-before-rotation","t":1796274424.308262138,"value":""}
+{"event":"case_end_c1-v1-before-rotation","t":1796274483.640012913,"value":"0"}
+{"event":"case_start_c2-v2-latest","t":1796274483.643890985,"value":""}
+{"event":"case_end_c2-v2-latest","t":1796274820.112375265,"value":"0"}
+{"event":"case_start_c3-v1-latest","t":1796274820.116049307,"value":""}
+{"event":"case_end_c3-v1-latest","t":1796275156.586602073,"value":"0"}
+{"event":"case_start_c4-v1-full-to-latest","t":1796275156.590211748,"value":""}
+{"event":"case_end_c4-v1-full-to-latest","t":1796275168.499458900,"value":"0"}
+{"event":"loadgen_start_b","t":1796275168.503292483,"value":""}
+{"event":"backup_full_v2","t":1796275189.054952177,"value":"0 base_0000000F000000010000002B"}
+{"event":"loadgen_stop_b","t":1796275209.136604937,"value":""}
+{"event":"snapshot_p3","t":1796275210.440831959,"value":"0000000F000000010000002E"}
+{"event":"case_start_c5-v2-latest-after-full","t":1796275211.241367064,"value":""}
+{"event":"case_end_c5-v2-latest-after-full","t":1796275221.315751908,"value":"0"}
+{"event":"case_start_c6-wrong-key","t":1796275221.322031471,"value":""}
+{"event":"case_end_c6-wrong-key","t":1796275557.812648546,"value":"0"}

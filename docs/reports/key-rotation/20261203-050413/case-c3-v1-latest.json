@@ -1,0 +1,42 @@
+{
+  "backup_requested": "LATEST",
+  "case": "c3-v1-latest",
+  "expected": {
+    "count": 8906,
+    "digest": "038a316bbb303452c8ebb07deaf09ae1",
+    "max_id": 9085,
+    "t": "2026-12-03T05:07:00.070389Z"
+  },
+  "fetch": {
+    "exit_code": "137",
+    "output_tail": [
+      "INFO: 2026/12/03 14:13:48.866914 ",
+      "Backup extraction complete.",
+      "INFO: 2026/12/03 14:13:48.866924 base_0000000F0000000100000014 fetched. Upgrading from LSN 1/14000028 to LSN 1/23000160 ",
+      "INFO: 2026/12/03 14:13:49.008292 Finished extraction of part_001.tar.lz4",
+      "ERROR: 2026/12/03 14:13:49.008385 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk",
+      "WARNING: 2026/12/03 14:13:49.008550 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.",
+      "WARNING: 2026/12/03 14:13:49.008657 retries left: 14",
+      "INFO: 2026/12/03 14:14:49.029447 Finished extraction of part_001.tar.lz4",
+      "ERROR: 2026/12/03 14:14:49.029595 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk",
+      "WARNING: 2026/12/03 14:14:49.029974 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.",
+      "WARNING: 2026/12/03 14:14:49.030137 retries left: 13",
+      "INFO: 2026/12/03 14:16:49.040011 Finished extraction of part_001.tar.lz4",
+      "ERROR: 2026/12/03 14:16:49.040083 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk",
+      "WARNING: 2026/12/03 14:16:49.040159 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.",
+      "WARNING: 2026/12/03 14:16:49.040184 retries left: 12"
+    ],
+    "seconds": "330.3"
+  },
+  "key": "V1",
+  "matches_expected": false,
+  "pg_log_tail": [],
+  "replay": {
+    "attempted": false,
+    "final_state": ""
+  },
+  "restore_seconds": "330.3",
+  "restored": {},
+  "target_time": "latest(\uc800\uc7a5\uc18c\uc758 \ub9c8\uc9c0\ub9c9 WAL\uae4c\uc9c0)",
+  "writable": false
+}

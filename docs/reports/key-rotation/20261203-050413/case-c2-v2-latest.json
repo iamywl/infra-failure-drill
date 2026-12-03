@@ -1,0 +1,42 @@
+{
+  "backup_requested": "LATEST",
+  "case": "c2-v2-latest",
+  "expected": {
+    "count": 8906,
+    "digest": "038a316bbb303452c8ebb07deaf09ae1",
+    "max_id": 9085,
+    "t": "2026-12-03T05:07:00.070389Z"
+  },
+  "fetch": {
+    "exit_code": "137",
+    "output_tail": [
+      "INFO: 2026/12/03 14:08:08.320540 Backup to fetch will be searched in storages: [default]",
+      "INFO: 2026/12/03 14:08:08.326407 LATEST backup is: 'base_0000000F0000000100000023_D_0000000F0000000100000014'",
+      "INFO: 2026/12/03 14:08:08.388615 Delta from base_0000000F0000000100000014 at LSN 1/14000028 ",
+      "INFO: 2026/12/03 14:08:08.608325 Finished extraction of part_001.tar.lz4",
+      "ERROR: 2026/12/03 14:08:08.608354 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk",
+      "WARNING: 2026/12/03 14:08:08.608792 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.",
+      "WARNING: 2026/12/03 14:08:08.609163 retries left: 14",
+      "INFO: 2026/12/03 14:09:08.645406 Finished extraction of part_001.tar.lz4",
+      "ERROR: 2026/12/03 14:09:08.645439 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk",
+      "WARNING: 2026/12/03 14:09:08.645569 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.",
+      "WARNING: 2026/12/03 14:09:08.645586 retries left: 13",
+      "INFO: 2026/12/03 14:11:08.663492 Finished extraction of part_001.tar.lz4",
+      "ERROR: 2026/12/03 14:11:08.663520 Extraction error in part_001.tar.lz4: extractOne: tar extract failed: corrupted chunk",
+      "WARNING: 2026/12/03 14:11:08.663696 1 files failed to download: [part_001.tar.lz4]. Going to sleep and retry downloading them.",
+      "WARNING: 2026/12/03 14:11:08.663712 retries left: 12"
+    ],
+    "seconds": "330.2"
+  },
+  "key": "V2",
+  "matches_expected": false,
+  "pg_log_tail": [],
+  "replay": {
+    "attempted": false,
+    "final_state": ""
+  },
+  "restore_seconds": "330.3",
+  "restored": {},
+  "target_time": "latest(\uc800\uc7a5\uc18c\uc758 \ub9c8\uc9c0\ub9c9 WAL\uae4c\uc9c0)",
+  "writable": false
+}

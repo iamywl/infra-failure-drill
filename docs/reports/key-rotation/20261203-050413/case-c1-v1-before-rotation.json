@@ -1,0 +1,66 @@
+{
+  "backup_requested": "base_0000000F0000000100000014",
+  "case": "c1-v1-before-rotation",
+  "expected": {
+    "count": 8312,
+    "digest": "f755fe6d5a247966ca9f5904355ba9bf",
+    "max_id": 8491,
+    "t": "2026-12-03T05:05:00.853383Z"
+  },
+  "fetch": {
+    "exit_code": "0",
+    "output_tail": [
+      "INFO: 2026/12/03 14:07:53.372970 Selecting the backup with name base_0000000F0000000100000014...",
+      "INFO: 2026/12/03 14:07:53.374871 Backup to fetch will be searched in storages: [default]",
+      "INFO: 2026/12/03 14:07:57.640437 Finished extraction of part_001.tar.lz4",
+      "INFO: 2026/12/03 14:07:57.727441 Finished extraction of backup_label.tar.lz4",
+      "INFO: 2026/12/03 14:07:57.730868 Finished extraction of pg_control.tar.lz4",
+      "INFO: 2026/12/03 14:07:57.730987 ",
+      "Backup extraction complete."
+    ],
+    "seconds": "4.8"
+  },
+  "key": "V1",
+  "matches_expected": true,
+  "pg_log_tail": [
+    "2026-12-03 05:07:58.912 UTC [1637] LOG:  creating missing WAL directory \"pg_wal/archive_status\"",
+    "ERROR: 2026/12/03 14:07:59.016705 Archive '00000010.history' does not exist.",
+    "2026-12-03 05:07:59.020 UTC [1637] LOG:  starting point-in-time recovery to 2026-12-03 05:05:00.853383+00",
+    "2026-12-03 05:07:59.020 UTC [1637] LOG:  starting backup recovery with redo LSN 1/14000028, checkpoint LSN 1/14000060, on timeline ID 15",
+    "2026-12-03 05:07:59.101 UTC [1637] LOG:  restored log file \"0000000F.history\" from archive",
+    "2026-12-03 05:07:59.157 UTC [1637] LOG:  restored log file \"0000000F0000000100000014\" from archive",
+    "2026-12-03 05:07:59.186 UTC [1637] LOG:  redo starts at 1/14000028",
+    "2026-12-03 05:07:59.228 UTC [1637] LOG:  restored log file \"0000000F0000000100000015\" from archive",
+    "2026-12-03 05:07:59.257 UTC [1637] LOG:  completed backup recovery with redo LSN 1/14000028 and end LSN 1/14001E40",
+    "2026-12-03 05:07:59.257 UTC [1637] LOG:  consistent recovery state reached at 1/14001E40",
+    "2026-12-03 05:07:59.259 UTC [1634] LOG:  database system is ready to accept read-only connections",
+    "2026-12-03 05:07:59.332 UTC [1637] LOG:  restored log file \"0000000F0000000100000016\" from archive",
+    "2026-12-03 05:07:59.399 UTC [1637] LOG:  restored log file \"0000000F0000000100000017\" from archive",
+    "2026-12-03 05:07:59.445 UTC [1637] LOG:  restored log file \"0000000F0000000100000018\" from archive",
+    "2026-12-03 05:07:59.471 UTC [1637] LOG:  recovery stopping before commit of transaction 9079, time 2026-12-03 05:05:00.92088+00",
+    "2026-12-03 05:07:59.471 UTC [1637] LOG:  redo done at 1/17001B80 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.28 s",
+    "2026-12-03 05:07:59.471 UTC [1637] LOG:  last completed transaction was at log time 2026-12-03 05:05:00.724068+00",
+    "2026-12-03 05:07:59.525 UTC [1637] LOG:  restored log file \"0000000F0000000100000017\" from archive",
+    "ERROR: 2026/12/03 14:07:59.609213 Archive '00000010.history' does not exist.",
+    "2026-12-03 05:07:59.611 UTC [1637] LOG:  selected new timeline ID: 16",
+    "2026-12-03 05:07:59.719 UTC [1637] LOG:  restored log file \"0000000F.history\" from archive",
+    "2026-12-03 05:07:59.729 UTC [1637] LOG:  archive recovery complete",
+    "2026-12-03 05:07:59.736 UTC [1635] LOG:  checkpoint starting: end-of-recovery immediate wait",
+    "2026-12-03 05:07:59.795 UTC [1635] LOG:  checkpoint complete: wrote 10 buffers (0.1%); 0 WAL file(s) added, 0 removed, 3 recycled; write=0.012 s, sync=0.010 s, total=0.065 s; sync files=7, longest=0.006 s, average=0.002 s; distance=49158 kB, estimate=49158 kB; lsn=1/17001B80, redo lsn=1/17001B80",
+    "2026-12-03 05:07:59.812 UTC [1634] LOG:  database system is ready to accept connections"
+  ],
+  "replay": {
+    "attempted": true,
+    "final_state": "f"
+  },
+  "restore_seconds": "8.7",
+  "restored": {
+    "count_le_max_id": 8312,
+    "digest_le_max_id": "f755fe6d5a247966ca9f5904355ba9bf",
+    "max_id": 8491,
+    "timeline": 16,
+    "total_rows": 8312
+  },
+  "target_time": "2026-12-03T05:05:00.853383Z",
+  "writable": true
+}

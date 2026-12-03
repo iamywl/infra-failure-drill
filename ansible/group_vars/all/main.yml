@@ -86,6 +86,12 @@ walg_delta_schedule: "*-*-* 08,14,20:00:00"
 # 백업을 저장소에 올리기 전에 DB 서버에서 암호화하는 키(32바이트).
 # 이 키를 잃으면 백업을 복구할 수 없다. ansible/.secrets/를 별도로 안전하게 보관해야 한다.
 walg_encryption_key: "{{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/walg_encryption_key', length=32, chars=['ascii_letters', 'digits']) }}"
+# 교체 전에 쓰던 키들(scripts/rotate-walg-key.sh가 .v<N>으로 보관한다). 저장소에 그 키로 암호화된 백업·WAL이
+# 남아 있는 동안 지우지 않는다. 복구 때 WAL을 지금 키로 읽지 못하면 이 키들로 다시 시도한다(트러블슈팅 013).
+walg_keyring_files: "{{ query('ansible.builtin.fileglob', playbook_dir + '/.secrets/walg_encryption_key.v*') | sort | reverse }}"
+walg_keyring_content: >-
+  {{ (query('ansible.builtin.file', *walg_keyring_files) | map('trim') | map('regex_replace', '$', '\n') | join(''))
+     if walg_keyring_files else '' }}
 backup_status_dir: /var/lib/ti-backup
 
 # Restic (설정 파일 백업)

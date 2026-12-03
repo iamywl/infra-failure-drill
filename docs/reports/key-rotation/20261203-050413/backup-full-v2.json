@@ -1,0 +1,10 @@
+{
+  "kind": "full",
+  "host": "ti-db-1",
+  "started_at": 1796275184,
+  "finished_at": 1796275188,
+  "duration_seconds": 4,
+  "exit_code": 0,
+  "retention_exit_code": 0,
+  "latest_backup": "base_0000000F000000010000002B"
+}

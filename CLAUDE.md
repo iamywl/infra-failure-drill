@@ -122,6 +122,7 @@ make down      # VM 전체 삭제
 - 백업과 백업 내려받기에는 제한 시간(각 300초)이 있다. 넘기면 종료 코드 124로 실패가 기록된다(트러블슈팅 006).
 - PostgreSQL이 시작될 때마다 `ti-pg-wake-checkpointer`가 체크포인트를 한 번 일으킨다. 없으면 재시작 뒤 약 5분간 WAL이 올라가지 않는다(트러블슈팅 005).
 - DB 서버에서 수동 실행: `sudo systemctl start ti-pg-backup@full`, 목록: `sudo -u postgres walg backup-list`
+- WAL-G 키 교체는 `scripts/rotate-walg-key.sh`(옛 키 보관 → 새 키 반영 → 즉시 전체 백업 → `make restore-verify`)로 한다. 12/3에 V1 → V2로 바꿨고 V1은 `ansible/.secrets/walg_encryption_key.v1`에 있다. 교체 전 백업·WAL은 저장소에서 지워질 때까지(전체 7개) V1로만 읽히고, 교체 뒤 복원에도 옛 이력 파일 때문에 필요하다(`/etc/wal-g/keyring`, 트러블슈팅 013). 지우지 않는다.
 
 ## 관측 스택 요약
 

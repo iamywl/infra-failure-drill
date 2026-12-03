@@ -1,0 +1,60 @@
+{
+  "backup_requested": "base_0000000F0000000100000014",
+  "case": "c4-v1-full-to-latest",
+  "expected": {
+    "count": 8906,
+    "digest": "038a316bbb303452c8ebb07deaf09ae1",
+    "max_id": 9085,
+    "t": "2026-12-03T05:07:00.070389Z"
+  },
+  "fetch": {
+    "exit_code": "0",
+    "output_tail": [
+      "INFO: 2026/12/03 14:19:21.139132 Selecting the backup with name base_0000000F0000000100000014...",
+      "INFO: 2026/12/03 14:19:21.139529 Backup to fetch will be searched in storages: [default]",
+      "INFO: 2026/12/03 14:19:24.170603 Finished extraction of part_001.tar.lz4",
+      "INFO: 2026/12/03 14:19:24.253031 Finished extraction of backup_label.tar.lz4",
+      "INFO: 2026/12/03 14:19:24.255598 Finished extraction of pg_control.tar.lz4",
+      "INFO: 2026/12/03 14:19:24.255627 ",
+      "Backup extraction complete."
+    ],
+    "seconds": "3.4"
+  },
+  "key": "V1",
+  "matches_expected": false,
+  "pg_log_tail": [
+    "2026-12-03 05:19:25.389 UTC [2604] LOG:  database system was interrupted; last known up at 2026-12-03 05:04:35 UTC",
+    "2026-12-03 05:19:25.389 UTC [2604] LOG:  creating missing WAL directory \"pg_wal/archive_status\"",
+    "ERROR: 2026/12/03 14:19:25.489884 Archive '00000010.history' does not exist.",
+    "2026-12-03 05:19:25.492 UTC [2604] LOG:  starting archive recovery",
+    "2026-12-03 05:19:25.492 UTC [2604] LOG:  starting backup recovery with redo LSN 1/14000028, checkpoint LSN 1/14000060, on timeline ID 15",
+    "2026-12-03 05:19:25.574 UTC [2604] LOG:  restored log file \"0000000F.history\" from archive",
+    "2026-12-03 05:19:25.685 UTC [2604] LOG:  restored log file \"0000000F0000000100000014\" from archive",
+    "2026-12-03 05:19:25.711 UTC [2604] LOG:  redo starts at 1/14000028",
+    "2026-12-03 05:19:25.869 UTC [2604] LOG:  restored log file \"0000000F0000000100000015\" from archive",
+    "2026-12-03 05:19:25.904 UTC [2604] LOG:  completed backup recovery with redo LSN 1/14000028 and end LSN 1/14001E40",
+    "2026-12-03 05:19:25.904 UTC [2604] LOG:  consistent recovery state reached at 1/14001E40",
+    "2026-12-03 05:19:25.905 UTC [2601] LOG:  database system is ready to accept read-only connections",
+    "2026-12-03 05:19:25.957 UTC [2604] LOG:  restored log file \"0000000F0000000100000016\" from archive",
+    "2026-12-03 05:19:26.007 UTC [2604] LOG:  restored log file \"0000000F0000000100000017\" from archive",
+    "2026-12-03 05:19:26.060 UTC [2604] LOG:  restored log file \"0000000F0000000100000018\" from archive",
+    "2026-12-03 05:19:26.109 UTC [2604] LOG:  restored log file \"0000000F0000000100000019\" from archive",
+    "2026-12-03 05:19:26.159 UTC [2604] LOG:  restored log file \"0000000F000000010000001A\" from archive",
+    "2026-12-03 05:19:26.215 UTC [2604] LOG:  restored log file \"0000000F000000010000001B\" from archive",
+    "ERROR: 2026/12/03 14:19:26.277690 corrupted chunk",
+    "ti-wal-restore: 0000000F000000010000001C \ub97c \ub0b4\ub824\ubc1b\uc9c0 \ubabb\ud588\ub2e4(wal-g \uc885\ub8cc \ucf54\ub4dc 1, 124\ub294 60\ucd08 \ucd08\uacfc). \uc800\uc7a5\uc18c\uc5d0 \uc5c6\ub294 \uac83\uc778\uc9c0 \ub2ff\uc9c0 \ubabb\ud55c \uac83\uc778\uc9c0 \uc54c \uc218 \uc5c6\uc5b4 \ubcf5\uad6c\ub97c \uc911\ub2e8\ud55c\ub2e4.",
+    "2026-12-03 05:19:26.282 UTC [2604] FATAL:  could not restore file \"0000000F000000010000001C\" from archive: command not executable",
+    "2026-12-03 05:19:26.285 UTC [2601] LOG:  startup process (PID 2604) exited with exit code 1",
+    "2026-12-03 05:19:26.285 UTC [2601] LOG:  terminating any other active server processes",
+    "2026-12-03 05:19:26.287 UTC [2601] LOG:  shutting down due to startup process failure",
+    "2026-12-03 05:19:26.289 UTC [2601] LOG:  database system is shut down"
+  ],
+  "replay": {
+    "attempted": true,
+    "final_state": "stopped"
+  },
+  "restore_seconds": "5.9",
+  "restored": {},
+  "target_time": "latest(\uc800\uc7a5\uc18c\uc758 \ub9c8\uc9c0\ub9c9 WAL\uae4c\uc9c0)",
+  "writable": false
+}

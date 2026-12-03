@@ -1,0 +1,54 @@
+{
+  "backup_requested": "LATEST",
+  "case": "c5-v2-latest-after-full",
+  "expected": {
+    "count": 9109,
+    "digest": "7686397cd5362a1e3a2236ce4df29f45",
+    "max_id": 9288,
+    "t": "2026-12-03T05:20:09.678972Z"
+  },
+  "fetch": {
+    "exit_code": "0",
+    "output_tail": [
+      "INFO: 2026/12/03 14:20:15.708009 Selecting the latest backup...",
+      "INFO: 2026/12/03 14:20:15.708427 Backup to fetch will be searched in storages: [default]",
+      "INFO: 2026/12/03 14:20:15.714322 LATEST backup is: 'base_0000000F000000010000002B'",
+      "INFO: 2026/12/03 14:20:18.064210 Finished extraction of part_001.tar.lz4",
+      "INFO: 2026/12/03 14:20:18.114772 Finished extraction of pg_control.tar.lz4",
+      "INFO: 2026/12/03 14:20:18.119186 Finished extraction of backup_label.tar.lz4",
+      "INFO: 2026/12/03 14:20:18.119215 ",
+      "Backup extraction complete."
+    ],
+    "seconds": "2.7"
+  },
+  "key": "V2",
+  "matches_expected": false,
+  "pg_log_tail": [
+    "2026-12-03 05:20:19.172 UTC [3083] LOG:  starting PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+    "2026-12-03 05:20:19.172 UTC [3083] LOG:  listening on IPv6 address \"::1\", port 5432",
+    "2026-12-03 05:20:19.172 UTC [3083] LOG:  listening on IPv4 address \"127.0.0.1\", port 5432",
+    "2026-12-03 05:20:19.174 UTC [3083] LOG:  listening on Unix socket \"/var/run/postgresql/.s.PGSQL.5432\"",
+    "2026-12-03 05:20:19.179 UTC [3086] LOG:  database system was interrupted; last known up at 2026-12-03 05:19:44 UTC",
+    "2026-12-03 05:20:19.179 UTC [3086] LOG:  creating missing WAL directory \"pg_wal/archive_status\"",
+    "ERROR: 2026/12/03 14:20:19.270339 Archive '00000010.history' does not exist.",
+    "2026-12-03 05:20:19.272 UTC [3086] LOG:  starting archive recovery",
+    "2026-12-03 05:20:19.272 UTC [3086] LOG:  starting backup recovery with redo LSN 1/2B000028, checkpoint LSN 1/2B000060, on timeline ID 15",
+    "ERROR: 2026/12/03 14:20:19.342183 corrupted chunk",
+    "ti-wal-restore: 0000000F.history \ub97c \ub0b4\ub824\ubc1b\uc9c0 \ubabb\ud588\ub2e4(wal-g \uc885\ub8cc \ucf54\ub4dc 1, 124\ub294 60\ucd08 \ucd08\uacfc). \uc800\uc7a5\uc18c\uc5d0 \uc5c6\ub294 \uac83\uc778\uc9c0 \ub2ff\uc9c0 \ubabb\ud55c \uac83\uc778\uc9c0 \uc54c \uc218 \uc5c6\uc5b4 \ubcf5\uad6c\ub97c \uc911\ub2e8\ud55c\ub2e4.",
+    "2026-12-03 05:20:19.344 UTC [3086] FATAL:  could not restore file \"0000000F.history\" from archive: command not executable",
+    "2026-12-03 05:20:19.346 UTC [3083] LOG:  startup process (PID 3086) exited with exit code 1",
+    "2026-12-03 05:20:19.346 UTC [3083] LOG:  terminating any other active server processes",
+    "2026-12-03 05:20:19.346 UTC [3083] LOG:  shutting down due to startup process failure",
+    "2026-12-03 05:20:19.348 UTC [3083] LOG:  database system is shut down",
+    "pg_ctl: could not start server",
+    "Examine the log output."
+  ],
+  "replay": {
+    "attempted": true,
+    "final_state": "stopped"
+  },
+  "restore_seconds": "4.1",
+  "restored": {},
+  "target_time": "latest(\uc800\uc7a5\uc18c\uc758 \ub9c8\uc9c0\ub9c9 WAL\uae4c\uc9c0)",
+  "writable": false
+}
