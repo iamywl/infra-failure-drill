@@ -1,0 +1,20 @@
+INFO: 2026/12/03 11:44:38.801953 Current WAL segment: 0000000400000000000000B0
+INFO: 2026/12/03 11:44:38.809592 Building check runner: integrity
+WARNING: 2026/12/03 11:44:39.365276 checkBackupIsCorrect: base_0000000300000000000000AE: backup timeline 3 is not present in .history file and is not current.
+INFO: 2026/12/03 11:44:39.365446 Detected earliest available backup: base_000000010000000000000002
+INFO: 2026/12/03 11:44:39.365505 Running the check: integrity
+INFO: 2026/12/03 11:44:39.366327 Building check runner: timeline
+INFO: 2026/12/03 11:44:39.366347 Running the check: timeline
+[wal-verify] integrity check status: OK
+[wal-verify] integrity check details:
++-----+--------------------------+--------------------------+----------------+--------+
+| TLI | START                    | END                      | SEGMENTS COUNT | STATUS |
++-----+--------------------------+--------------------------+----------------+--------+
+|   1 | 000000010000000000000002 | 00000001000000000000003F |             62 |  FOUND |
+|   2 | 000000020000000000000040 | 0000000200000000000000AB |            108 |  FOUND |
+|   4 | 0000000400000000000000AC | 0000000400000000000000AF |              4 |  FOUND |
++-----+--------------------------+--------------------------+----------------+--------+
+[wal-verify] timeline check status: OK
+[wal-verify] timeline check details:
+Highest timeline found in storage: 4
+Current cluster timeline: 4

@@ -1,0 +1,19 @@
+INFO: 2026/12/03 11:43:20.527966 Current WAL segment: 0000000300000000000000AF
+INFO: 2026/12/03 11:43:20.538746 Building check runner: timeline
+INFO: 2026/12/03 11:43:20.538769 Running the check: timeline
+INFO: 2026/12/03 11:43:20.539329 Building check runner: integrity
+INFO: 2026/12/03 11:43:21.017492 Detected earliest available backup: base_000000010000000000000002
+INFO: 2026/12/03 11:43:21.017525 Running the check: integrity
+[wal-verify] integrity check status: OK
+[wal-verify] integrity check details:
++-----+--------------------------+--------------------------+----------------+--------+
+| TLI | START                    | END                      | SEGMENTS COUNT | STATUS |
++-----+--------------------------+--------------------------+----------------+--------+
+|   1 | 000000010000000000000002 | 00000001000000000000003F |             62 |  FOUND |
+|   2 | 000000020000000000000040 | 0000000200000000000000AC |            109 |  FOUND |
+|   3 | 0000000300000000000000AD | 0000000300000000000000AE |              2 |  FOUND |
++-----+--------------------------+--------------------------+----------------+--------+
+[wal-verify] timeline check status: OK
+[wal-verify] timeline check details:
+Highest timeline found in storage: 3
+Current cluster timeline: 3
