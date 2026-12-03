@@ -1,26 +1,13 @@
 # deliverables — 제출용 문서
 
-바깥에 내는 문서를 여기에 모은다. 원본은 `docs/`에 있고, 이 폴더의 파일은 생성물이다. 직접 고치지 않는다.
+바깥에 내는 문서를 여기에 모은다. 제출물은 마크다운(.md)과 발표 자료(.pptx)로 만든다. PDF와 Word(docx)는 만들지 않는다(2026-12-03 사용자 결정).
 
 | 파일 | 내용 | 만드는 법 |
 |---|---|---|
-| `infra-failure-drill-report.docx` | 보고서(Word). `docs/paper.md`를 변환한 것 | `python3 deliverables/gen_docx.py` |
+| [`docs/paper.md`](../docs/paper.md) | 보고서(마크다운). 원본이 곧 제출본이다 | 직접 쓴다 |
 | `infra-failure-drill-slides.pptx` | 발표 자료 36장 | `node docs/slides/gen_slides.js` |
+| `figures/` | 보고서와 README가 쓰는 공개 문서용 그림 53장 | `docs/figures/gen_paper_figures.py` |
 
-## 보고서의 조판
-
-USENIX의 논문 규격을 A4에 옮겼다: 두 단, 본문 10pt, 글 상자 너비 7인치(17.8cm), 단 사이 0.33인치.
-
-- 제목부는 두 단에 걸치고 초록부터 두 단이다. 줄 간격은 한글이 빽빽해 보여 12pt 대신 13.5pt로 했다.
-- 표의 캡션은 표 위, 그림의 캡션은 그림 아래에 둔다. 표는 가로줄만 긋는다. 그림과 표의 번호는 본문에 나오는 순서다.
-- 한 단에 들어가지 않는 표와 그림은 두 단에 걸쳐 넣는다.
-- 그림은 이 디렉터리의 `figures/`에 있는 공개 문서용 53장을 쓴다(`docs/figures/gen_paper_figures.py`가 만든다). 단계 문서 같은 내부 문서의 그림은 `docs/figures/internal/`에 따로 있다. 지면 폭에 맞춰 그려 본문에서 글자가 8pt 안팎이다.
-- 바깥 자료는 번호로 인용하고 끝의 참고 문헌에 모은다.
-- Word에는 그림을 쪽 위로 띄우는 기능이 없어, 그림이 남은 자리에 들어가지 않으면 앞 쪽 아래가 빈다. `tune_floats.py`가 그런 그림을 본문 몇 덩이 뒤로 미루는 값을 찾아 `floats.json`에 적고 `gen_docx.py`가 그 값을 쓴다. 본문이나 그림을 고치면 `tune_floats.py`를 다시 돌린다.
-
-## 알아 둘 것
-
-- `gen_docx.py`는 python-docx와 Pillow가, `tune_floats.py`는 wordcraft-cli와 pdftotext가 필요하다.
-- Word 파일의 글꼴은 바탕과 Times New Roman이다. 이 글꼴이 없는 환경에서 열면 줄바꿈과 쪽 나눔이 달라진다.
-- PDF는 만들지 않는다(12/3 사용자 결정). 제출물은 마크다운(`docs/paper.md`)과 pptx가 기준이다.
-- `tune_floats.py`는 쪽 나눔을 재려고 임시 디렉터리에 PDF를 만들었다가 지운다. 제출물이 아니다. `floats.json`은 이 서버의 명조 글꼴(Noto Serif CJK KR)로 잰 값이다.
+- 발표 자료와 그림은 생성물이다. 직접 고치지 않고 생성 코드를 고친다.
+- 보고서는 그림을 `../deliverables/figures/`로 가리킨다. 그림 파일 이름을 바꾸면 `docs/paper.md`도 함께 고친다.
+- 단계 문서 같은 내부 문서의 그림은 `docs/figures/internal/`에 따로 있다.

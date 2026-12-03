@@ -21,7 +21,7 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# 보고서(Word)용 변형: 다른 폴더에 내보내고 글자만 키운다(deliverables/gen_docx.py가 쓴다). 평소에는 쓰지 않는다.
+# 다른 폴더에 내보내고 글자만 키우는 변형(환경 변수로 켠다). 평소에는 쓰지 않는다.
 OUT = Path(os.environ.get("TI_FIG_OUT", HERE))
 TEXT_SCALE = float(os.environ.get("TI_FIG_TEXT_SCALE", "1"))
 # 글자를 키운 판에서 축 끝의 단위가 마지막 눈금 숫자와 붙지 않게 띄우는 거리
