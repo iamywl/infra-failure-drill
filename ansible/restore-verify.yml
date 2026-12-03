@@ -145,6 +145,16 @@
           set +a
           exec /usr/local/bin/wal-g "$@"
 
+    # 운영 복구와 같은 restore_command 래퍼. 저장소에 닿지 못하면 반쪽 복원본으로 검증하지 않고 복구를 중단한다.
+    # (이 경우에도 표식·건수 검증이 실패로 잡지만, 원인이 "백업이 깨졌다"가 아니라 "저장소 단절"임을 바로 알 수 있다.)
+    - name: WAL 복구 래퍼 배포
+      ansible.builtin.copy:
+        src: roles/walg/files/ti-wal-restore
+        dest: /usr/local/bin/ti-wal-restore
+        owner: root
+        group: root
+        mode: "0755"
+
     - name: 복원에 쓸 백업 확인
       ansible.builtin.command: /usr/local/bin/walg backup-list --detail --json
       become_user: postgres
@@ -191,7 +201,7 @@
         group: postgres
         mode: "0644"
         content: |
-          restore_command = '/usr/local/bin/walg wal-fetch "%f" "%p"'
+          restore_command = '/usr/local/bin/ti-wal-restore "%f" "%p" {{ walg_wal_fetch_timeout }}'
           recovery_target_timeline = 'latest'
           archive_mode = off
 
@@ -208,11 +218,17 @@
         name: "postgresql@{{ pg_version }}-main"
         state: started
 
+    # PostgreSQL이 복구를 중단하고 내려가면(stopped) 기다리지 않고 바로 실패한다.
     - name: WAL 재생이 끝나고 쓰기 가능한 상태가 될 때까지 대기
-      ansible.builtin.command: psql -X -q -At -c "SELECT pg_is_in_recovery()"
+      ansible.builtin.shell:
+        cmd: |
+          s=$(psql -X -q -At -c "SELECT pg_is_in_recovery()" 2>/dev/null) && { echo "$s"; exit 0; }
+          pgrep -u postgres -x postgres >/dev/null && echo starting || echo stopped
+        executable: /bin/bash
       become_user: postgres
       register: in_recovery
-      until: in_recovery.rc == 0 and in_recovery.stdout | trim == 'f'
+      until: in_recovery.stdout | trim in ['f', 'stopped']
+      failed_when: in_recovery.stdout | trim != 'f'
       retries: 300
       delay: 1
       changed_when: false

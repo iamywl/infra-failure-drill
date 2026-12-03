@@ -26,6 +26,9 @@ def main():
     groups = defaultdict(list)
     for path in sorted(ROOT.glob("*/result.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
+        # 같은 디렉터리에 다른 훈련(timeline-branch, mid-restore-cut 등)의 결과도 있다. 이 표는 run-scenario.sh 것만 센다.
+        if data.get("scenario") not in ("disk-loss", "accidental-delete"):
+            continue
         data["dir"] = path.parent.name
         key = (data["scenario"], data.get("archive_timeout") or "기록 없음", data.get("condition") or "")
         groups[key].append(data)

@@ -1,0 +1,1 @@
+restore_command = '/usr/local/bin/ti-wal-restore "%f" "%p" {{ walg_wal_fetch_timeout }}'

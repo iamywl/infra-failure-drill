@@ -1,0 +1,81 @@
+{
+  "run_id": "20261203-034022",
+  "scenario": "mid-restore-cut-replay-kill",
+  "restore_command": "restore_command = '/usr/local/bin/walg wal-fetch \"%f\" \"%p\"'",
+  "start_timeline": 9,
+  "watcher": "cut 1796269327.688061407 postgres:_16/main:_startup_waiting_for_0000000900000000000000DA kill 1796269347.824747071 0000000900000000000000E3 kill 1796269353.344344769 0000000900000000000000E3 kill 1796269358.905492948 0000000900000000000000E2 kill 1796269364.456422531 0000000A.history kill 1796269369.991829334 00000009.history",
+  "cut_while_fetch_running": null,
+  "attempt1": {
+    "exit_code": 2,
+    "db_after": "f",
+    "became_writable_after_cut": true,
+    "seconds_cut_to_writable": 43.3,
+    "seconds_cut_to_postmaster_gone": null,
+    "seconds_cut_to_attempt_end": 404.3,
+    "sigterm_count": 5,
+    "sigterm_files": [
+      "0000000900000000000000E3",
+      "0000000900000000000000E3",
+      "0000000900000000000000E2",
+      "0000000A.history",
+      "00000009.history"
+    ],
+    "seconds_cut_to_sigterm": 20.1,
+    "seconds_sigterm_to_writable": 23.2,
+    "seconds_sigterm_to_postmaster_gone": null,
+    "seconds_attempt_total": 413.4,
+    "last_startup_title": "postgres: 16/main: startup ",
+    "lost_acked_orders_if_writable": 0,
+    "canary_present_if_writable": null,
+    "moved_aside_by_attempt1": [
+      "/var/lib/postgresql/16/main.before-restore-20261203-034159"
+    ],
+    "previous_asides_deleted_by_attempt1": [
+      "/var/lib/postgresql/16/main.before-restore-20261203-033846"
+    ],
+    "result_file_written": false
+  },
+  "after_unblock_20s": "f",
+  "attempt2": {
+    "exit_code": 0,
+    "seconds_start_to_writable": 10.4,
+    "playbook": {
+      "backup_fetch": "3.1",
+      "follow_up_full_backup": "5.7",
+      "stop_and_prepare": "3.4",
+      "total_until_writable": "10.6",
+      "wal_replay_until_writable": "4.0"
+    },
+    "target_time": "2026-12-03T03:41:54.417586Z",
+    "target_timeline": "9",
+    "backup_used": "base_0000000900000000000000D7"
+  },
+  "seconds_attempt1_start_to_final_writable": 446.5,
+  "extra_seconds_vs_attempt2_alone": 436.2,
+  "orders": {
+    "acked_by_loadgen": 450,
+    "lost_after_final": 0,
+    "canary_present_after_final": null,
+    "lost_items": [],
+    "reference": {
+      "orders": 6982,
+      "max_id": 7062,
+      "utc": "2026-12-03T03:41:54.417586Z"
+    },
+    "after_final": {
+      "orders": 6982,
+      "max_id": 7062,
+      "walfile": "0000000B00000000000000E3"
+    }
+  },
+  "iptables_rule_left": false,
+  "asides_before": [
+    "/var/lib/postgresql/16/main.before-restore-20261203-033846"
+  ],
+  "asides_after_first": [
+    "/var/lib/postgresql/16/main.before-restore-20261203-034159"
+  ],
+  "asides_after_second": [
+    "/var/lib/postgresql/16/main.before-restore-20261203-034915"
+  ]
+}

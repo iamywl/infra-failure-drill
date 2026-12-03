@@ -1,0 +1,76 @@
+{
+  "run_id": "20261203-035844",
+  "scenario": "mid-restore-cut-replay-kill",
+  "restore_command": "restore_command = '/usr/local/bin/ti-wal-restore \"%f\" \"%p\" {{ walg_wal_fetch_timeout }}'",
+  "start_timeline": 12,
+  "watcher": "cut 1796270430.459214029 postgres:_16/main:_startup_waiting_for_0000000C00000000000000F2 kill 1796270450.606706872 0000000C00000000000000F6",
+  "cut_while_fetch_running": null,
+  "attempt1": {
+    "exit_code": 2,
+    "db_after": "down",
+    "became_writable_after_cut": false,
+    "seconds_cut_to_writable": null,
+    "seconds_cut_to_postmaster_gone": 20.3,
+    "seconds_cut_to_attempt_end": 21.9,
+    "sigterm_count": 1,
+    "sigterm_files": [
+      "0000000C00000000000000F6"
+    ],
+    "seconds_cut_to_sigterm": 20.1,
+    "seconds_sigterm_to_writable": null,
+    "seconds_sigterm_to_postmaster_gone": 0.2,
+    "seconds_attempt_total": 31.7,
+    "last_startup_title": "postgres: 16/main: startup waiting for 0000000C00000000000000F6",
+    "lost_acked_orders_if_writable": null,
+    "canary_present_if_writable": null,
+    "moved_aside_by_attempt1": [
+      "/var/lib/postgresql/16/main.before-restore-20261203-040021"
+    ],
+    "previous_asides_deleted_by_attempt1": [],
+    "result_file_written": false
+  },
+  "after_unblock_20s": "down",
+  "attempt2": {
+    "exit_code": 0,
+    "seconds_start_to_writable": 10.6,
+    "playbook": {
+      "backup_fetch": "3.2",
+      "follow_up_full_backup": "6.0",
+      "stop_and_prepare": "3.9",
+      "total_until_writable": "11.0",
+      "wal_replay_until_writable": "3.8"
+    },
+    "target_time": "최신 시점",
+    "target_timeline": "지정 안 함(latest)",
+    "backup_used": "base_0000000C00000000000000F0"
+  },
+  "seconds_attempt1_start_to_final_writable": 64.1,
+  "extra_seconds_vs_attempt2_alone": 53.5,
+  "orders": {
+    "acked_by_loadgen": 450,
+    "lost_after_final": 0,
+    "canary_present_after_final": "1",
+    "lost_items": [],
+    "reference": {
+      "orders": 7882,
+      "max_id": 7985,
+      "utc": "2026-12-03T04:00:16.377736Z"
+    },
+    "after_final": {
+      "orders": 7882,
+      "max_id": 7985,
+      "walfile": "0000000D00000000000000FC"
+    }
+  },
+  "iptables_rule_left": false,
+  "asides_before": [
+    "/var/lib/postgresql/16/main.before-restore-20261203-035749"
+  ],
+  "asides_after_first": [
+    "/var/lib/postgresql/16/main.before-restore-20261203-035749",
+    "/var/lib/postgresql/16/main.before-restore-20261203-040021"
+  ],
+  "asides_after_second": [
+    "/var/lib/postgresql/16/main.before-restore-20261203-040114"
+  ]
+}

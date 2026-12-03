@@ -57,6 +57,16 @@
       set +a
       exec /usr/local/bin/wal-g "$@"
 
+# 복구할 때 쓰는 restore_command 래퍼. "저장소에 그 WAL이 없다"(정상적인 끝)와 "저장소에 닿지 못했다"를 나눠,
+# 뒤의 경우에는 PostgreSQL이 반쪽 데이터로 올라오지 않고 복구를 중단하게 한다(트러블슈팅 012).
+- name: WAL 복구 래퍼 배포
+  ansible.builtin.copy:
+    src: ti-wal-restore
+    dest: /usr/local/bin/ti-wal-restore
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: 백업 실행 스크립트 배포
   ansible.builtin.template:
     src: ti-pg-backup.sh.j2

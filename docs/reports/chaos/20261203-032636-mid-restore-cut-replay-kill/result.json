@@ -1,0 +1,57 @@
+{
+  "run_id": "20261203-032636",
+  "scenario": "mid-restore-cut-replay-kill",
+  "playbook": "pitr-restore.before-b.yml (고치기 전)",
+  "note": "스크립트가 2차에서 멈춰 생성기가 만들지 않았다. 값은 summary.md의 근거 파일에서 손으로 옮겼다.",
+  "start_timeline": 7,
+  "cut_t": 1796268502.331,
+  "sigterm_t": [
+    1796268532.366,
+    1796268638.315,
+    1796268658.737,
+    1796268674.272,
+    1796268688.857
+  ],
+  "sigterm_files": [
+    "0000000700000000000000D5",
+    "0000000700000000000000D5",
+    "0000000700000000000000D4",
+    "00000008.history",
+    "00000007.history"
+  ],
+  "first_writable_t": 1796268689.737,
+  "seconds_cut_to_writable": 187.4,
+  "attempt1": {
+    "exit_code": 2,
+    "failed_task": "새 타임라인에서 전체 백업 실행(360.4초)",
+    "deleted_previous_aside": "main.before-restore-20261203-031744",
+    "after": {
+      "timeline": 8,
+      "orders": 6529,
+      "lost_acked": [
+        "lg-20261203-032636-449",
+        "lg-20261203-032636-450"
+      ]
+    }
+  },
+  "attempt2": {
+    "exit_code": 2,
+    "extra": "target_time=2026-12-03T03:28:09.781451Z target_timeline=7",
+    "error": "recovery ended before configured recovery target was reached"
+  },
+  "attempt3_manual": {
+    "exit_code": 0,
+    "extra": "target_timeline=7",
+    "playbook": "pitr-restore.yml (고친 판)",
+    "total_until_writable": 11.6,
+    "timeline": 9,
+    "orders": 6531,
+    "lost_acked": 0
+  },
+  "reference": {
+    "orders": 6531,
+    "max_id": 6602,
+    "last_archived_wal": "0000000700000000000000D5"
+  },
+  "acked_by_loadgen": 450
+}

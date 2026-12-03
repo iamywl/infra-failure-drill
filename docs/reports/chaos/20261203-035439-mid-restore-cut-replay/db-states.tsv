@@ -1,0 +1,104 @@
+1796270174.139137261	f	up	open	
+1796270175.221047319	f	up	open	
+1796270176.327590706	f	up	open	
+1796270177.399861269	f	up	open	
+1796270178.473007131	f	up	open	
+1796270179.556258723	down	gone	open	
+1796270180.630519733	down	gone	open	
+1796270181.709245419	down	gone	open	
+1796270182.799238201	down	gone	open	
+1796270183.876300128	down	gone	open	
+1796270184.957836511	down	gone	open	
+1796270186.027555177	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EB
+1796270187.145381450	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270188.264326263	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270189.373240890	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270190.445445466	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270191.549717755	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270192.657075337	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270193.777606720	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270194.890139630	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270196.008165351	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270197.099226436	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270198.209238440	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270199.286126068	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270200.369984488	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270201.506012170	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270202.618865078	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270203.729183619	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270204.824674560	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270205.905591975	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270206.983391959	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270208.056019631	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270209.141202066	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270210.262459430	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270211.375279797	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270212.479172120	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270213.584986523	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270214.699605366	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270215.791300877	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270216.888622241	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270217.963424377	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270219.055049119	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270220.156974450	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270221.259428507	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270222.370268569	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270223.471593880	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270224.564826335	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270225.658007809	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270226.777769250	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270227.876472696	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270228.953530518	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270230.035785996	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270231.147701646	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270232.242379866	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270233.342512687	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270234.418008798	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270235.494336432	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270236.566467666	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270237.651419894	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270238.746760810	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270239.875811608	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270240.995991526	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270242.117405344	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270243.231115600	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270244.345728513	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270245.464721100	t	up	blocked	postgres: 16/main: startup waiting for 0000000B00000000000000EE
+1796270246.583297178	down	gone	blocked	
+1796270247.660315863	down	gone	blocked	
+1796270248.738966473	down	gone	open	
+1796270249.826458509	down	gone	open	
+1796270250.937613870	down	gone	open	
+1796270252.054640352	down	gone	open	
+1796270253.166960795	down	gone	open	
+1796270254.274281796	down	gone	open	
+1796270255.381185072	down	gone	open	
+1796270256.495461482	down	gone	open	
+1796270257.570631266	down	gone	open	
+1796270258.660652934	down	gone	open	
+1796270259.771873940	down	gone	open	
+1796270260.876870295	down	gone	open	
+1796270261.952634316	down	gone	open	
+1796270263.018758949	down	gone	open	
+1796270264.091359160	down	gone	open	
+1796270265.156436255	down	gone	open	
+1796270266.226551256	down	gone	open	
+1796270267.341742825	down	gone	open	
+1796270268.450773731	down	gone	open	
+1796270269.558617655	down	gone	open	
+1796270270.626470712	down	gone	open	
+1796270271.706478955	down	gone	open	
+1796270272.775220497	down	gone	open	
+1796270273.850282368	down	gone	open	
+1796270274.928276277	down	gone	open	
+1796270276.026384510	down	gone	open	
+1796270277.118474788	down	gone	open	
+1796270278.191890747	t	up	open	postgres: 16/main: startup waiting for 0000000B00000000000000E7
+1796270279.479552779	f	up	open	
+1796270280.587940283	f	up	open	
+1796270281.670167182	f	up	open	
+1796270282.812106829	f	up	open	
+1796270283.909398397	f	up	open	
+1796270285.004192516	f	up	open	
+1796270286.110578580	f	up	open	
+1796270287.219067488	f	up	open	

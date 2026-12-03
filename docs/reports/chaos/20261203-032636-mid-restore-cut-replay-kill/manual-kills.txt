@@ -1,0 +1,46 @@
+1796268638.315435557 kill#1 87844 /usr/local/bin/wal-g wal-fetch 0000000700000000000000D5 pg_wal/RECOVERYXLOG
+  state: t | postgres: 16/main: startup waiting for 0000000700000000000000D4
+1796268658.737065722 kill 90177 /usr/local/bin/wal-g wal-fetch 0000000700000000000000D4 pg_wal/RECOVERYXLOG
+1796268663.767807570 state: t | postgres: 16/main: startup 
+2026-12-03 12:28:22.609 KST [86992] LOG:  restored log file "0000000700000000000000D3" from archive
+2026-12-03 12:28:22.652 KST [86992] LOG:  restored log file "0000000700000000000000D4" from archive
+ERROR: 2026/12/03 12:28:52.364812 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/0000000700000000000000D5.lz4': operation error S3: HeadObject, https response error S
+2026-12-03 12:28:52.370 KST [86992] LOG:  redo in progress, elapsed time: 30.55 s, current LSN: 0/D40036F0
+ERROR: 2026/12/03 12:30:38.308937 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/0000000700000000000000D5.lz4': operation error S3: HeadObject, https response error S
+2026-12-03 12:30:38.313 KST [86992] LOG:  redo done at 0/D40048A8 system usage: CPU: user: 0.00 s, system: 0.03 s, elapsed: 136.49 s
+2026-12-03 12:30:38.313 KST [86992] LOG:  last completed transaction was at log time 2026-12-03 12:28:07.624685+09
+ERROR: 2026/12/03 12:30:58.760614 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/0000000700000000000000D4.lz4': operation error S3: HeadObject, https response error S
+1796268668.541090583 state: t | postgres: 16/main: startup 
+  86992     167 postgres: 16/main: startup 
+  87261     164 /bin/sh /usr/local/bin/ti-pg-wake-checkpointer
+  90731       9 sh -c -- /usr/local/bin/walg wal-fetch "00000008.history" "pg_wal/RECOVERYHISTORY"
+  90737       9 /usr/local/bin/wal-g wal-fetch 00000008.history pg_wal/RECOVERYHISTORY
+ERROR: 2026/12/03 12:28:52.364812 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/0000000700000000000000D5.lz4': operation error S3: HeadObject, https response error S
+2026-12-03 12:28:52.370 KST [86992] LOG:  redo in progress, elapsed time: 30.55 s, current LSN: 0/D40036F0
+ERROR: 2026/12/03 12:30:38.308937 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/0000000700000000000000D5.lz4': operation error S3: HeadObject, https response error S
+2026-12-03 12:30:38.313 KST [86992] LOG:  redo done at 0/D40048A8 system usage: CPU: user: 0.00 s, system: 0.03 s, elapsed: 136.49 s
+2026-12-03 12:30:38.313 KST [86992] LOG:  last completed transaction was at log time 2026-12-03 12:28:07.624685+09
+ERROR: 2026/12/03 12:30:58.760614 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/0000000700000000000000D4.lz4': operation error S3: HeadObject, https response error S
+1796268674.271988700 kill 90737 /usr/local/bin/wal-g wal-fetch 00000008.history pg_wal/RECOVERYHISTORY
+1796268678.298560070 state: t | postgres: 16/main: startup 
+ERROR: 2026/12/03 12:30:38.308937 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/0000000700000000000000D5.lz4': operation error S3: HeadObject, https response error S
+2026-12-03 12:30:38.313 KST [86992] LOG:  redo done at 0/D40048A8 system usage: CPU: user: 0.00 s, system: 0.03 s, elapsed: 136.49 s
+2026-12-03 12:30:38.313 KST [86992] LOG:  last completed transaction was at log time 2026-12-03 12:28:07.624685+09
+ERROR: 2026/12/03 12:30:58.760614 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/0000000700000000000000D4.lz4': operation error S3: HeadObject, https response error S
+ERROR: 2026/12/03 12:31:14.293095 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/00000008.history.lz4': operation error S3: HeadObject, https response error StatusCod
+2026-12-03 12:31:14.295 KST [86992] LOG:  selected new timeline ID: 8
+1796268682.684712329 state: t | postgres: 16/main: startup 
+  86992     181 postgres: 16/main: startup 
+  91214       8 sh -c -- /usr/local/bin/walg wal-fetch "00000007.history" "pg_wal/RECOVERYHISTORY"
+  91215       8 /usr/local/bin/wal-g wal-fetch 00000007.history pg_wal/RECOVERYHISTORY
+2026-12-03 12:30:38.313 KST [86992] LOG:  last completed transaction was at log time 2026-12-03 12:28:07.624685+09
+ERROR: 2026/12/03 12:30:58.760614 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/0000000700000000000000D4.lz4': operation error S3: HeadObject, https response error S
+ERROR: 2026/12/03 12:31:14.293095 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/00000008.history.lz4': operation error S3: HeadObject, https response error StatusCod
+2026-12-03 12:31:14.295 KST [86992] LOG:  selected new timeline ID: 8
+1796268688.856837064 kill 91215 /usr/local/bin/wal-g wal-fetch 00000007.history pg_wal/RECOVERYHISTORY
+1796268692.895380446 state: f | 
+2026-12-03 12:31:29.688 KST [86990] LOG:  checkpoint complete: wrote 0 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.007 s; sync files=0, longest=0.0
+2026-12-03 12:31:31.030 KST [86989] LOG:  received SIGHUP, reloading configuration files
+2026-12-03 12:31:31.031 KST [86989] LOG:  parameter "restore_command" removed from configuration file, reset to default
+2026-12-03 12:31:31.676 KST [86990] LOG:  checkpoint starting: immediate force wait
+2026-12-03 12:31:31.685 KST [86990] LOG:  checkpoint complete: wrote 9 buffers (0.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.002 s, total=0.010 s; sync files=1, longest=0.0

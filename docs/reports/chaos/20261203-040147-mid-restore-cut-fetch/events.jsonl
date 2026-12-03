@@ -1,0 +1,12 @@
+{"event":"loadgen_start","t":1796270508.257221144,"value":""}
+{"event":"loadgen_stop","t":1796270528.363056640,"value":""}
+{"event":"reference","t":1796270530.359243436,"value":"0000000D0000000100000000"}
+{"event":"attempt1_start","t":1796270533.098272168,"value":""}
+{"event":"attempt1_end","t":1796270837.397901487,"value":"2"}
+{"event":"cut","t":1796270537.330574904,"value":"fetch-running 1MB-on-disk"}
+{"event":"after1_state","t":1796270838.023291769,"value":"down"}
+{"event":"unblock","t":1796270838.905235688,"value":""}
+{"event":"after_unblock_state","t":1796270858.909678555,"value":"down"}
+{"event":"attempt2_start","t":1796270859.275910249,"value":""}
+{"event":"attempt2_end","t":1796270876.410429813,"value":"0"}
+{"event":"healthy","t":1796270876.457985343,"value":""}

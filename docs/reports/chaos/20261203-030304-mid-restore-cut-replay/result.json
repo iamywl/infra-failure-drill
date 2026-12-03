@@ -1,0 +1,72 @@
+{
+  "run_id": "20261203-030304",
+  "scenario": "mid-restore-cut-replay",
+  "restore_command": "restore_command = '/usr/local/bin/walg wal-fetch \"%f\" \"%p\"'",
+  "start_timeline": 6,
+  "watcher": "cut 1796267089.487386412 postgres:_16/main:_startup_waiting_for_0000000600000000000000B7",
+  "cut_while_fetch_running": null,
+  "attempt1": {
+    "exit_code": 2,
+    "db_after": "t",
+    "became_writable_after_cut": false,
+    "seconds_cut_to_writable": null,
+    "seconds_cut_to_postmaster_gone": null,
+    "seconds_cut_to_attempt_end": 752.1,
+    "sigterm_count": 0,
+    "sigterm_files": [],
+    "seconds_cut_to_sigterm": null,
+    "seconds_sigterm_to_writable": null,
+    "seconds_sigterm_to_postmaster_gone": null,
+    "seconds_attempt_total": 761.4,
+    "last_startup_title": "postgres: 16/main: startup waiting for 0000000600000000000000C0",
+    "lost_acked_orders_if_writable": null,
+    "moved_aside_by_attempt1": [
+      "/var/lib/postgresql/16/main.before-restore-20261203-030440"
+    ],
+    "previous_asides_deleted_by_attempt1": [],
+    "result_file_written": false
+  },
+  "after_unblock_20s": "t",
+  "attempt2": {
+    "exit_code": 0,
+    "seconds_start_to_writable": 10.9,
+    "playbook": {
+      "backup_fetch": "3.0",
+      "follow_up_full_backup": "7.3",
+      "stop_and_prepare": "3.8",
+      "total_until_writable": "10.7",
+      "wal_replay_until_writable": "3.9"
+    },
+    "target_time": "최신 시점",
+    "target_timeline": "지정 안 함(latest)",
+    "backup_used": "base_0000000600000000000000B5"
+  },
+  "seconds_attempt1_start_to_final_writable": 794.4,
+  "extra_seconds_vs_attempt2_alone": 783.5,
+  "orders": {
+    "acked_by_loadgen": 450,
+    "lost_after_final": 0,
+    "lost_items": [],
+    "reference": {
+      "orders": 6080,
+      "max_id": 6139,
+      "utc": "2026-12-03T03:04:37.322011Z"
+    },
+    "after_final": {
+      "orders": 6080,
+      "max_id": 6139,
+      "walfile": "0000000700000000000000C9"
+    }
+  },
+  "iptables_rule_left": false,
+  "asides_before": [
+    "/var/lib/postgresql/16/main.before-restore-20261203-024705"
+  ],
+  "asides_after_first": [
+    "/var/lib/postgresql/16/main.before-restore-20261203-024705",
+    "/var/lib/postgresql/16/main.before-restore-20261203-030440"
+  ],
+  "asides_after_second": [
+    "/var/lib/postgresql/16/main.before-restore-20261203-031744"
+  ]
+}

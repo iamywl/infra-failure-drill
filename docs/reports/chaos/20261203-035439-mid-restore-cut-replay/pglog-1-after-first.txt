@@ -1,0 +1,60 @@
+2026-12-03 12:57:22.799 KST [118895] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:57:22.923 KST [118898] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:57:22.923 KST [118898] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:57:22.923 KST [118898] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:57:22.925 KST [118898] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:57:23.308 KST [118904] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:57:23.309 KST [118904] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:57:23.309 KST [118904] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:57:23.310 KST [118904] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:57:23.407 KST [118911] [unknown]@[unknown]/[unknown] LOG:  connection received: host=192.168.80.12 port=47426
+2026-12-03 12:57:23.409 KST [118912] [unknown]@[unknown]/[unknown] LOG:  connection received: host=192.168.80.11 port=59034
+2026-12-03 12:57:23.453 KST [118911] tiapp@orders/[unknown] LOG:  connection authenticated: identity="tiapp" method=scram-sha-256 (/etc/postgresql/16/main/pg_hba.conf:106)
+2026-12-03 12:57:23.454 KST [118911] tiapp@orders/[unknown] LOG:  connection authorized: user=tiapp database=orders SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-03 12:57:23.456 KST [118912] tiapp@orders/[unknown] LOG:  connection authenticated: identity="tiapp" method=scram-sha-256 (/etc/postgresql/16/main/pg_hba.conf:106)
+2026-12-03 12:57:23.456 KST [118912] tiapp@orders/[unknown] LOG:  connection authorized: user=tiapp database=orders SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-03 12:57:23.459 KST [118911] tiapp@orders/[unknown] LOG:  disconnection: session time: 0:00:00.052 user=tiapp database=orders host=192.168.80.12 port=47426
+2026-12-03 12:57:23.461 KST [118912] tiapp@orders/[unknown] LOG:  disconnection: session time: 0:00:00.053 user=tiapp database=orders host=192.168.80.11 port=59034
+2026-12-03 12:57:23.960 KST [118918] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:57:23.961 KST [118918] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:57:23.961 KST [118918] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:57:23.966 KST [118918] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.005 user=postgres database=postgres host=[local]
+2026-12-03 12:57:24.061 KST [118923] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:57:24.062 KST [118923] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:57:24.062 KST [118923] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:57:24.063 KST [118923] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:57:24.426 KST [118929] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:57:24.427 KST [118929] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:57:24.427 KST [118929] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:57:24.429 KST [118929] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:57:25.037 KST [118937] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:57:25.038 KST [118937] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:57:25.038 KST [118937] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:57:25.039 KST [118937] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:57:25.305 KST [118946] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:57:25.306 KST [118946] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:57:25.306 KST [118946] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:57:25.307 KST [118946] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:57:25.471 KST [118950] [unknown]@[unknown]/[unknown] LOG:  connection received: host=192.168.80.12 port=47436
+2026-12-03 12:57:25.475 KST [118952] [unknown]@[unknown]/[unknown] LOG:  connection received: host=192.168.80.11 port=59044
+2026-12-03 12:57:25.511 KST [118950] tiapp@orders/[unknown] LOG:  connection authenticated: identity="tiapp" method=scram-sha-256 (/etc/postgresql/16/main/pg_hba.conf:106)
+2026-12-03 12:57:25.511 KST [118950] tiapp@orders/[unknown] LOG:  connection authorized: user=tiapp database=orders SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-03 12:57:25.516 KST [118952] tiapp@orders/[unknown] LOG:  connection authenticated: identity="tiapp" method=scram-sha-256 (/etc/postgresql/16/main/pg_hba.conf:106)
+2026-12-03 12:57:25.516 KST [118952] tiapp@orders/[unknown] LOG:  connection authorized: user=tiapp database=orders SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-03 12:57:25.518 KST [118950] tiapp@orders/[unknown] LOG:  disconnection: session time: 0:00:00.048 user=tiapp database=orders host=192.168.80.12 port=47436
+2026-12-03 12:57:25.520 KST [118952] tiapp@orders/[unknown] LOG:  disconnection: session time: 0:00:00.045 user=tiapp database=orders host=192.168.80.11 port=59044
+2026-12-03 12:57:25.549 KST [118954] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:57:25.550 KST [118954] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:57:25.550 KST [118954] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:57:25.551 KST [118954] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:57:26.103 KST [118962] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:57:26.104 KST [118962] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:57:26.104 KST [118962] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:57:26.105 KST [118962] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+ERROR: 2026/12/03 12:57:26.238113 check file for existence in "default": failed to head s3 object 'ti-db-1/wal_005/0000000B00000000000000EE.lz4': operation error S3: HeadObject, https response error StatusCode: 0, RequestID: , HostID: , canceled, context canceled
+ti-wal-restore: 0000000B00000000000000EE 를 내려받지 못했다(wal-g 종료 코드 124, 124는 60초 초과). 저장소에 없는 것인지 닿지 못한 것인지 알 수 없어 복구를 중단한다.
+2026-12-03 12:57:26.246 KST [117394] FATAL:  could not restore file "0000000B00000000000000EE" from archive: command not executable
+2026-12-03 12:57:26.258 KST [117391] LOG:  startup process (PID 117394) exited with exit code 1
+2026-12-03 12:57:26.258 KST [117391] LOG:  terminating any other active server processes
+2026-12-03 12:57:26.263 KST [117391] LOG:  shutting down due to startup process failure
+2026-12-03 12:57:26.271 KST [117391] LOG:  database system is shut down

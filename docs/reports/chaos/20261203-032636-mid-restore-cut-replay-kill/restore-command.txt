@@ -1,0 +1,1 @@
+restore_command = '/usr/local/bin/walg wal-fetch "%f" "%p"'

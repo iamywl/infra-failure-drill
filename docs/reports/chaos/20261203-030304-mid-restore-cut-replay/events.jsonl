@@ -1,0 +1,12 @@
+{"event":"loadgen_start","t":1796266985.751704176,"value":""}
+{"event":"loadgen_stop","t":1796267075.824423872,"value":""}
+{"event":"reference","t":1796267077.657738704,"value":"0000000600000000000000C6"}
+{"event":"attempt1_start","t":1796267080.220541167,"value":""}
+{"event":"attempt1_end","t":1796267841.604916263,"value":"2"}
+{"event":"cut","t":1796267089.487386412,"value":"postgres:_16/main:_startup_waiting_for_0000000600000000000000B7"}
+{"event":"after1_state","t":1796267841.988959725,"value":"t"}
+{"event":"unblock","t":1796267842.975995830,"value":""}
+{"event":"after_unblock_state","t":1796267862.981959634,"value":"t"}
+{"event":"attempt2_start","t":1796267863.684527054,"value":""}
+{"event":"attempt2_end","t":1796267882.727738545,"value":"0"}
+{"event":"healthy","t":1796267882.774890071,"value":""}

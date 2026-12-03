@@ -1,0 +1,60 @@
+2026-12-03 12:17:18.274 KST [81861] [unknown]@[unknown]/[unknown] LOG:  connection received: host=192.168.80.12 port=38692
+2026-12-03 12:17:18.292 KST [81861] tiapp@orders/[unknown] LOG:  connection authenticated: identity="tiapp" method=scram-sha-256 (/etc/postgresql/16/main/pg_hba.conf:106)
+2026-12-03 12:17:18.292 KST [81861] tiapp@orders/[unknown] LOG:  connection authorized: user=tiapp database=orders SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-03 12:17:18.296 KST [81861] tiapp@orders/[unknown] LOG:  disconnection: session time: 0:00:00.022 user=tiapp database=orders host=192.168.80.12 port=38692
+2026-12-03 12:17:18.302 KST [81862] [unknown]@[unknown]/[unknown] LOG:  connection received: host=192.168.80.12 port=38698
+2026-12-03 12:17:18.323 KST [81862] tiapp@orders/[unknown] LOG:  connection authenticated: identity="tiapp" method=scram-sha-256 (/etc/postgresql/16/main/pg_hba.conf:106)
+2026-12-03 12:17:18.323 KST [81862] tiapp@orders/[unknown] LOG:  connection authorized: user=tiapp database=orders SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-03 12:17:18.327 KST [81862] tiapp@orders/[unknown] LOG:  disconnection: session time: 0:00:00.025 user=tiapp database=orders host=192.168.80.12 port=38698
+2026-12-03 12:17:18.909 KST [81867] [unknown]@[unknown]/[unknown] LOG:  connection received: host=192.168.80.11 port=37750
+2026-12-03 12:17:18.921 KST [81867] tiapp@orders/[unknown] LOG:  connection authenticated: identity="tiapp" method=scram-sha-256 (/etc/postgresql/16/main/pg_hba.conf:106)
+2026-12-03 12:17:18.921 KST [81867] tiapp@orders/[unknown] LOG:  connection authorized: user=tiapp database=orders SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-03 12:17:18.924 KST [81867] tiapp@orders/[unknown] LOG:  disconnection: session time: 0:00:00.014 user=tiapp database=orders host=192.168.80.11 port=37750
+2026-12-03 12:17:18.958 KST [81869] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:17:18.959 KST [81869] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:17:18.959 KST [81869] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:17:18.961 KST [81869] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:17:19.328 KST [81885] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:17:19.329 KST [81885] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:17:19.329 KST [81885] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:17:19.330 KST [81885] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:17:19.362 KST [81892] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:17:19.363 KST [81892] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:17:19.363 KST [81892] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:17:19.364 KST [81892] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:17:20.229 KST [81901] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:17:20.230 KST [81901] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:17:20.230 KST [81901] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:17:20.231 KST [81901] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:17:20.339 KST [81903] [unknown]@[unknown]/[unknown] LOG:  connection received: host=192.168.80.12 port=38702
+2026-12-03 12:17:20.391 KST [81903] tiapp@orders/[unknown] LOG:  connection authenticated: identity="tiapp" method=scram-sha-256 (/etc/postgresql/16/main/pg_hba.conf:106)
+2026-12-03 12:17:20.391 KST [81903] tiapp@orders/[unknown] LOG:  connection authorized: user=tiapp database=orders SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-03 12:17:20.396 KST [81903] tiapp@orders/[unknown] LOG:  disconnection: session time: 0:00:00.058 user=tiapp database=orders host=192.168.80.12 port=38702
+2026-12-03 12:17:20.445 KST [81908] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:17:20.446 KST [81908] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:17:20.446 KST [81908] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:17:20.448 KST [81908] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.003 user=postgres database=postgres host=[local]
+2026-12-03 12:17:20.935 KST [81915] [unknown]@[unknown]/[unknown] LOG:  connection received: host=192.168.80.11 port=35628
+2026-12-03 12:17:20.987 KST [81915] tiapp@orders/[unknown] LOG:  connection authenticated: identity="tiapp" method=scram-sha-256 (/etc/postgresql/16/main/pg_hba.conf:106)
+2026-12-03 12:17:20.987 KST [81915] tiapp@orders/[unknown] LOG:  connection authorized: user=tiapp database=orders SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-03 12:17:20.992 KST [81915] tiapp@orders/[unknown] LOG:  disconnection: session time: 0:00:00.057 user=tiapp database=orders host=192.168.80.11 port=35628
+2026-12-03 12:17:21.503 KST [81925] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:17:21.504 KST [81925] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:17:21.504 KST [81925] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:17:21.505 KST [81925] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
+2026-12-03 12:17:21.527 KST [81926] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:17:21.528 KST [81926] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:17:21.528 KST [81926] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:17:21.530 KST [81926] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.003 user=postgres database=postgres host=[local]
+2026-12-03 12:17:21.983 KST [81986] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:17:21.984 KST [81986] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:17:21.984 KST [81986] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:17:21.986 KST [81986] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.003 user=postgres database=postgres host=[local]
+2026-12-03 12:17:22.402 KST [82040] [unknown]@[unknown]/[unknown] LOG:  connection received: host=192.168.80.12 port=38712
+2026-12-03 12:17:22.414 KST [82040] tiapp@orders/[unknown] LOG:  connection authenticated: identity="tiapp" method=scram-sha-256 (/etc/postgresql/16/main/pg_hba.conf:106)
+2026-12-03 12:17:22.414 KST [82040] tiapp@orders/[unknown] LOG:  connection authorized: user=tiapp database=orders SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-03 12:17:22.416 KST [82040] tiapp@orders/[unknown] LOG:  disconnection: session time: 0:00:00.013 user=tiapp database=orders host=192.168.80.12 port=38712
+2026-12-03 12:17:22.609 KST [82092] [unknown]@[unknown]/[unknown] LOG:  connection received: host=[local]
+2026-12-03 12:17:22.610 KST [82092] postgres@postgres/[unknown] LOG:  connection authenticated: identity="postgres" method=peer (/etc/postgresql/16/main/pg_hba.conf:100)
+2026-12-03 12:17:22.610 KST [82092] postgres@postgres/[unknown] LOG:  connection authorized: user=postgres database=postgres application_name=psql
+2026-12-03 12:17:22.611 KST [82092] postgres@postgres/psql LOG:  disconnection: session time: 0:00:00.002 user=postgres database=postgres host=[local]
