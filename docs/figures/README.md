@@ -4,8 +4,8 @@
 
 | 구분 | 위치 | 쓰는 문서 | 수 |
 |---|---|---|---|
-| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md`), 레포 첫 화면(`README.md`) | 107 |
-| 내부 문서용 | `docs/figures/internal/` | 단계 문서(`docs/stages/`), 트러블슈팅 기록(`docs/troubleshooting/`), 이 문서 | 95 |
+| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md`), 레포 첫 화면(`README.md`) | 114 |
+| 내부 문서용 | `docs/figures/internal/` | 단계 문서(`docs/stages/`), 트러블슈팅 기록(`docs/troubleshooting/`), 이 문서 | 105 |
 
 `gen_paper_figures.py`가 `paper_parts/part_*.py`의 함수로 배치를 정하고 [FigCraft](https://github.com/storytold/figcraft) CLI가 그린다.
 어느 그림이 어느 쪽에 들어가는지는 문서의 링크가 정한다(공개 문서가 가리키면 공개용, 내부 문서가 가리키면 내부용, 둘 다면 양쪽에 따로 그린다).
@@ -153,6 +153,23 @@
 | [그림 85](internal/st67-precheck.svg) | 도해 | 롤링 패치 사전 점검의 정정(`rolling-patch-precheck.txt`) | — |
 
 그림 28은 `docs/reports/patch/*/result.json`이 있을 때만 생성된다.
+
+## 8단계: 추가 복구 시나리오 A~D
+
+A~D는 작업 이름이다(흐름 글자로는 A = i, D = h, B·C는 아직 없음). 흐름도 둘(87, 90)은 보고서 4.10절의 그림과 같은 함수(`paper_parts/part_z.py`)로 그리고, 나머지는 `paper_parts/part_s8.py`가 그린다.
+
+| 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
+|---|---|---|---|
+| [그림 86](internal/s8-why-added.svg) | 도해 | 처음 시나리오(3단계)가 확인한 것, 비어 있던 곳, 그것을 시험한 추가 시나리오 | 반복 업무를 발견하고 개선한 사례 |
+| [그림 87](internal/cz-i-timeline-branch.svg) | 흐름도(스윔레인) | A: 잘못된 시점 복구 뒤 타임라인 분기 재복구 | 장애나 기술적 문제를 해결한 경험 |
+| [그림 88](internal/s8-b-flow.svg) | 흐름도(스윔레인) | B: 복원 도중 S3 단절(고친 뒤) | 장애나 기술적 문제를 해결한 경험 |
+| [그림 89](internal/s8-c-flow.svg) | 흐름도(스윔레인) | C: 키 교체 뒤 복원(c5 중단, r1 통과) | 시행착오에서 배운 것 |
+| [그림 90](internal/cz-h-config-restore.svg) | 흐름도(스윔레인) | D: `/etc` 설정 파손 → Restic 복원 | 각 도구로 무엇을 해결했는지 |
+| [그림 91](internal/s8-wal-restore.svg) | 의사결정 흐름 | restore_command 래퍼(`ti-wal-restore`)의 종료 코드 판단 | 장애나 기술적 문제를 해결한 경험 |
+| [그림 92](internal/s8-a-result.svg) | 측정값(구역별 막대) | A: 응답받은 주문이 1차·2차 복구 뒤 남은 수(지정·대조 실행) | 어느 수준까지 직접 다뤘는지 |
+| [그림 93](internal/s8-b-result.svg) | 측정값(실행별 구간) | B: 1차 복구 시작부터 최종 쓰기 가능까지(고치기 전후 3쌍) | 장애나 기술적 문제를 해결한 경험 |
+| [그림 94](internal/s8-c-result.svg) | 측정값(경우별 막대) | C: 경우 8개의 복원 시간과 결과 | 시행착오에서 배운 것 |
+| [그림 95](internal/s8-d-result.svg) | 측정값(실행별 구간) | D: 파손부터 정상화까지의 구간(4회) | 어느 수준까지 직접 다뤘는지 |
 
 ## 트러블슈팅 기록
 
@@ -307,6 +324,23 @@
   - 한계: 패키지를 실제로 올린 실행은 방식마다 한 번이다(12/1 그냥 재부팅 2,639건 중 11건 실패, 12/2 미리 비움 2,409건 중 0건). 나머지 넷은 올릴 패키지가 없어 재시작과 재부팅만 재현했다. 미리 비운 실행의 0건은 "이 세 번에서 실패가 없었다"는 뜻이지 실패율이 0이라는 뜻이 아니다.
   - 한계: 실행끼리 실패 건수를 곧바로 견줄 수 없다. 걸린 시간이 달라 보낸 요청 수가 다르고(842~2,639건), 부하 생성기가 12/2부터 정해진 시각에 보내게 바뀌어 12/1의 실행은 장애 중 실패가 적게 잡혔다(같은 조건의 그냥 재부팅이 12/1에 9건, 12/2에 58건). 28-2의 두 실행은 모두 12/1의 것이라 이 영향을 받는다.
   - 한계: 부하는 주문 생성 한 종류이고 오래 걸리는 요청은 없었다. 실패의 원인(재시작 중인 서버로 간 요청인지 등)은 요청별로 확인하지 못했다. 시각은 모두 호스트 시계다.
+
+### 8단계
+
+- **그림 86** 처음 시나리오와의 차이: 읽는 값 없음. 3단계 문서의 그림 43·49와 2단계 그림 42(⑦ 파일 1개 손 복원)를 보고 그렸다.
+- **그림 87·90** A·D 흐름도: `part_z.py`의 `cz-i-timeline-branch`, `cz-h-config-restore`. 근거와 적어 둔 값은 그 파일 머리말에 있다.
+- **그림 88** B 흐름도
+  - 읽는 값: `docs/reports/chaos/20261203-035439-mid-restore-cut-replay/result.json`(단절 → PostgreSQL 내려감·플레이북 끝, 재시도 시간, 최종 주문 수, 손실), `events.jsonl`(축의 시각), 고치기 전 두 실행의 `result.json`(오른쪽 † 상자).
+  - 적어 둔 값: "가지 11 → 12"(결과의 `start_timeline` 11과 최종 WAL 파일 이름 `0000000C...`에서 옮김), 칸 순서.
+  - 한계: 조건마다 1회. 감시 루프가 넣은 DROP 규칙의 위치(DB 서버 안)는 스크립트에서 옮겼다.
+- **그림 89** C 흐름도
+  - 읽는 값: `key-rotation/20261203-050413/result.json`(키 지문, 반영 시간, 부하), `case-c5-*.json`, `20261203-053105-recheck/case-r1-*.json`, 두 `events.jsonl`(축의 시각).
+  - 적어 둔 값: 이력 파일 이름 `0000000F.history`(트러블슈팅 013), 칸 순서. V2 전체 백업을 키 교체와 한 칸에 두었지만 실제로는 c1~c4 뒤(05:19:49)다.
+- **그림 91** 래퍼의 판단: 읽는 값 없음. `ansible/roles/walg/files/ti-wal-restore`의 분기를 그대로 옮겼다. 고치기 전 동작은 트러블슈팅 012와 PostgreSQL 16 문서(restore_command)에 따른 설명이다.
+- **그림 92** 읽는 값: 두 실행 `result.json`의 `loadgen.zones`, `timeline`, `orders_deleted_at_fault`. 구역 경계는 스크립트가 정한 것이다(C와 D의 경계 = 2차 복구 시작 뒤 첫 실패 요청의 보낸 시각).
+- **그림 93** 읽는 값: 여섯 실행의 `events.jsonl`(`attempt1_start`, `cut`, `attempt1_end`, `attempt2_start`)과 `result.json`(`seconds_cut_to_attempt_end`, `seconds_cut_to_writable`, `seconds_start_to_writable`, `seconds_attempt1_start_to_final_writable`, 손실). 수동 실행 `032636`은 넣지 않았다. 고치기 전 SIGTERM 실행의 합계는 결과 파일의 446.5초다(트러블슈팅 012 표의 436.8초와 다르다).
+- **그림 94** 읽는 값: `key-rotation/*/case-*.json`의 `restore_seconds`, `matches_expected`, `writable`, `fetch.exit_code`, `restored.total_rows`. 경우 설명 문구는 적어 둔 값이다.
+- **그림 95** 읽는 값: 네 실행의 `events.jsonl`(`break`, `restart_issued`, `restore_start`, `restore_end`, `service_end`, `normal`)과 `result.json`(Config RTO, 실패 요청). 첫 판 3회는 넣지 않았다(트러블슈팅 011).
 
 ## 보고서에만 있는 그림과 양식
 

@@ -5,8 +5,8 @@
 | 파일 | 내용 | 만드는 법 |
 |---|---|---|
 | [`docs/paper.md`](../docs/paper.md) | 보고서(마크다운). 원본이 곧 제출본이다 | 직접 쓴다 |
-| `infra-failure-drill-slides.pptx` | 발표 자료 55장 | `node docs/slides/gen_slides.js` |
-| `figures/` | 보고서와 README가 쓰는 공개 문서용 그림 107장 | `docs/figures/gen_paper_figures.py` |
+| `infra-failure-drill-slides.pptx` | 발표 자료 63장 | `node docs/slides/gen_slides.js` |
+| `figures/` | 보고서와 README가 쓰는 공개 문서용 그림 114장 | `docs/figures/gen_paper_figures.py` |
 
 - 발표 자료와 그림은 생성물이다. 직접 고치지 않고 생성 코드를 고친다.
 - 보고서는 그림을 `../deliverables/figures/`로 가리킨다. 그림 파일 이름을 바꾸면 `docs/paper.md`도 함께 고친다.
