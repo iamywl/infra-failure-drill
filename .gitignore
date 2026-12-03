@@ -32,3 +32,6 @@ terraform/restore/*.tfstate.*
 
 # 복구 검증 실행 로그(리포트와 결과 JSON은 남긴다)
 docs/reports/**/*.log
+
+# 페르소나 검토 워크플로의 임시 파일(렌더 이미지 등)
+.review-tmp/

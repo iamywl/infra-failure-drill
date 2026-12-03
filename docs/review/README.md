@@ -11,6 +11,24 @@
 | `scripts/prepare-review.sh` | 발표 자료를 장마다 PNG로 그리고 발표자 노트를 모은다 |
 | `docs/review/rounds/` | 회차별 피드백 모음과 반영 내역 |
 
+## 자동으로 돌리기(워크플로)
+
+아래 절차 전체를 저장된 워크플로 `persona-review-loop`(`.claude/workflows/persona-review-loop.js`)가 한 번에 한다: 준비 → P1~P5 동시 검토 → 공통 지적 모으기와 영역별 계획 → 영역별 수정(발표, 보고서 앞, 보고서 뒤, 그 밖 문서) → 그림 번호·그림·발표 자료 생성 → 점수가 낮았던 페르소나로 재검토 → 회차 기록(선택: 커밋).
+
+Claude Code에서 "persona-review-loop 워크플로를 돌려줘"라고 하거나 Workflow 도구에 이름과 인자를 준다.
+
+| 인자 | 뜻 | 기본 |
+|---|---|---|
+| `round` | 회차 번호 | 0 |
+| `date` | 기록 파일 이름에 쓸 날짜 `YYYYMMDD`(워크플로는 시각을 읽지 못한다) | — |
+| `docs` | 검토할 문서 범위 | 보고서 본문(1~5장) |
+| `focus` | 이번 회차에 특히 볼 것(예: "4.10절 복구 흐름") | 없음 |
+| `rereview` | 재검토 인원 | 3 |
+| `maxRounds` | 고치고 다시 보는 반복 횟수 | 1 |
+| `commit` | 끝에 커밋·푸시 | false |
+
+그림 번호는 고치는 동안 `{{fig:이름}}` 자리표시로 두고 마지막에 매긴다(`scripts/paper-figrefs.py unresolve|resolve|check`). 임시 파일은 `.review-tmp/`(gitignore)에 생긴다.
+
 ## 절차
 
 1. 자료 준비: `scripts/prepare-review.sh <폴더>` (폴더는 임시 폴더. 결과물은 레포에 넣지 않는다).
