@@ -208,8 +208,8 @@ function arrow(x1, y1, x2, y2, label, o = {}) {
   const horiz = Math.abs(y2 - y1) < 0.001;
   if (!horiz && Math.abs(x2 - x1) > 0.001) throw new Error("화살표는 가로나 세로만 그린다");
   cur.addShape(pres.ShapeType.line, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1),
-    flipH: x2 < x1, flipV: y2 < y1, line: { color: o.color || THEME.colors.dk2, width: o.width || 1.5,
-      endArrowType: o.conn ? "arrow" : "triangle", dashType: o.dash || o.conn ? "dash" : "solid" }, objectName: `arrow-${++seq}` });
+    flipH: x2 < x1, flipV: y2 < y1, line: { color: o.color || (o.conn ? THEME.colors.accent3 : THEME.colors.dk2), width: o.width || 1.5,
+      endArrowType: o.conn ? "arrow" : "triangle", dashType: "solid" }, objectName: `arrow-${++seq}` });
   if (label) {
     const lx = o.lx !== undefined ? o.lx : Math.min(x1, x2), lw = o.lw || Math.abs(x2 - x1);
     if (horiz) txt(label, { x: lx, y: o.below ? y1 + 0.04 : y1 - 0.3, w: lw, h: 0.26, fontSize: 12, align: "center", color: C.accent3 });
@@ -271,7 +271,8 @@ function bars(x, y, w, items, o = {}) {
     const len = Math.max(0.03, (it.value / max) * bw);
     guard(yy, rh, "막대");
     cur.addShape(pres.ShapeType.rect, { x: x + lw, y: yy + rh * 0.18, w: len, h: rh * 0.64, fill: { color: it.color || C.accent3 }, line: { type: "none" }, objectName: `bar-${++seq}` });
-    if (it.outline) cur.addShape(pres.ShapeType.rect, { x: x + lw, y: yy + rh * 0.18, w: len, h: rh * 0.64, fill: { type: "none" }, line: { color: THEME.colors.dk2, width: 1, dashType: "dash" }, objectName: `bar-${++seq}` });
+    // 속 빈 막대(비교하지 않는 값). 점선은 막힌 길에만 쓰므로 실선 테두리로 그린다.
+    if (it.outline) cur.addShape(pres.ShapeType.rect, { x: x + lw, y: yy + rh * 0.18, w: len, h: rh * 0.64, fill: { type: "none" }, line: { color: THEME.colors.accent3, width: 2 }, objectName: `bar-${++seq}` });
     if (it.inside) txt(it.text, { x: x + lw + 0.1, y: yy, w: len - 0.2, h: rh, fontSize: pt, bold: true, align: "right", valign: "middle", color: C.background1 });
     else if (o.fixedValue) txt(it.text, { x: x + lw + bw + 0.1, y: yy, w: vw, h: rh, fontSize: pt, bold: true, valign: "middle", color: it.textColor || C.text1 });
     else txt(it.text, { x: x + lw + len + 0.1, y: yy, w: vw + bw - len, h: rh, fontSize: pt, bold: true, valign: "middle", color: it.textColor || C.text1 });
@@ -411,11 +412,14 @@ function elbow(pts, o = {}) {
 function blocked(x, y) {
   txt("✕", { x: x - 0.2, y: y - 0.22, w: 0.4, h: 0.44, fontSize: 24, bold: true, align: "center", valign: "middle", color: C.accent1 });
 }
-// 화살표 약속(덱 앞쪽 "그림 읽는 법" 장에서 정한다): 실선 ▶ = 데이터·차례가 가는 쪽, 점선 > = 연결을 거는 쪽.
-// 화살표 종류가 둘 다 나오는 장에는 오른쪽 아래에 작은 범례를 단다.
+// 선의 약속(덱 앞쪽 "그림 읽는 법" 장에서 정한다. 보고서 그림과 같다):
+//   진한 실선 + 채운 화살촉(triangle) = 데이터·요청·차례가 가는 쪽
+//   회색 실선 + 속 빈 화살촉(arrow)  = 연결을 거는 쪽(필요한 장에만)
+//   점선 + ✕ = 막힌 길(점선 선은 이 뜻으로만 쓴다)
+// 화살표 종류가 둘 다 나오는 장에는 작은 범례를 단다.
 function arrowKey(x, y, vertical) {
   const dx = vertical ? 0 : 1.5, dy = vertical ? 0.38 : 0;
-  arrow(x, y + 0.15, x + 0.5, y + 0.15); txt("데이터", { x: x + 0.6, y, w: 0.9, h: 0.3, fontSize: 12, valign: "middle", color: C.accent3 });
+  arrow(x, y + 0.15, x + 0.5, y + 0.15); txt("데이터", { x: x + 0.6, y, w: 0.8, h: 0.3, fontSize: 12, valign: "middle", color: C.accent3 });
   arrow(x + dx, y + dy + 0.15, x + dx + 0.5, y + dy + 0.15, null, { conn: true });
   txt(vertical ? "연결" : "연결 거는 쪽", { x: x + dx + 0.6, y: y + dy, w: vertical ? 0.7 : 1.5, h: 0.3, fontSize: 12, valign: "middle", color: C.accent3 });
 }
@@ -423,10 +427,10 @@ function arrowKey(x, y, vertical) {
 // ══ 1. 개요와 배경 ════════════════════════════════════════════════════
 pres.addSection({ title: "개요와 배경" }); section = "개요와 배경";
 dark("DARK", "설정했다와 동작한다 사이",
-  `KVM 호스트 1대 · VM 6대\n프로비저닝 · 백업 · 복구 검증 · 관측 · 하드닝 · 롤링 패치\n복구 검증 ${restore.n}/${restore.n} 통과 · 측정 RPO ${range(rpo(chaos.s10))}초\n\nInfra Failure Drill · 2026-12`,
+  `KVM 호스트 1대 · VM 6대\n프로비저닝 · 백업 · 복구 검증 · 관측 · 하드닝 · 롤링 패치\n복구 검증 ${restore.n}/${restore.n} 통과 · 측정 RPO(잃은 데이터의 시간 폭) ${range(rpo(chaos.s10))}초 · 10초 주기 ${chaos.s10.length}회\n\nInfra Failure Drill · 2026-12`,
   "토스뱅크 Infrastructure Operations Engineer 공고를 겨냥한 실습 프로젝트다. 가상 서버 6대의 구축, 백업, 복구, 감시, 패치를 자동화하고 일부러 고장 내서 실제로 되는지 쟀다. "
   + "서버 생성(프로비저닝), 백업과 복구 검증, 감시(관측), 보안 설정 강화(하드닝), 무중단 패치를 한 사이클로 다뤘다. 전체 내용은 docs/paper.md에 있다. 호스트 한 대의 실습 환경이며 실서비스가 아니다. "
-  + `표지의 숫자: 최신 백업을 격리 VM에 복원한 자동 검증이 정상 실행 ${restore.n}회 모두 통과했다(${RESTORE_CUTOFF_LABEL} 실행까지). 데이터 디스크를 잃었을 때 잃은 데이터의 시간 폭(측정 RPO)은 WAL 보관 주기 10초에서 ${range(rpo(chaos.s10))}초였다. `
+  + `표지의 숫자: 최신 백업을 격리 VM에 복원한 자동 검증이 정상 실행 ${restore.n}회 모두 통과했다(${RESTORE_CUTOFF_LABEL} 실행까지). 데이터 디스크를 잃었을 때 잃은 데이터의 시간 폭(측정 RPO, Recovery Point Objective)은 WAL 보관 주기 10초에서 ${chaos.s10.length}회 재어 ${range(rpo(chaos.s10))}초였다. `
   + "이 덱은 도해 전용이다. 슬라이드에는 이름표만 있고, 설명은 각 장의 발표자 노트에 있다.");
 
 content("배경: 있다 ≠ 된다",
@@ -440,7 +444,7 @@ content("배경: 있다 ≠ 된다",
     const y = ty + i * step;
     node(M, y, 2.75, rh, a, null, { titlePt: 18 });
     txt("≠", { x: M + 2.75, y, w: 0.7, h: rh, fontSize: 30, bold: true, align: "center", valign: "middle", color: C.accent1 });
-    node(M + 3.45, y, 2.75, rh, b, null, { lineW: 2.5, titlePt: 18 });
+    node(M + 3.45, y, 2.75, rh, b, null, { titlePt: 18 });
   });
   const x = 7.4, w = W - M - x;
   head(x, Y0, w, "원칙");
@@ -467,31 +471,34 @@ content("운영 사이클",
   });
   const cy = y0 + nh + 0.95, cw = (CW - 4 * 0.25) / 5, ch = 1.9;
   head(M, cy - 0.45, CW, "다음 영역에 넘긴 과제");
-  [["① → ②", "DB 데이터"], ["② → ③", "복원해 본 적 없는 백업"], ["③ → ④", "감시할 사실 3\n멈춘 백업\nWAL 미전송\n디스크 미복귀"], ["④ → ⑤", "장애 1 = 통지 5"], ["⑥ → ⑦", "밀린 보안 업데이트"]].forEach(([h, d], i) => {
+  [["① → ②", "DB 데이터"], ["② → ③", "복원해 본 적 없는 백업"], ["③ → ④", "감시할 사실 3\n백업이 멈춤\nWAL이 안 올라감\n디스크가 안 돌아옴"], ["④ → ⑤", "장애 1 = 통지 5"], ["⑥ → ⑦", "밀린 보안 업데이트"]].forEach(([h, d], i) => {
     chip(M + i * (cw + 0.25), cy, cw, ch, h, null, { sub: d, pt: 19, subPt: i === 2 ? 14 : 15 });
   });
 }
 
 content("그림 읽는 법",
-  "이 덱의 모든 그림이 지키는 약속이다. 둥근 알약 모양은 이벤트(일을 일으키는 계기: 시각, 명령, 장애)이고 네모는 그 이벤트가 부르는 처리다. 처리 상자는 위에 하는 일(일반 이름)을, 아래에 제품 이름을 쓴다. 제품 이름을 몰라도 위 줄만 읽으면 흐름이 이어진다. "
-  + "화살표는 두 종류다. 실선에 꽉 찬 화살촉은 데이터나 차례가 가는 쪽이다. 점선에 열린 화살촉은 연결을 거는 쪽(누가 먼저 접속하는가)이다. 둘은 방향이 다를 수 있다. 예를 들어 지표 저장소는 각 서버에 접속해(연결: 저장소 → 서버) 지표를 가져온다(데이터: 서버 → 저장소). "
-  + "굵은 테두리는 다시 만들 수 없는 상태(DB 데이터), 점선 테두리는 필요할 때만 있는 것(복구 검증 때만 만드는 VM)이다. 청록은 통과 또는 해 본 것, 주황은 문제 또는 해 보지 않은 것이다. ✕는 막힌 길이다.");
+  "이 덱의 모든 그림이 지키는 약속이다. 보고서(docs/paper.md)의 그림도 같은 약속을 쓴다. 둥근 알약 모양은 이벤트(일을 일으키는 계기: 시각, 명령, 장애)이고 네모는 그 이벤트가 부르는 처리다. 처리 상자는 위에 하는 일(일반 이름)을, 아래에 제품 이름을 쓴다. 제품 이름을 몰라도 위 줄만 읽으면 흐름이 이어진다. "
+  + "선은 세 가지다. 진한 실선에 꽉 찬 화살촉은 데이터나 요청이 가는 쪽이고, 차례(①→②)도 이것으로 잇는다. 회색 실선에 속 빈 화살촉은 연결을 거는 쪽(누가 먼저 접속하는가)이며 꼭 필요한 장에만 쓴다. 예를 들어 지표 저장소는 각 서버에 접속해(연결: 저장소 → 서버) 지표를 가져온다(데이터: 서버 → 저장소). 둘의 방향이 같으면 데이터 화살표 하나만 그린다. "
+  + "점선은 막힌 길 하나의 뜻으로만 쓰고 끝에 ✕를 단다. 굵은 테두리는 다시 만들 수 없는 상태(운영 DB의 데이터)에만 쓴다. 강조하려고 굵게 그리지 않는다. 점선 테두리 상자는 필요할 때만 있는 것(복구 검증 때만 만드는 VM, 검증 중에만 여는 통로)이다. "
+  + "색도 세 가지다. 청록은 통과, 해 본 것, 해결이다. 주황은 문제, 해 보지 않은 것, 한계다. 회색·흰색은 중립(설명, 다음 단계)이다.");
 {
-  const cw = (CW - 0.6) / 2, sw = 2.5, rh = 0.82, g = (YB - Y0 - 5 * rh) / 4;
+  const cw = (CW - 0.6) / 2, sw = 2.5, rh = 0.7, n = 6, g = (YB - Y0 - n * rh) / (n - 1);
   const items = [
     [(x, y) => evt(x, y, sw, rh, "이벤트"), "둥근 = 계기 (시각 · 명령 · 장애)"],
-    [(x, y) => node(x, y, sw, rh, "하는 일", "제품 이름", { titlePt: 16, subPt: 13 }), "네모 = 처리 · 위 일반 이름 / 아래 제품"],
-    [(x, y) => arrow(x + 0.1, y + rh / 2, x + sw - 0.1, y + rh / 2, null, { width: 2 }), "실선 ▶ = 데이터 · 차례가 가는 쪽"],
-    [(x, y) => arrow(x + 0.1, y + rh / 2, x + sw - 0.1, y + rh / 2, null, { conn: true, width: 2 }), "점선 > = 연결을 거는 쪽"],
-    [(x, y) => node(x, y, sw, rh, "운영 DB", null, { titlePt: 16, lineW: 3 }), "굵은 테두리 = 다시 못 만드는 상태"],
-    [(x, y) => node(x, y, sw, rh, "복원 VM", null, { titlePt: 16, lineW: 2, dash: true }), "점선 테두리 = 필요할 때만 있음"],
-    [(x, y) => chip(x, y, sw, rh, "통과 · 해 봄", "ok", { pt: 16 }), "청록 = 통과 · 해 본 것"],
-    [(x, y) => chip(x, y, sw, rh, "문제 · 안 해 봄", "ng", { pt: 16 }), "주황 = 문제 · 해 보지 않은 것"],
-    [(x, y) => { seg(x + 0.1, y + rh / 2, x + sw - 0.5, y + rh / 2, { dash: true, color: THEME.colors.accent1 }); blocked(x + sw - 0.3, y + rh / 2); }, "✕ = 막힌 길"],
-    [(x, y) => [1, 2, 3].forEach((n, k) => badge(x + 0.3 + k * 0.7, y + (rh - 0.42) / 2, n)), "① ② ③ = 일어나는 차례"],
+    [(x, y) => node(x, y, sw, rh, "하는 일", "제품 이름", { titlePt: 15, subPt: 12 }), "네모 = 처리 · 위 일반 이름 / 아래 제품"],
+    [(x, y) => arrow(x + 0.1, y + rh / 2, x + sw - 0.1, y + rh / 2, null, { width: 2.25 }), "진한 실선 ▶ = 데이터 · 요청 · 차례"],
+    [(x, y) => arrow(x + 0.1, y + rh / 2, x + sw - 0.1, y + rh / 2, null, { conn: true, width: 2.25 }), "회색 실선 > = 연결을 거는 쪽"],
+    [(x, y) => { seg(x + 0.1, y + rh / 2, x + sw - 0.5, y + rh / 2, { dash: true, color: THEME.colors.accent1 }); blocked(x + sw - 0.3, y + rh / 2); }, "점선 ✕ = 막힌 길 (점선은 이 뜻만)"],
+    [(x, y) => [1, 2, 3].forEach((k, j) => badge(x + 0.3 + j * 0.7, y + (rh - 0.42) / 2, k)), "① ② ③ = 일어나는 차례"],
+    [(x, y) => node(x, y, sw, rh, "운영 DB", null, { titlePt: 16, lineW: 3 }), "굵은 테두리 = 다시 못 만드는 상태만"],
+    [(x, y) => node(x, y, sw, rh, "복원 VM", null, { titlePt: 16, dash: true }), "점선 테두리 = 필요할 때만 있음"],
+    [(x, y) => chip(x, y, sw, rh, "통과 · 해결", "ok", { pt: 16 }), "청록 = 통과 · 해 본 것 · 해결"],
+    [(x, y) => chip(x, y, sw, rh, "문제 · 한계", "ng", { pt: 16 }), "주황 = 문제 · 안 해 본 것 · 한계"],
+    [(x, y) => chip(x, y, sw, rh, "설명 · 다음 단계", null, { pt: 15 }), "회색 · 흰색 = 중립"],
+    [(x, y) => { node(x, y, sw * 0.42, rh, "A", null, { titlePt: 15 }); node(x + sw * 0.58, y, sw * 0.42, rh, "B", null, { titlePt: 15 }); arrow(x + sw * 0.42, y + rh / 2, x + sw * 0.58, y + rh / 2); }, "같은 길이면 데이터 화살표 하나"],
   ];
   items.forEach(([draw, label], i) => {
-    const x = M + (i % 2) * (cw + 0.6), y = Y0 + Math.floor(i / 2) * (rh + g);
+    const x = M + Math.floor(i / n) * (cw + 0.6), y = Y0 + (i % n) * (rh + g);
     draw(x, y);
     txt(label, { x: x + sw + 0.3, y, w: cw - sw - 0.3, h: rh, fontSize: 16, bold: true, valign: "middle", color: C.text1 });
   });
@@ -500,11 +507,12 @@ content("그림 읽는 법",
 content("네트워크 기초: 주소 · 포트 · NAT · 터널",
   "뒤의 망 그림을 읽는 데 필요한 말이다. IP 주소는 컴퓨터의 건물 주소다(192.168.80.21은 DB 서버). 192.168.80.0/24는 앞 세 칸이 같은 주소 256개를 한 동네로 묶은 것이다. "
   + "포트는 그 건물 안의 방 번호다. 한 서버에서 여러 프로그램이 각자 다른 번호로 요청을 받는다(DB는 5432, 백업 저장소는 8080). 127.0.0.1은 '나 자신'을 가리키는 특별한 주소로, 그 컴퓨터 안의 프로그램끼리만 닿는다. "
-  + "NAT 망은 안에서 바깥으로 나갈 수는 있지만 바깥에서 먼저 들어올 수는 없는 정문이다. 서비스망 ti-svc가 이렇다(패키지 내려받기 가능). 격리망 ti-restore는 libvirt의 mode=none 망으로, 호스트 밖으로 이어지는 문이 아예 없는 연습실이다. 운영 금고와 떨어진 연습실에서 복원을 연습하는 셈이다. "
+  + "NAT 망은 안에서 바깥으로 나갈 수는 있지만 바깥에서 먼저 들어올 수는 없는 정문이다. 서비스망 ti-svc가 이렇다(패키지 내려받기 가능). 격리망 ti-restore는 libvirt의 mode=none 망(호스트 밖으로 전달하지 않는 망)으로, 출입구를 하나만 남긴 연습실이다. 운영 금고와 떨어진 연습실에서 복원을 연습하는 셈이다. "
+  + "다만 문이 전혀 없지는 않다. 격리망에서 호스트 자신으로 들어오는 길은 DNS(53)·DHCP(67)·ping·Samba(137~139, 445)가 열려 있고 호스트 SSH(22)를 포함한 나머지는 막혀 있다(12/3 호스트에서 읽기 전용 조회. 막는 것은 호스트에 원래 있던 ufw이고 이 프로젝트의 코드가 아니다. 격리 VM에서 실제로 접속해 보지는 않았다). "
   + "터널은 이미 맺은 연결(여기서는 SSH) 안에 낸 전용 통로다. 복원 VM이 백업 저장소 한 곳에만 닿게 하는 데 쓴다(다음 두 장).");
 {
   const data = [["IP 주소", "건물 주소", "192.168.80.21 = DB 서버"], ["/24 망", "같은 동네", "192.168.80.x 끼리"], ["포트", "방 번호", ":5432 DB · :8080 백업 저장소"],
-                ["127.0.0.1", "나 자신", "그 컴퓨터 안에서만"], ["NAT 망", "나가기만 하는 정문", "서비스망 ti-svc"], ["격리망", "문 없는 연습실", "복원 VM의 ti-restore"], ["터널", "연결 안의 전용 통로", "SSH 연결 안의 길"]];
+                ["127.0.0.1", "나 자신", "그 컴퓨터 안에서만"], ["NAT 망", "나가기만 하는 정문", "서비스망 ti-svc"], ["격리망", "출입구 하나만 남긴 연습실", "ti-restore · 호스트 쪽 예외 있음"], ["터널", "연결 안의 전용 통로", "SSH 연결 안의 길"]];
   const w1 = 2.6, w2 = 3.6, x2 = M + w1 + 0.5, x3 = x2 + w2 + 0.5, w3 = W - M - x3, g = 0.1;
   head(M, Y0, w1, "개념"); head(x2, Y0, w2, "비유"); head(x3, Y0, w3, "이 프로젝트");
   const rh = (YB - Y0 - 0.42 - g * (data.length - 1)) / data.length;
@@ -520,42 +528,46 @@ content("네트워크 기초: 주소 · 포트 · NAT · 터널",
 
 content("환경: 서비스망과 격리망",
   "호스트 한 대(i5-8500 6코어, RAM 31GB, Ubuntu 24.04, KVM + libvirt) 안에 네트워크가 두 개다. 상자 위 줄은 하는 일, 아래 줄은 서버 이름과 제품이다. "
-  + "서비스망(ti-svc, 192.168.80.0/24)은 NAT 모드로, VM 6대가 여기에 있고 바깥(패키지 저장소 등)으로 나갈 수 있다. 사용자 요청은 부하 분산(ti-lb-1, .51) → 웹 서버 2대(.11, .12) → 운영 DB(ti-db-1, .21)로 가고, 운영 DB는 백업 저장소(ti-backup-1, .31)로 백업을 보낸다. 관측 서버(ti-obs-1, .41)는 모든 VM에서 지표와 로그를 모은다. "
-  + "격리망(ti-restore, 192.168.81.0/24)은 libvirt의 mode=none 네트워크로, 호스트 밖으로 라우팅되지 않아 서비스망과 인터넷 어디에도 닿지 않는다. 복원 DB(ti-restore-*, 192.168.81.10)는 복구 검증 때만 만들고 끝나면 지운다. "
-  + "각 VM의 네트워크 장치는 하나씩이라 두 망을 잇는 길은 없다. 복구 검증이 도는 동안에만 호스트가 SSH 통로를 열어, 백업 파일이 백업 저장소 → 호스트 → 복원 DB로 내려간다. 통로를 거는 쪽은 호스트다(점선 화살표: 호스트 → 복원 DB). 자세한 순서는 다음 장. "
+  + "서비스망(ti-svc, 192.168.80.0/24)은 NAT 모드로, VM 6대가 여기에 있고 바깥(패키지 저장소 등)으로 나갈 수 있다. NAT는 나가기만 하는 정문이라 바깥 사용자가 먼저 들어올 수는 없다. 그래서 시험할 때는 호스트가 사용자 자리에 서서 요청을 보낸다(왼쪽 위 상자). "
+  + "요청은 부하 분산(ti-lb-1, .51) → 웹 서버 2대(.11, .12) → 운영 DB(ti-db-1, .21)로 가고, 운영 DB는 백업 저장소(ti-backup-1, .31)로 백업을 보낸다. 관측 서버(ti-obs-1, .41)는 모든 VM에서 지표와 로그를 모은다. "
+  + "격리망(ti-restore, 192.168.81.0/24)은 libvirt의 mode=none 네트워크로, 호스트가 바깥으로 전달하지 않아 서비스망과 인터넷 어디에도 닿지 않는다. 복원 DB(ti-restore-*, 192.168.81.10)는 복구 검증 때만 만들고 끝나면 지운다(점선 테두리). "
+  + "격리망에서 호스트 자신으로 들어오는 길은 DNS(53)·DHCP(67)·ping·Samba(137~139, 445)만 열려 있고 호스트 SSH(22)를 포함한 나머지는 막혀 있다. 12/3에 호스트에서 읽기 전용으로 조회한 결과이고(iptables -S INPUT, ufw status), 막는 것은 호스트에 원래 있던 ufw다. 격리 VM에서 실제로 접속해 보지는 않았다. "
+  + "각 VM의 네트워크 장치는 하나씩이라 두 망을 잇는 길은 없다. 복구 검증이 도는 동안에만 호스트가 SSH 통로를 열어, 백업 파일이 백업 저장소 → 호스트 → 복원 DB로 내려간다. 통로를 거는 쪽은 호스트다(회색 속 빈 화살표: 호스트 → 복원 DB). 자세한 순서는 다음 장. "
   + "그래서 복원한 DB가 잘못된 설정으로 운영 DB에 접속하거나 운영 백업을 덮어쓸 길이 없다.");
 {
-  const fx = 1.95, fy = Y0 - 0.05, fw = W - M - fx, fh = 5.35;
+  const fx = M, fy = Y0 - 0.05, fw = W - M - fx, fh = 5.35;
   zone(fx, fy, fw, fh, "호스트 · KVM", { lineW: 2, pt: 14 });
   const hx = 10.95, hw = 1.65;
-  const ax = fx + 0.2, ay = fy + 0.45, aw = hx - 0.6 - ax, ah = 2.85;
+  const ax = 2.15, ay = fy + 0.45, aw = hx - 0.6 - ax, ah = 2.85;
   zone(ax, ay, aw, ah, "서비스망 ti-svc · 192.168.80.0/24 · NAT");
   const ry = ay + 0.5, rh = 1.25, nw = 1.6, xs = [2.35, 4.35, 6.35, 8.45];
-  node(M, ry, 1.15, rh, "사용자", "요청", { titlePt: 15, subPt: 13, line: THEME.colors.accent3 });
-  arrow(M + 1.15, ry + rh / 2, xs[0], ry + rh / 2);
+  // 시험 요청은 호스트가 사용자 자리에서 보낸다(NAT는 나가기만 하므로 바깥 사용자는 들어오지 못한다)
+  node(M + 0.12, ry, 1.33, rh, "시험 요청", "호스트 =\n사용자 자리", { titlePt: 14, subPt: 12 });
+  arrow(M + 1.45, ry + rh / 2, xs[0], ry + rh / 2);
   node(xs[0], ry, nw, rh, "부하 분산", "ti-lb-1\nHAProxy", { titlePt: 15, subPt: 13 });
   node(xs[1], ry, nw, rh, "웹 서버 ×2", "ti-web-1 · 2\nNginx + 앱", { titlePt: 15, subPt: 13 });
   node(xs[2], ry, nw, rh, "운영 DB", "ti-db-1\nPostgreSQL", { titlePt: 15, subPt: 13, lineW: 3 });
   node(xs[3], ry, 1.75, rh, "백업 저장소", "ti-backup-1\nCeph S3 :8080", { titlePt: 15, subPt: 13 });
   arrow(xs[0] + nw, ry + rh / 2, xs[1], ry + rh / 2);
   arrow(xs[1] + nw, ry + rh / 2, xs[2], ry + rh / 2);
-  arrow(xs[2] + nw, ry + rh / 2, xs[3], ry + rh / 2, "백업", { color: THEME.colors.accent2, width: 2.25 });
+  arrow(xs[2] + nw, ry + rh / 2, xs[3], ry + rh / 2, "백업", { width: 2.25 });
   node(xs[1], ry + rh + 0.35, xs[3] + 1.75 - xs[1], 0.6, "관측 · ti-obs-1  ←  모든 VM의 지표 · 로그", null, { titlePt: 15 });
   // 격리망
   const by = fy + 3.55, bh = 1.6;
-  zone(ax, by, aw, bh, "격리망 ti-restore · 192.168.81.0/24 · mode=none", { dash: true });
-  const rx = xs[3], rvy = by + 0.5, rvh = 0.95;
-  node(rx, rvy, 1.75, rvh, "복원 DB", "ti-restore-*", { titlePt: 15, subPt: 13, lineW: 3, dash: true });
-  seg(rx, rvy + rvh / 2, 6.55, rvy + rvh / 2, { dash: true, color: THEME.colors.accent1 });
-  blocked(6.35, rvy + rvh / 2);
-  txt("서비스망 · 인터넷", { x: 3.3, y: rvy + rvh / 2 - 0.16, w: 2.8, h: 0.32, fontSize: 15, bold: true, align: "right", color: C.accent1 });
+  zone(ax, by, aw, bh, "격리망 ti-restore · 192.168.81.0/24 · mode=none (밖으로 전달 안 함)");
+  const rx = xs[3], rvy = by + 0.45, rvh = 0.95;
+  node(rx, rvy, 1.75, rvh, "복원 DB", "ti-restore-*", { titlePt: 15, subPt: 13, dash: true });
+  seg(rx, rvy + 0.3, 6.55, rvy + 0.3, { dash: true, color: THEME.colors.accent1 });
+  blocked(6.35, rvy + 0.3);
+  txt("서비스망 · 인터넷", { x: 3.3, y: rvy + 0.14, w: 2.8, h: 0.32, fontSize: 15, bold: true, align: "right", color: C.accent1 });
+  txt("→ 호스트 자신: DNS · DHCP · ping · Samba만 · SSH 22 ✕", { x: ax + 0.15, y: rvy + 0.62, w: rx - ax - 0.3, h: 0.3, fontSize: 13, bold: true, align: "right", color: C.text2 });
   // 호스트의 SSH 통로(검증 중에만)
   node(hx, ry, hw, rvy + rvh - ry, "SSH 통로", "호스트가 엶\n검증 중에만", { titlePt: 15, subPt: 13, dash: true });
   const bx = xs[3] + 1.75;
-  arrow(bx, ry + rh / 2, hx, ry + rh / 2, "백업", { color: THEME.colors.accent2, width: 2.25 });
+  arrow(bx, ry + rh / 2, hx, ry + rh / 2, "백업", { width: 2.25 });
   arrow(hx, rvy + 0.25, bx, rvy + 0.25, "SSH 접속", { conn: true });
-  arrow(hx, rvy + rvh - 0.2, bx, rvy + rvh - 0.2, "백업", { color: THEME.colors.accent2, width: 2.25, below: true });
-  arrowKey(M, 5.6, true); // 왼쪽 아래 빈자리(호스트 테두리 밖)
+  arrow(hx, rvy + rvh - 0.2, bx, rvy + rvh - 0.2, "백업", { width: 2.25, below: true });
+  arrowKey(M + 0.12, 5.6, true); // 왼쪽 아래 빈자리(서비스망 · 격리망 테두리 밖, 호스트 안)
 }
 
 content("SSH 역방향 포트 전달: ① ② ③ ④",
@@ -565,23 +577,25 @@ content("SSH 역방향 포트 전달: ① ② ③ ④",
   + "③ 호스트가 그 요청을 받아 백업 저장소(192.168.80.31:8080)에 대신 접속한다. ④ 백업 파일은 같은 길을 되돌아 백업 저장소 → 호스트 → 복원 VM으로 내려간다. "
   + "-L(로컬 전달)은 내 쪽에 입구를 열고 상대 쪽에서 나가는 통로, -R(역방향 전달)은 상대 쪽(복원 VM)에 입구를 열고 내 쪽(호스트)에서 나가는 통로다. "
   + "복호화 키와 복원용 S3 계정(읽기 전용)은 Ansible이 같은 SSH 연결로 복원 VM의 WAL-G 설정 파일에 써 넣는다. 검증이 끝나면 VM을 통째로 지우므로 통로와 키도 함께 사라진다. "
-  + "한계: 통로가 열린 동안 VM 안의 어떤 프로세스든 127.0.0.1:18080을 쓸 수 있다. 격리망에서 호스트 자신(192.168.81.1)으로 들어오는 다른 길이 막혀 있는지는 이 덱에서 확인하지 않았다.");
+  + "선: ①은 연결을 거는 쪽(회색 속 빈 화살표), ②③은 그 연결을 타고 가는 요청, ④는 내려오는 백업 파일이다(진한 실선). 아래 -L 상자는 비교용이고 이 프로젝트는 쓰지 않는다. "
+  + "격리망에서 호스트 자신(192.168.81.1)으로 들어오는 길: 12/3에 호스트에서 읽기 전용으로 조회(iptables -S INPUT, ufw status, ss -ltn)한 결과 DNS(53)·DHCP(67)·ping·Samba(137~139, 445)만 받고 호스트 SSH(22)를 포함한 나머지는 버린다. 막는 것은 호스트에 원래 있던 ufw이며 이 프로젝트의 코드가 아니다. 격리 VM에서 실제로 접속해 보지는 않았다. "
+  + "한계: 통로가 열린 동안 VM 안의 어떤 프로세스든 127.0.0.1:18080을 쓸 수 있다. Samba 포트는 격리 VM에서도 닿을 수 있고, 호스트 ufw가 바뀌면 격리가 약해지는데 드리프트 점검(make drift)은 호스트를 보지 않는다.");
 {
   const top = Y0 + 0.45, nh = 3.0, vw = 3.0, hx = 5.1, hw = 3.0, sx = 9.73, sw = W - M - sx;
   head(M, Y0, vw, "격리망");
   head(sx, Y0, sw, "서비스망");
-  node(M, top, vw, nh, "복원 VM", "ti-restore-*\n입구 127.0.0.1:18080\nWAL-G가 여기에 접속", { titlePt: 18, subPt: 14, dash: true, lineW: 3 });
+  node(M, top, vw, nh, "복원 VM", "ti-restore-*\n입구 127.0.0.1:18080\nWAL-G가 여기에 접속", { titlePt: 18, subPt: 14, dash: true });
   node(hx, top, hw, nh, "호스트", "Ansible의 SSH\nssh -R 18080:\n백업 저장소:8080", { titlePt: 18, subPt: 14 });
   node(sx, top, sw, nh, "백업 저장소", "ti-backup-1\nCeph S3 :8080", { titlePt: 18, subPt: 14 });
   const ys = [top + 0.5, top + 1.25, top + 2.35];
   arrow(hx, ys[0], M + vw, ys[0], "① SSH 접속", { conn: true, width: 2 });
-  arrow(M + vw, ys[1], hx, ys[1], "② :18080 요청", { conn: true, width: 2 });
-  arrow(hx + hw, ys[1], sx, ys[1], "③ :8080 요청", { conn: true, width: 2 });
-  arrow(sx, ys[2], hx + hw, ys[2], "④ 백업 파일", { color: THEME.colors.accent2, width: 2.5 });
-  arrow(hx, ys[2], M + vw, ys[2], "④ 백업 파일", { color: THEME.colors.accent2, width: 2.5 });
+  arrow(M + vw, ys[1], hx, ys[1], "② :18080 요청", { width: 2 });
+  arrow(hx + hw, ys[1], sx, ys[1], "③ :8080 요청", { width: 2 });
+  arrow(sx, ys[2], hx + hw, ys[2], "④ 백업 파일", { width: 2.5 });
+  arrow(hx, ys[2], M + vw, ys[2], "④ 백업 파일", { width: 2.5 });
   const cy = top + nh + 0.35, cg = 0.2, cw = (CW - 3 * cg) / 4, chh = YB - cy - 0.4;
-  [["-L 로컬 전달", "내 쪽 입구 → 상대 쪽 출구", null], ["-R 역방향 전달", "상대 쪽 입구 → 내 쪽 출구", "ok"],
-   ["VM → 호스트 SSH", "없음", "ok"], ["검증 끝", "VM 삭제 · 통로 · 키 사라짐", "ok"]].forEach(([t, s, k], i) => chip(M + i * (cw + cg), cy, cw, chh, t, k, { sub: s, pt: 15, subPt: 13 }));
+  [["-L 로컬 전달 · 비교용", "내 쪽 입구 → 상대 쪽 출구 · 안 씀", null], ["-R 역방향 전달", "상대 쪽 입구 → 내 쪽 출구", "ok"],
+   ["격리망 → 호스트 입력", "DNS · DHCP · ping · Samba만\nSSH 22 막힘 (12/3 조회)", null], ["검증 끝", "VM 삭제 · 통로 · 키 사라짐", "ok"]].forEach(([t, s, k], i) => chip(M + i * (cw + cg), cy, cw, chh, t, k, { sub: s, pt: 15, subPt: 13 }));
   arrowKey(W - M - 3.6, YB - 0.3);
 }
 
@@ -609,7 +623,7 @@ content("흐름 ① 만들기",
 content("흐름 ② 요청",
   "사용자 요청은 부하 분산기(ti-lb-1, HAProxy :80)로 들어와 웹 서버 두 대의 Nginx(:80)로 나뉘고, Nginx는 같은 VM의 Flask 앱(gunicorn, 127.0.0.1:8000)에 넘기며, 앱은 PostgreSQL(ti-db-1 :5432)을 읽고 쓴다. "
   + "셋이 하는 일이 다르다. HAProxy는 여러 웹 서버에 요청을 나누고 죽은 서버를 뺀다. Nginx는 웹 서버의 앞문으로 요청을 받아 앱에 넘기고 접근 로그를 남긴다. gunicorn은 파이썬 앱(Flask)을 실제로 실행하는 프로그램이다. "
-  + "아래 두 줄은 같은 HAProxy가 하는 상태 점검이다. HAProxy는 2초마다 웹 서버를 점검한다. 두 번 연속 실패하면 그 서버를 빼고 남은 서버로만 보낸다(fall 2). 두 번 연속 성공하면 다시 넣는다(rise 2). "
+  + "아래 두 줄은 같은 HAProxy가 하는 상태 점검이다. 점검하는 쪽은 HAProxy이고, 점검 대상은 각 웹 서버의 상태 확인 주소 /healthz(앱이 DB까지 닿는지 보고 답한다)다. HAProxy는 2초마다 웹 서버를 점검한다. 두 번 연속 실패하면 그 서버를 빼고 남은 서버로만 보낸다(fall 2). 두 번 연속 성공하면 다시 넣는다(rise 2). "
   + "롤링 패치는 이 점검을 기다리지 않고 미리 서버를 비운다(흐름과 별개, 7단계).");
 {
   const h = 1.15, g = 0.45, rw = (CW - EW - 4 * g) / 4, ys = [Y0 + 0.2, Y0 + 2.15, Y0 + 3.7];
@@ -619,7 +633,7 @@ content("흐름 ② 요청",
     node(col(k), ys[0], rw, h, t, s, { titlePt: 18, subPt: 14, lineW: k === 3 ? 3 : 1.25 });
     arrow(k === 0 ? M + EW : col(k - 1) + rw, ys[0] + h / 2, col(k), ys[0] + h / 2);
   });
-  head(M, ys[1] - 0.45, CW, "부하 분산기의 상태 점검 · 2초마다");
+  head(M, ys[1] - 0.45, CW, "부하 분산기가 웹 서버의 /healthz를 점검 · 2초마다");
   evt(M, ys[1], EW, h, "점검 실패", "2번 연속");
   node(col(0), ys[1], rw, h, "부하 분산", "그 서버 빼기", { titlePt: 18, subPt: 14 });
   node(col(1), ys[1], rw, h, "남은 1대로", null, { titlePt: 18 });
@@ -636,6 +650,7 @@ content("WAL의 일생",
   "WAL(Write-Ahead Log, 먼저 쓰는 기록)은 DB가 모든 변경을 데이터 파일보다 먼저 한 줄씩 적는 기록이다. 가계부에 거래를 먼저 적고 장부 정리는 나중에 하는 것과 같다. 장부 정리에 해당하는 것이 체크포인트(메모리의 변경을 데이터 파일에 확정하는 작업)다. "
   + "WAL은 파일 단위로 쌓인다. 파일이 가득 차거나, 설정한 주기(archive_timeout, 이 프로젝트는 10초)가 지나면 그 파일을 닫고 다음 파일로 넘어간다(전환). 닫힌 파일만 백업 저장소로 보낼 수 있다(보관, WAL-G wal-push). 10초는 전환을 강제하는 상한이다. "
   + "복구는 월말 잔고(전체 백업)에 그 뒤의 거래 내역(WAL)을 차례로 다시 적용하는 것이다. 원하는 시각에서 멈추면 그 시각의 상태가 된다(시점 복구, Point-In-Time Recovery, PITR). 예: 실수로 주문을 지우기 직전. "
+  + "타임라인(PostgreSQL의 용어): 시점 복구를 하면 DB는 그 시각부터 새 번호의 가지(타임라인)에 기록을 이어 간다. 원래 가지의 그 뒤 기록은 저장소에 남아 있지만 새 가지와는 다른 길이다. 같은 백업에서 다시 복구할 때는 어느 가지를 따라갈지 정해야 한다(추가 시나리오 A). "
   + "오른쪽 아래: 사용자에게 '저장됨'이라고 응답한(커밋된) 주문도, 그 WAL이 아직 보관되기 전에 DB 디스크를 잃으면 사라진다. 그래서 보관 주기가 잃을 수 있는 데이터의 대략적인 상한이 된다(보내는 데 걸리는 시간이 더해진다). 대기 서버에 동시에 쓰는 동기 복제를 쓰면 0에 가깝게 줄일 수 있지만 이 프로젝트에는 없다.");
 {
   const y1 = Y0 + 0.1, h = 1.2, g = 0.38, ew = 2.0, nw = (CW - 2 * ew - 4 * g) / 3;
@@ -651,8 +666,16 @@ content("WAL의 일생",
   arrow(xs[2] + ew, y1 + h / 2, xs[3], y1 + h / 2);
   arrow(xs[3] + nw, y1 + h / 2, x5, y1 + h / 2);
   const cy = y1 + h + 0.45, ch = 0.95;
-  node(xs[1], cy, nw, ch, "체크포인트", "장부 정리는 나중에", { titlePt: 16, subPt: 13, dash: true });
+  node(xs[1], cy, nw, ch, "체크포인트", "장부 정리는 나중에", { titlePt: 16, subPt: 13 });
   arrow(xs[1] + nw / 2, y1 + h, xs[1] + nw / 2, cy, "나중에", { labelW: 0.8 });
+  // 타임라인: 시점 복구를 할 때마다 그 지점에서 새 가지(번호 +1)가 갈라진다
+  const tx = xs[2], tl = 1.75, t0 = tx + tl, t1 = W - M - 0.1, ty1 = cy + 0.32, ty2 = cy + ch - 0.32, bxp = t0 + (t1 - t0) * 0.42;
+  txt("타임라인", { x: tx, y: cy, w: tl - 0.1, h: 0.45, fontSize: 16, bold: true, valign: "middle", color: C.text1 });
+  txt("복구할 때마다 갈라지는 가지", { x: tx, y: cy + 0.45, w: tl - 0.1, h: 0.5, fontSize: 12, valign: "middle", color: C.accent3 });
+  arrow(t0, ty1, t1, ty1); txt("가지 1 · 원래 기록", { x: bxp + 0.35, y: ty1 - 0.32, w: t1 - bxp - 0.35, h: 0.28, fontSize: 12, bold: true, color: C.text1 });
+  dotAt(bxp, ty1, 0.16, THEME.colors.lt1);
+  elbow([[bxp, ty1], [bxp, ty2], [t1, ty2]]); txt("가지 2 · 복구 뒤 새 기록", { x: bxp + 0.35, y: ty2 + 0.04, w: t1 - bxp - 0.35, h: 0.28, fontSize: 12, bold: true, color: C.text1 });
+  txt("시점 복구", { x: t0, y: ty1 + 0.08, w: bxp - t0 - 0.12, h: 0.28, fontSize: 12, bold: true, align: "right", color: C.accent3 });
   // 아래 왼쪽: 복구 = 잔고 + 내역
   const by = cy + ch + 0.55, bh = YB - by, pw = 5.7;
   head(M, by - 0.4, pw, "복구 = 잔고 + 내역");
@@ -677,6 +700,8 @@ content("흐름 ③ 백업",
   "백업은 시각이나 데이터 변화가 이벤트다. WAL 파일이 닫히면(가득 차거나 10초, 앞 장) WAL-G wal-push로, DB 전체 백업은 매일 02:00, 변경분(마지막 백업 뒤 바뀐 부분만)은 08·14·20시에 WAL-G backup-push로, "
   + "각 VM의 /etc(설정 파일)는 매일 03:00 Restic으로 올라간다. 모두 보내기 전에 암호화하고, ti-backup-1의 Ceph RGW(S3 입구, :8080)를 거쳐 저장 디스크(OSD) 3개에 3중 복제로 저장된다. "
   + "복구 검증이 백업 흐름에 있는 까닭: 백업을 꺼내 보는 것까지가 백업이라서다. 매일 04:30에 격리 VM을 새로 만들고, 호스트의 SSH 통로로 같은 저장소에서 최신 백업을 내려받아(아래로 내려가는 화살표, 데이터 방향) 복원한 뒤 운영 DB와 대조하고 VM을 지운다. "
+  + "S3 계정은 용도 사이(DB 백업 walg ↔ 설정 파일 백업 restic)에서 나뉘어 서로의 버킷에 닿지 못한다. 그러나 VM 사이는 나뉘지 않는다. 모든 VM이 Restic 계정과 암호 하나를 함께 써서, 한 VM을 빼앗기면 다른 VM의 /etc 백업도 읽고 지울 수 있다(주황). "
+  + "대신 비밀 파일(/etc/wal-g, /etc/restic, /etc/tiapp/env, /etc/shadow, SSH 호스트 키)은 스냅샷에서 뺀다(restic_excludes). 그래서 웹 VM을 빼앗겨도 DB 백업 키로는 번지지 않는다. "
   + "백업과 검증의 결과는 JSON으로 남아 관측으로 넘어간다(흐름 ④).");
 {
   const h = 0.95, gy = 0.3, ys = [0, 1, 2, 3].map((i) => Y0 + 0.15 + i * (h + gy));
@@ -693,57 +718,63 @@ content("흐름 ③ 백업",
   arrow(c2 + w2, ys[1] + h / 2, c3, ys[1] + h / 2);
   evt(M, ys[3], EW, h, "04:30");
   node(c1, ys[3], w1, h, "꺼내 보기", "복구 검증", { titlePt: 17, subPt: 13 });
-  node(c2, ys[3], w2, h, "복원 DB", "복원 · 대조 · 삭제", { titlePt: 17, subPt: 13, dash: true, lineW: 3 });
+  node(c2, ys[3], w2, h, "복원 DB", "복원 · 대조 · 삭제", { titlePt: 17, subPt: 13, dash: true });
   arrow(M + EW, ys[3] + h / 2, c1, ys[3] + h / 2);
   arrow(c1 + w1, ys[3] + h / 2, c2, ys[3] + h / 2);
-  arrow(c2 + w2 / 2, ys[0] + gh, c2 + w2 / 2, ys[3], "내려받기 · 호스트 통로", { labelW: 2.4, color: THEME.colors.accent2, width: 2.25 });
+  arrow(c2 + w2 / 2, ys[0] + gh, c2 + w2 / 2, ys[3], "내려받기 · 호스트 통로", { labelW: 2.4, width: 2.25 });
+  // 계정 분리의 범위: 용도 사이(walg ↔ restic)는 나뉘지만 VM 사이는 Restic 계정 · 암호 하나를 함께 쓴다
+  chip(c3, ys[2], w3, h, "Restic 계정 · 암호 1개", "ng", { sub: "VM 6대 공유 · 비밀 파일은 제외", pt: 15, subPt: 12 });
 }
 
 content("알림 한 건의 시간축",
   "지표는 시각마다 찍히는 숫자 하나다. 예를 들어 ti_pg_up은 DB가 살아 있으면 1, 죽으면 0이다. 알림은 이 숫자에 대한 규칙이다. "
-  + "장애가 나도 알림은 바로 오지 않는다. ① 지표 저장소가 15초마다 지표를 가져가고(수집) ② 규칙 평가기가 15초마다 규칙을 확인한다(평가). ③ 조건이 참이 되면 규칙마다 정한 시간(for)만큼 계속 참인지 기다린다(대기 중, pending). 잠깐 튄 값에 울리지 않게 하려는 것이다. "
-  + "④ 그 시간을 넘기면 알림이 발생한다(firing, 이 시각이 startsAt). ⑤ Alertmanager가 같은 무리의 알림을 모으려고 잠시 기다린다(묶음 대기, 지금 group_wait 20초). ⑥ 통지를 보낸다(이 프로젝트는 파일에 기록). "
-  + `가운데 막대는 기준선 훈련의 앱 정지 한 건(for 30초 규칙)이다. 장애 ${alertTl.startsAt}초 뒤에 발생 시각이 찍혔고 통지는 ${alertTl.notified}초에 도착했다. 규칙만 보면 30초지만 실제로는 세 배가 넘었다. 뒤 구간에는 당시 설정의 질의 지연(지표가 저장된 뒤 규칙이 읽기까지 기다리는 시간) 30초와 묶음 대기 10초가 들어 있다(5단계에서 5초, 20초로 바꿈). `
+  + "장애가 나도 알림은 바로 오지 않는다. 단계 번호는 덱과 보고서의 모든 알림 그림이 같다. ① 지표 갱신: 장애가 다음 갱신 때 값에 반영된다. ② 수집: 지표 저장소가 15초마다 가져간다. ③ 평가: 규칙 평가기가 15초마다 규칙을 확인한다. "
+  + "④ 질의 지연: 평가기가 지금이 아니라 몇 초 전 시각의 데이터를 읽는다(늦게 도착한 값을 기다리려는 설정). ⑤ for 대기(pending): 조건이 참이 되면 규칙마다 정한 시간(for)만큼 계속 참인지 기다린다. 잠깐 튄 값에 울리지 않게 하려는 것이다. "
+  + "⑥ 발생(firing): 그 시간을 넘기면 알림이 발생한다. 이 시각이 startsAt이다. ⑦ 묶음 대기(group_wait): Alertmanager가 같은 무리의 알림을 모으려고 잠시 기다린다. ⑧ 통지: 이 프로젝트는 파일에 기록한다. "
+  + "상자 안의 '기준선 X → 지금 Y'는 5단계 알림 개선 전(기준선)과 지금의 설정값이다: 질의 지연 30초 → 5초, 묶음 대기 10초 → 20초(observability/baseline/alertmanager.yml, observability/alertmanager.yml). "
+  + `가운데 막대는 기준선 훈련의 앱 정지 한 건(for 30초 규칙)이다. 장애 ${alertTl.startsAt}초 뒤에 startsAt이 찍혔고 통지는 ${alertTl.notified}초에 도착했다. 규칙만 보면 30초지만 실제로는 세 배가 넘었다. `
+  + "앞 구간에는 ①②③⑤가, 뒤 구간에는 ④ 질의 지연 30초와 ⑦ 묶음 대기 10초가 들어 있다. 질의 지연이 startsAt 뒤에 드러나는 것은 startsAt이 질의가 가리킨 과거 시각으로 찍히기 때문으로 보인다(통지 기록에서 도출, 소스로 확인하지 않음. 보고서 부록 E.2). 구간 안의 번호는 들어 있는 요소이고 길이의 내역이 아니다. "
   + "억제는 원인 알림(예: DB 정지)이 울리는 동안 그 결과인 증상 알림(예: 오류율 상승)을 보내지 않는 것이다. 불이 났다는 경보가 울리는 동안 연기 감지 경보는 따로 울리지 않게 묶어 두는 것과 같다.");
 {
-  const y1 = Y0 + 0.05, h = 1.2, g = 0.24, n = 7, bw = (CW - g * (n - 1)) / n;
-  const steps = [["장애", null, "e"], ["① 수집", "15초마다"], ["② 평가", "15초마다"], ["③ 대기", "for · pending"], ["④ 발생", "firing"], ["⑤ 묶음 대기", "group_wait"], ["⑥ 통지", "파일 기록"]];
-  steps.forEach(([t, s, k], i) => {
+  const y1 = Y0 + 0.05, h = 1.3, g = 0.18, n = 8, bw = (CW - g * (n - 1)) / n;
+  const steps = [["① 지표 갱신", "장애가 값에"], ["② 수집", "15초마다"], ["③ 평가", "15초마다"], ["④ 질의 지연", "기준선 30 → 지금 5초"],
+                 ["⑤ for 대기", "pending · 규칙별"], ["⑥ 발생", "firing · startsAt"], ["⑦ 묶음 대기", "기준선 10 → 지금 20초"], ["⑧ 통지", "파일 기록"]];
+  steps.forEach(([t, sub], i) => {
     const x = M + i * (bw + g);
-    if (k === "e") evt(x, y1, bw, h, t); else node(x, y1, bw, h, t, s, { titlePt: 16, subPt: 13, lineW: i === 4 ? 2.5 : 1.25 });
+    node(x, y1, bw, h, t, sub, { titlePt: 14, subPt: 12 });
     if (i < n - 1) arrow(x + bw, y1 + h / 2, x + bw + g, y1 + h / 2);
   });
   // 기준선 훈련 한 건의 시간축
-  const ty = y1 + h + 0.55, ax0 = M + 2.6, ax1 = W - M - 0.3, sc = (ax1 - ax0) / 110, X = (s) => ax0 + s * sc, by = ty + 0.35;
+  const ty = y1 + h + 0.5, ax0 = M + 2.6, ax1 = W - M - 0.3, sc = (ax1 - ax0) / 110, X = (v) => ax0 + v * sc, by = ty + 0.35;
   txt("기준선 · 앱 정지 1건", { x: M, y: by - 0.05, w: 2.4, h: 0.5, fontSize: 15, bold: true, valign: "middle", color: C.text1 });
   bar(X(0), by, X(alertTl.startsAt) - X(0), 0.4, THEME.colors.lt2);
-  bar(X(alertTl.startsAt), by, X(alertTl.notified) - X(alertTl.startsAt), 0.4, C.accent5);
-  txt("① 수집 ② 평가 ③ for", { x: X(30) + 0.1, y: by, w: X(alertTl.startsAt) - X(30) - 0.2, h: 0.4, fontSize: 13, bold: true, align: "center", valign: "middle", color: C.text1 });
-  txt("질의 지연 · ⑤ 묶음", { x: X(alertTl.startsAt), y: by, w: X(alertTl.notified) - X(alertTl.startsAt), h: 0.4, fontSize: 13, bold: true, align: "center", valign: "middle", color: C.text1 });
+  bar(X(alertTl.startsAt), by, X(alertTl.notified) - X(alertTl.startsAt), 0.4, THEME.colors.lt2);
+  txt("① ② ③ ⑤", { x: X(30) + 0.1, y: by, w: X(alertTl.startsAt) - X(30) - 0.2, h: 0.4, fontSize: 13, bold: true, align: "center", valign: "middle", color: C.text1 });
+  txt("④ 질의 지연 30 + ⑦ 묶음 10", { x: X(alertTl.startsAt), y: by, w: X(alertTl.notified) - X(alertTl.startsAt), h: 0.4, fontSize: 13, bold: true, align: "center", valign: "middle", color: C.text1 });
   const ay = by + 0.6;
   arrow(X(0), ay, ax1, ay); txt("초", { x: ax1 - 0.3, y: ay + 0.05, w: 0.3, h: 0.28, fontSize: 12, color: C.accent3 });
-  seg(X(30), by - 0.17, X(30), by, { dash: true, color: THEME.colors.accent1, width: 1.5 });
-  seg(X(30), ay - 0.12, X(30), ay + 0.12, { color: THEME.colors.accent1, width: 2 });
-  txt("규칙만 보면 30초", { x: X(30) - 1.2, y: by - 0.45, w: 2.4, h: 0.28, fontSize: 12, bold: true, align: "center", color: C.accent1 });
-  [[0, "장애 0"], [alertTl.startsAt, `④ 발생 ${alertTl.startsAt}`], [alertTl.notified, `⑥ 통지 ${alertTl.notified}`]].forEach(([s, t]) => {
-    dotAt(X(s), ay, 0.14, THEME.colors.dk2);
-    txt(t, { x: X(s) - 1.1, y: ay + 0.1, w: 2.2, h: 0.3, fontSize: 13, bold: true, align: "center", color: C.text1 });
+  seg(X(30), by - 0.17, X(30), by, { color: THEME.colors.accent3, width: 1.5 });
+  seg(X(30), ay - 0.12, X(30), ay + 0.12, { color: THEME.colors.accent3, width: 2 });
+  txt("규칙만 보면 30초", { x: X(30) - 1.2, y: by - 0.45, w: 2.4, h: 0.28, fontSize: 12, bold: true, align: "center", color: C.accent3 });
+  [[0, "장애 0"], [alertTl.startsAt, `⑥ startsAt ${alertTl.startsAt}`], [alertTl.notified, `⑧ 통지 ${alertTl.notified}`]].forEach(([v, t]) => {
+    dotAt(X(v), ay, 0.14, THEME.colors.dk2);
+    txt(t, { x: X(v) - 1.1, y: ay + 0.1, w: 2.2, h: 0.3, fontSize: 13, bold: true, align: "center", color: C.text1 });
   });
   // 억제
   const ry = ay + 0.6, rh = YB - ry, cw = 2.3;
   chip(M, ry, 3.3, rh, "지표 = 시각마다 숫자", null, { sub: "ti_pg_up: 1 살아 있음 · 0 죽음", pt: 15, subPt: 13 });
   const ix = M + 3.7;
-  chip(ix, ry, cw, rh, "원인 알림", "ng", { sub: "DB 정지", pt: 15, subPt: 13 });
-  chip(ix + cw + 1.0, ry, cw, rh, "증상 알림", null, { sub: "오류율 상승", pt: 15, subPt: 13, dash: true });
+  chip(ix, ry, cw, rh, "원인 알림", null, { sub: "DB 정지 · 보냄", pt: 15, subPt: 13 });
+  chip(ix + cw + 1.0, ry, cw, rh, "증상 알림", null, { sub: "오류율 상승 · 안 보냄", pt: 15, subPt: 13 });
   arrow(ix + cw, ry + rh / 2, ix + cw + 1.0, ry + rh / 2, "억제");
   const ax = ix + 2 * cw + 1.3;
-  chip(ax, ry, W - M - ax, rh, "비유", "ok", { sub: "불 경보가 울리는 동안\n연기 경보는 묶어 둠", pt: 15, subPt: 13 });
+  chip(ax, ry, W - M - ax, rh, "비유", null, { sub: "불 경보가 울리는 동안\n연기 경보는 묶어 둠", pt: 15, subPt: 13 });
 }
 
 content("흐름 ④ 관측: 지표와 알림",
   "백업과 복구 검증이 끝나면 결과를 /var/lib/ti-backup/*.json에 남기고(성공·실패 모두), textfile 수집기가 이를 node exporter가 읽는 형식(ti.prom)으로 바꾼다. "
-  + "VictoriaMetrics(ti-obs-1 :8428)가 15초마다 각 VM의 node exporter(:9100)에 접속해 지표를 가져온다(pull). 그래서 연결은 저장소 → 각 VM(점선), 지표는 각 VM → 저장소(실선)로 방향이 반대다. "
-  + "vmalert가 15초마다 VictoriaMetrics를 조회해(점선, 위로) 규칙(observability/rules/ti.yml)을 평가하고, 조건이 맞으면 Alertmanager(:9093)로 보낸다. Alertmanager는 묶고 거른 통지를 수신기(:9099)로 보낸다. "
+  + "VictoriaMetrics(ti-obs-1 :8428)가 15초마다 각 VM의 node exporter(:9100)에 접속해 지표를 가져온다(pull). 연결은 저장소가 걸지만 화면에는 데이터가 가는 쪽(각 VM → 저장소) 화살표 하나만 그리고 이름표에 '저장소가 가져감'이라고 적었다. "
+  + "vmalert가 15초마다 VictoriaMetrics를 조회해 규칙(observability/rules/ti.yml)을 평가한다. 여기도 조회 결과가 오는 쪽(저장소 → 평가) 화살표 하나다. 조건이 맞으면 Alertmanager(:9093)로 보낸다. Alertmanager는 묶고 거른 통지를 수신기(:9099)로 보낸다. "
   + "수신기는 notifications.jsonl과 alerts.log 파일에 적는다. 사람에게 보내지는 않는다(12/3 사용자 결정).");
 {
   const h = 1.05, ys = [Y0 + 0.15, Y0 + 1.9, Y0 + 3.65];
@@ -752,25 +783,22 @@ content("흐름 ④ 관측: 지표와 알림",
   node(col(1), ys[0], cw, h, "결과 파일", "ti-backup/*.json", { titlePt: 16, subPt: 13 });
   arrow(M + EW, ys[0] + h / 2, col(1), ys[0] + h / 2);
   evt(M, ys[1], EW, h, "15초마다", "수집");
-  node(col(0), ys[1], cw, h, "지표 저장소", "VictoriaMetrics", { titlePt: 16, subPt: 13 });
+  node(col(0), ys[1], cw, h, "지표 저장소", "VictoriaMetrics\n저장소가 가져감", { titlePt: 16, subPt: 13 });
   node(col(1), ys[1], cw, h, "지표 내보내기", "node exporter · 각 VM", { titlePt: 16, subPt: 13 });
-  arrow(col(1) + cw / 2, ys[0] + h, col(1) + cw / 2, ys[1], "textfile", { labelW: 1.0 });
+  arrow(col(1) + cw / 2, ys[0] + h, col(1) + cw / 2, ys[1], "숫자로 바꿔 내보냄", { labelW: 2.0 });
   arrow(M + EW, ys[1] + h / 2, col(0), ys[1] + h / 2);
-  arrow(col(0) + cw, ys[1] + 0.3, col(1), ys[1] + 0.3, null, { conn: true });
-  arrow(col(1), ys[1] + h - 0.3, col(0) + cw, ys[1] + h - 0.3);
+  arrow(col(1), ys[1] + h / 2, col(0) + cw, ys[1] + h / 2);
   evt(M, ys[2], EW, h, "15초마다", "평가");
   node(col(0), ys[2], cw, h, "규칙 평가", "vmalert", { titlePt: 16, subPt: 13 });
   node(col(1), ys[2], cw, h, "묶기 · 거르기", "Alertmanager", { titlePt: 16, subPt: 13 });
   node(col(2), ys[2], cw, h, "수신기", "파일에 기록", { titlePt: 16, subPt: 13 });
   chip(col(3), ys[2], cw, h, "사람", "ng", { sub: "보내지 않음", pt: 16, subPt: 13 });
   arrow(M + EW, ys[2] + h / 2, col(0), ys[2] + h / 2);
-  arrow(col(0) + cw * 0.35, ys[1] + h, col(0) + cw * 0.35, ys[2], "지표", { left: true, labelW: 0.6 });
-  arrow(col(0) + cw * 0.65, ys[2], col(0) + cw * 0.65, ys[1] + h, "조회", { conn: true, labelW: 0.6 });
+  arrow(col(0) + cw / 2, ys[1] + h, col(0) + cw / 2, ys[2], "조회 결과", { labelW: 1.2 });
   arrow(col(0) + cw, ys[2] + h / 2, col(1), ys[2] + h / 2);
   arrow(col(1) + cw, ys[2] + h / 2, col(2), ys[2] + h / 2);
   seg(col(2) + cw, ys[2] + h / 2, col(3), ys[2] + h / 2, { dash: true, color: THEME.colors.accent1 });
   blocked(col(2) + cw + 0.225, ys[2] + h / 2);
-  arrowKey(W - M - 3.6, YB - 0.3);
 }
 
 content("흐름 ⑤ 관측: 로그와 화면",
@@ -889,7 +917,7 @@ content("RPO · RTO: 시간축",
   "측정값을 읽기 전에 무엇을 쟀는지부터. RPO는 마지막으로 보관된 데이터와 장애 사이의 폭이다. 측정 RPO는 '응답받았는데 복구 뒤에 없는 주문' 가운데 가장 이른 것부터 장애 시각까지의 시간이다(chaos/analyze.py). "
   + `기준은 설정한 보관 주기다. 10초 주기에서 측정 RPO ${range(rpo(chaos.s10))}초(${chaos.s10.length}회)는 주기 안에 있다. `
   + "RTO는 장애부터 다시 쓸 수 있을 때까지다. 실제 운영에서는 사람이 장애를 알아채고 복구를 결정하는 시간(감지·판단)이 앞에 붙는다. 이 프로젝트의 측정 RTO는 장애를 낸 스크립트가 곧바로 복구를 시작한 값이라 감지·판단 시간이 들어 있지 않다(미측정). "
-  + `측정 RTO는 장애 시각부터 복구 뒤 첫 주문이 성공하기까지이며, 두 주기를 합친 ${chaos.s60.length + chaos.s10.length}회에서 ${range([...chaos.s60, ...chaos.s10].map((r) => r.measured_rto_seconds))}초였다. 간격은 개념도이고 실제 비율이 아니다.`);
+  + `측정 RTO는 장애 시각부터 복구 뒤 첫 주문이 성공하기까지이며, 대표값은 10초 주기 ${chaos.s10.length}회의 ${range(chaos.s10.map((r) => r.measured_rto_seconds))}초다(두 주기 ${chaos.s60.length + chaos.s10.length}회를 모두 세면 ${range([...chaos.s60, ...chaos.s10].map((r) => r.measured_rto_seconds))}초). RPO와 RTO 모두 같은 10초 주기 ${chaos.s10.length}회에서 잰 값이다. 간격은 개념도이고 실제 비율이 아니다.`);
 {
   const lw = 2.7, x0 = M + lw + 0.3, x1 = W - M - 2.9, fx = x0 + 2.6, rows = [Y0 + 0.2, Y0 + 2.0, Y0 + 3.45], bh = 0.5;
   const axis = (y, marks) => { arrow(x0, y, x1 + 0.3, y); marks.forEach(([x, t, k]) => { if (k === "x") blocked(x, y); else dotAt(x, y, 0.16, THEME.colors.dk2);
@@ -899,11 +927,12 @@ content("RPO · RTO: 시간축",
   bar(x0 + 0.6, rows[0] + 0.1, fx - x0 - 0.6, bh, C.accent5);
   txt("잃음", { x: x0 + 0.6, y: rows[0] + 0.1, w: fx - x0 - 0.6, h: bh, fontSize: 14, bold: true, align: "center", valign: "middle", color: C.text1 });
   axis(rows[0] + bh + 0.3, [[x0 + 0.6, "마지막 보관", "d"], [fx, "장애", "x"]]);
-  chip(x1 + 0.5, rows[0], W - M - x1 - 0.5, 1.2, `측정 ${range(rpo(chaos.s10))}초`, "ok", { sub: "설정 주기 10초 안", pt: 16, subPt: 13 });
+  chip(x1 + 0.5, rows[0], W - M - x1 - 0.5, 1.2, `측정 ${range(rpo(chaos.s10))}초`, "ok", { sub: `10초 주기 ${chaos.s10.length}회 · 주기 안`, pt: 16, subPt: 13 });
   // RTO 실제 운영
   const ex = fx + 1.6, rx = x1 - 0.1;
   txt("RTO · 실제 운영", { x: M, y: rows[1], w: lw, h: 1.0, fontSize: 18, bold: true, valign: "middle", color: C.text1 });
-  cur.addShape(pres.ShapeType.rect, { x: fx, y: rows[1] + 0.1, w: ex - fx, h: bh, fill: { type: "none" }, line: { color: THEME.colors.accent1, width: 1.5, dashType: "dash" }, objectName: `bar-${++seq}` });
+  // 하지 않은 것(미측정)은 주황 테두리. 점선은 막힌 길에만 쓴다.
+  cur.addShape(pres.ShapeType.rect, { x: fx, y: rows[1] + 0.1, w: ex - fx, h: bh, fill: { type: "none" }, line: { color: THEME.colors.accent1, width: 2 }, objectName: `bar-${++seq}` });
   txt("감지 · 판단", { x: fx, y: rows[1] + 0.1, w: ex - fx, h: bh, fontSize: 14, bold: true, align: "center", valign: "middle", color: C.accent1 });
   bar(ex, rows[1] + 0.1, rx - ex, bh, C.accent6);
   txt("복구", { x: ex, y: rows[1] + 0.1, w: rx - ex, h: bh, fontSize: 14, bold: true, align: "center", valign: "middle", color: C.text1 });
@@ -915,13 +944,13 @@ content("RPO · RTO: 시간축",
   bar(fx, rows[2] + 0.1, px - fx, bh, C.accent6);
   txt("복구 · 바로 시작", { x: fx, y: rows[2] + 0.1, w: px - fx, h: bh, fontSize: 14, bold: true, align: "center", valign: "middle", color: C.text1 });
   axis(rows[2] + bh + 0.3, [[fx, "장애", "x"], [px, "다시 쓰기 가능", "d"]]);
-  chip(x1 + 0.5, rows[2], W - M - x1 - 0.5, 1.2, `측정 ${range([...chaos.s60, ...chaos.s10].map((r) => r.measured_rto_seconds))}초`, "ok", { sub: "스크립트가 바로 복구", pt: 16, subPt: 13 });
+  chip(x1 + 0.5, rows[2], W - M - x1 - 0.5, 1.2, `측정 ${range(chaos.s10.map((r) => r.measured_rto_seconds))}초`, "ok", { sub: `10초 주기 ${chaos.s10.length}회 · 바로 복구`, pt: 16, subPt: 13 });
   const fy = rows[2] + 1.45;
   chip(M, fy, CW, YB - fy, "측정 RTO에 사람의 감지 · 판단 시간 없음", "ng", { pt: 16 });
 }
 
 content("측정값 여섯",
-  "수치의 출처는 docs/paper.md 부록 C에 있다. 12/2 교차 검토(AI 검토 세션 4개)에서 원자료로 다시 계산해 일치를 확인했다. 실습 규모(초당 5~10건)에서 조건당 1~6회 잰 값이라 분포가 아니라 범위로 읽어야 한다. 타일 위의 질문이 각 숫자가 답하는 것이다. "
+  "수치의 출처는 docs/paper.md 부록 C에 있다. 12/2 교차 검토(AI 검토 세션 4개)에서 원자료로 다시 계산해 일치를 확인했다. 실습 규모(초당 5~10건)에서 조건당 1~6회 잰 값이라 분포가 아니라 범위로 읽어야 한다. 타일 위의 질문이 각 숫자가 답하는 것이다. 청록 타일은 미리 정한 기준(전부 통과, 설정 주기 안, 기대 알림 전부, 실패 0)을 통과한 값이고, 회색 타일은 기준 없이 전후를 비교하거나 놓친 것이 있는 값이다. "
   + `① 백업으로 정말 복구되는가: 최신 백업을 격리 VM에 복원해 대조, 정상 실행 ${restore.n}회 모두 통과(${RESTORE_CUTOFF_LABEL} 실행까지, run_id ${RESTORE_CUTOFF} 이하. 보고서와 같은 집합), 쓰기 가능까지 ${restore.min}~${restore.max}초. `
   + `② 디스크를 잃으면 얼마나 잃는가: WAL 보관 주기 10초에서 ${chaos.s10.length}회 잰 측정 RPO(잃은 데이터의 시간 폭). 기준은 설정 주기 10초이고 모두 그 안이다. `
   + `③ 장애를 알아채는가: 직접 정한 장애 5종(각 1회)의 기대 알림 ${alerts.expected}건(7종)이 모두 도착. 분모 ${alerts.expected}는 시나리오마다 기대한 알림 수의 합이다. 그 밖의 장애(DB 서버 자체의 정지)에서 누락이 하나 발견돼 고쳤다. ④ 알림이 과하지 않은가: 같은 장애에서 나간 통지 수, 원인 알림 누락 ${alerts.missed}건. `
@@ -929,14 +958,18 @@ content("측정값 여섯",
 {
   const tiles = [
     ["① 복구되는가", `${restore.n} / ${restore.n}`, "회", `~${RESTORE_CUTOFF_LABEL} · ${restore.min}~${restore.max}초에 복원`, "ok"],
-    ["② 얼마나 잃는가 · RPO", range(rpo(chaos.s10)), "초", `설정 주기 10초 안 · ${chaos.s10.length}회`, null],
+    ["② 얼마나 잃는가 · RPO", range(rpo(chaos.s10)), "초", `10초 주기 ${chaos.s10.length}회 · 주기 안`, "ok"],
     ["③ 알아채는가", `${alerts.expected} / ${alerts.expected}`, "건", "기대 알림 · 장애 5종", "ok"],
     ["④ 알림이 과하지 않은가", `${alerts.totalBefore} → ${alerts.totalAfter}`, "건", `통지 수 · 원인 누락 ${alerts.missed}`, null],
     ["⑤ 바뀐 설정을 아는가", `${drift.hostsFound} / ${drift.injected}`, "건", "놓침: 코드 밖 추가", null],
     ["⑥ 패치 중 끊기는가", `${realRolling.failed} / ${num(realRolling.total)}`, "건", "실제 보안 패치 · 1회", "ok"],
   ];
-  const cw = (CW - 0.6) / 3, ch = (YB - Y0 - 0.3) / 2;
-  tiles.forEach(([l, v, u, s, k], i) => stat(M + (i % 3) * (cw + 0.3), Y0 + Math.floor(i / 3) * (ch + 0.3), cw, ch, l, v, u, s, k));
+  // 타일 색의 뜻: 청록 = 정한 기준을 통과한 값, 회색 = 기준 없이 비교·참고하는 값
+  const ky = Y0 - 0.12;
+  bar(M, ky + 0.07, 0.4, 0.2, C.accent6, null); txt("기준 통과", { x: M + 0.5, y: ky, w: 1.4, h: 0.34, fontSize: 13, bold: true, valign: "middle", color: C.text1 });
+  bar(M + 2.0, ky + 0.07, 0.4, 0.2, C.background2, null); txt("비교 · 참고 값 (기준 없음)", { x: M + 2.5, y: ky, w: 3.4, h: 0.34, fontSize: 13, bold: true, valign: "middle", color: C.text1 });
+  const ty0 = ky + 0.45, cw = (CW - 0.6) / 3, ch = (YB - ty0 - 0.3) / 2;
+  tiles.forEach(([l, v, u, s, k], i) => stat(M + (i % 3) * (cw + 0.3), ty0 + Math.floor(i / 3) * (ch + 0.3), cw, ch, l, v, u, s, k));
 }
 
 // ══ 3. 문제와 해결 ════════════════════════════════════════════════════
@@ -958,7 +991,7 @@ content("프로비저닝: Permission denied의 층",
     txt("✕", { x: M + i * (hw + 0.2) + hw - 0.42, y: y + 0.06, w: 0.36, h: 0.36, fontSize: 18, bold: true, align: "center", valign: "middle", color: C.accent1 });
   });
   arrow(M + lw / 2, y + h2, M + lw / 2, y + h2 + g); y += h2 + g;
-  chip(M, y, lw, h2, "AppArmor 프로필 (virt-aa-helper)", "ng", { sub: "디스크 경로 누락 · 차단 로그 없음", pt: 17, subPt: 14, lineW: 2.5 });
+  chip(M, y, lw, h2, "AppArmor 프로필 (virt-aa-helper)", "ng", { sub: "디스크 경로 누락 · 차단 로그 없음", pt: 17, subPt: 14 });
   arrow(M + lw / 2, y + h2, M + lw / 2, y + h2 + g); y += h2 + g;
   chip(M, y, lw, YB - y, "디스크 폴더만 허용", "ok", { sub: "보안 기능 유지", pt: 17, subPt: 14 });
   const x = M + lw + 0.5, w = W - M - x, sh = (YB - Y0 - 0.5) / 3;
@@ -970,7 +1003,7 @@ content("프로비저닝: Permission denied의 층",
 content("백업 저장소: MinIO → Ceph",
   "트러블슈팅 002. S3는 파일을 '버킷'에 넣고 꺼내는, 사실상 표준인 저장 방식이고 MinIO는 처음 계획한 S3 호환 저장소다. MinIO의 공식 다운로드가 410 Gone('영구히 없어졌다')을 돌려줬고 그 응답 본문이 오픈소스판의 보안 업데이트 중단을 안내했다(12/1 확인). "
   + "백업 도구와 저장소가 S3 API라는 약속된 접점으로만 만나게 해 두었기 때문에(바꿔 끼우는 플러그 모양) 그 뒤의 저장소만 Ceph로 바꿨고 WAL-G와 Restic 쪽 설계는 바뀌지 않았다. Garage와 SeaweedFS의 특성은 문서 지식에 근거하며 이 환경에서 돌려 비교하지 않았다. "
-  + "결과: 백업과 복원이 동작한다. 다른 계정의 버킷 접근은 거부된다(작업 기록). 12/2 조회: HEALTH_OK(Ceph가 스스로 보고한 정상 상태), 풀 7개 모두 size 3 min_size 2. 한계: 저장소와의 통신에 TLS가 없고 백업 사본은 Ceph 한 곳뿐이다.");
+  + "결과: 백업과 복원이 동작한다. 용도가 다른 계정(walg ↔ restic)의 버킷 접근은 거부된다(작업 기록). 그러나 VM 사이는 나뉘지 않는다. 모든 VM이 Restic 계정과 암호 하나를 함께 써서, 한 VM을 빼앗기면 다른 VM의 /etc 백업을 읽고 지울 수 있다(주황, 한계). 비밀 파일은 스냅샷에서 빼므로 DB 백업 키로는 번지지 않는다. 12/2 조회: HEALTH_OK(Ceph가 스스로 보고한 정상 상태), 풀 7개 모두 size 3 min_size 2. 한계: 저장소와의 통신에 TLS가 없고 백업 사본은 Ceph 한 곳뿐이다.");
 {
   const y = Y0 + 1.5, h = 0.95, g = 0.25, H = 2 * h + g, a = 0.6;
   node(M, y, 2.3, h, "운영 DB", "전체 백업 + WAL", { titlePt: 16, subPt: 13 });
@@ -982,26 +1015,27 @@ content("백업 저장소: MinIO → Ceph",
   const sx = M + 4.5 + 2 * a;
   arrow(M + 4.5 + a, y + h / 2, sx, y + h / 2);
   arrow(M + 4.5 + a, y + h + g + h / 2, sx, y + h + g + h / 2);
-  node(sx, y, 2.4, H, "S3 API", "바꿔 끼우는 접점", { lineW: 3, titlePt: 20, subPt: 14 });
+  node(sx, y, 2.4, H, "S3 API", "바꿔 끼우는 접점", { titlePt: 20, subPt: 14 });
   head(sx, y - 0.4, 2.4, "접점은 그대로", C.accent2);
   const cx = sx + 2.4 + a, cw = W - M - cx;
   arrow(sx + 2.4, y + H / 2, cx, y + H / 2);
-  chip(cx, y, cw, H, "Ceph", "ok", { sub: "S3 입구 + 저장 디스크 × 3", pt: 20, subPt: 15, lineW: 2 });
+  chip(cx, y, cw, H, "Ceph", "ok", { sub: "S3 입구 + 저장 디스크 × 3", pt: 20, subPt: 15 });
   chip(cx, Y0, cw, 1.0, "MinIO ✕", "ng", { sub: "배포 중단 (410 Gone)", pt: 18, subPt: 14 });
-  arrow(cx + cw / 2, Y0 + 1.0, cx + cw / 2, y, "교체", { dash: true, labelW: 0.8 });
-  const by = y + H + 0.45, bw = (CW - 0.5) / 3, bh = YB - by;
-  [["자체 점검 정상", "HEALTH_OK"], ["저장 영역 7개 모두 3벌", "풀 7 · size 3"], ["용도별 계정", "남의 버킷 접근 거부"]].forEach(([t, d], i) => chip(M + i * (bw + 0.25), by, bw, bh, t, "ok", { sub: d, pt: 17, subPt: 14 }));
+  arrow(cx + cw / 2, Y0 + 1.0, cx + cw / 2, y, "교체", { labelW: 0.8 });
+  const by = y + H + 0.45, bw = (CW - 0.75) / 4, bh = YB - by;
+  [["자체 점검 정상", "HEALTH_OK", "ok"], ["저장 영역 7개 모두 3벌", "풀 7 · size 3", "ok"], ["용도 사이 계정 분리", "walg ↔ restic 서로 거부", "ok"], ["VM 사이 분리 없음", "Restic 계정 · 암호 공유", "ng"]]
+    .forEach(([t, d, k], i) => chip(M + i * (bw + 0.25), by, bw, bh, t, k, { sub: d, pt: 16, subPt: 13 }));
 }
 
 content("장애 범위 일곱",
   `docs/paper.md 4.5절의 표와 그림. 확인 칸의 단위가 다르다: ①은 다시 쓸 수 있기까지의 시간, ②는 잃은 데이터의 시간 폭(RPO)이다. 백업 저장소는 DB와 다른 VM에 있어 DB 쪽의 일(①②③⑤)에서는 함께 죽지 않는다. 호스트를 잃으면(⑦) 함께 죽는다. ① DB 프로세스 정지: 데이터 디스크와 백업이 남는다. 직접 멈춰 봤고 다시 쓸 수 있기까지 57초. `
   + `② 데이터 디스크 손실: 저장소의 전체 백업과 WAL이 남는다. 10회 실행, 10초 주기 ${chaos.s10.length}회의 측정 RPO ${range(rpo(chaos.s10))}초. ③ 사람이 주문을 모두 삭제: ②와 같다. 1회 실행, 지우기 직전 시각까지 복구. `
   + "④ 저장 디스크(OSD, Ceph에서 디스크 하나를 맡는 프로세스) 1개 고장: 나머지 2개의 사본. 1개를 죽인 채 백업과 복구 검증 통과. ⑤ DB VM 전체 손실: 알림이 오는 것만 확인, 복구는 해 보지 않았다. ⑥ 백업 VM 전체 손실: 운영 DB와 서비스는 계속되지만 그 전의 백업은 돌아오지 않는다. 해 보지 않았다. "
-  + "⑦ 호스트 손실: 남는 것이 없다. 백업 사본이 호스트 밖에 없는 것이 한계다. 맨 아래 줄: DB 서버의 백업 계정에는 오래된 백업을 정리하느라 삭제 권한이 있어, DB 서버가 탈취되면 백업을 지울 수 있다. Ceph에는 지우지 못하게 잠그는 기능(객체 잠금)이 있지만 이 프로젝트에서는 쓰지 않았다(한계).");
+  + "⑦ 호스트 손실: 남는 것이 없다. 백업 사본이 호스트 밖에 없는 것이 한계다. 맨 아래 줄: DB 서버가 가진 키는 둘이다. 백업 계정(오래된 백업을 정리하느라 삭제 권한이 있다)과 백업 복호화 키(/etc/wal-g/env). 그래서 DB 서버가 탈취되면 백업을 지울 수도 읽을 수도 있다. Ceph에는 지우지 못하게 잠그는 기능(객체 잠금)이 있지만 이 프로젝트에서는 쓰지 않았다(한계).");
 {
   const data = [
     ["① DB 프로세스 정지", "디스크 · 백업", "다시 쓰기까지 57초", "ok"],
-    ["② 데이터 디스크 손실", "백업 + WAL", `잃은 폭 ${range(rpo(chaos.s10))}초`, "ok"],
+    ["② 데이터 디스크 손실", "백업 + WAL", `잃은 폭 ${range(rpo(chaos.s10))}초 · 10초 주기`, "ok"],
     ["③ 주문 전부 삭제", "백업 + WAL", "직전까지 복구", "ok"],
     ["④ 저장 디스크 1개 고장", "사본 2개", "백업 · 검증 통과", "ok"],
     ["⑤ DB VM 전체 손실", "백업 + WAL", "알림만 확인", null],
@@ -1018,7 +1052,7 @@ content("장애 범위 일곱",
     node(x2, y, w2, rh, b, null, { titlePt: 15 });
     chip(x3, y, w3, rh, c, k, { pt: 15 });
   });
-  chip(M, YB - th, CW, th, "DB 서버 탈취 → 백업 삭제 가능 (백업 계정에 삭제 권한)", "ng", { pt: 16 });
+  chip(M, YB - th, CW, th, "DB 서버 탈취 → 가진 키: 백업 삭제 권한 · 복호화 키 → 백업 삭제 · 읽기 가능", "ng", { pt: 16 });
 }
 
 content("복구 검증 파이프라인",
@@ -1034,7 +1068,7 @@ content("복구 검증 파이프라인",
   const sw = (CW - 5 * 0.35) / 6, sy = Y0 + 0.25, sh = 1.05;
   steps.forEach(([a, b], i) => {
     const x = M + i * (sw + 0.35);
-    node(x, sy, sw, sh, a, b, { titlePt: 15, subPt: 13, lineW: i === 3 ? 2.5 : 1.25 });
+    node(x, sy, sw, sh, a, b, { titlePt: 15, subPt: 13 });
     badge(x + sw / 2 - 0.19, sy - 0.22, i + 1, C.text2, 0.38);
     if (i < 5) arrow(x + sw, sy + sh / 2, x + sw + 0.35, sy + sh / 2);
   });
@@ -1052,7 +1086,7 @@ content("RPO: 주기 단축 직후의 손실",
   + `주기를 60초에서 10초로 줄인 직후, 장애 전에 응답받은 ${chaos.broken.acked_before_boundary}건 가운데 ${chaos.broken.lost_acked_orders}건이 사라졌다. DB가 재시작된 지 87초 뒤였다. 주기를 바꾸느라 DB를 재시작했는데 이후 약 5분 동안 WAL이 저장소로 올라가지 않았다. `
   + "수동 전환은 동작했고 첫 자동 전환은 재시작 5분 1초 뒤였다(작업 기록). 체크포인트 프로세스가 처음 깨어날 때까지 검사가 돌지 않는다는 것은 추정이고, 확인하지 못했다. "
   + `우회: DB가 시작될 때마다 체크포인트(메모리의 변경을 디스크에 확정하는 작업)를 한 번 일으킨다(ti-pg-wake-checkpointer). 그 뒤 10초 주기 ${chaos.s10.length}회의 측정 RPO는 ${range(rpo(chaos.s10))}초. 60초 주기 ${chaos.s60.length}회: ${range(rpo(chaos.s60))}초. `
-  + `측정 RTO(장애가 난 때부터 다시 쓸 수 있을 때까지) ${range([...chaos.s60, ...chaos.s10].map((r) => r.measured_rto_seconds))}초. 측정 조건이 달랐던 실행 2회(53.1초, 0.0초)는 그래프에서 뺐다. 그래프의 점선은 설정한 보관 주기(60초 묶음은 60초, 10초 묶음은 10초)이고, 막대가 점선 안에 있으면 설정한 주기 안에서 잃은 것이다. 우회 전 막대(${chaos.broken.measured_rpo_seconds}초)는 10초 주기인데 점선을 훨씬 넘었다. 60초 주기의 ${Math.min(...rpo(chaos.s60))}초는 장애가 WAL 전환 직후에 걸린 우연이다. 손실 건수(${chaos.broken.lost_acked_orders}건)는 오른쪽 흐름에만 적었다. 문서에서는 이 전송을 'WAL 보관'이라고 부른다.`);
+  + `측정 RTO(장애가 난 때부터 다시 쓸 수 있을 때까지)는 10초 주기 ${chaos.s10.length}회에서 ${range(chaos.s10.map((r) => r.measured_rto_seconds))}초, 두 주기 ${chaos.s60.length + chaos.s10.length}회를 모두 세면 ${range([...chaos.s60, ...chaos.s10].map((r) => r.measured_rto_seconds))}초다. 측정 조건이 달랐던 실행 2회는 그래프와 범위에서 뺐다: 범위에서 뺀 첫 측정 53.1초(60초 주기, 측정 방법을 고치기 전)와 0.0초(장애 시각을 호스트에서 기록한 실행). 그래프의 회색 세로선은 설정한 보관 주기(60초 묶음은 60초, 10초 묶음은 10초)이고, 막대가 세로선 안에 있으면 설정한 주기 안에서 잃은 것이다. 우회 전 막대(${chaos.broken.measured_rpo_seconds}초)는 10초 주기인데 세로선을 훨씬 넘었다. 60초 주기의 ${Math.min(...rpo(chaos.s60))}초는 장애가 WAL 전환 직후에 걸린 우연이다. 손실 건수(${chaos.broken.lost_acked_orders}건)는 오른쪽 흐름에만 적었다. 문서에서는 이 전송을 'WAL 보관'이라고 부른다.`);
 {
   const items = [...chaos.s60.map((r, i) => ({ label: `60초 주기 ${i + 1}`, value: r.measured_rpo_seconds, color: C.accent4, text: `${r.measured_rpo_seconds.toFixed(1)}초` })),
     { label: "10초 · 우회 전", value: chaos.broken.measured_rpo_seconds, color: C.accent1, text: `${chaos.broken.measured_rpo_seconds.toFixed(1)}초`, textColor: C.accent1, gap: 0.14 },
@@ -1061,9 +1095,9 @@ content("RPO: 주기 단축 직후의 손실",
   bars(M, Y0, 7.3, items, { title: "디스크 손실 실험별 측정 RPO (초)", labelW: 2.1, rowH: (av - 0.45 - 0.28) / items.length, valueW: 0.9, max: 80, fixedValue: true });
   // 설정한 보관 주기를 같은 축에 점선으로 둔다(기준선). 60초 묶음에는 60, 10초 묶음에는 10.
   const bl = bars.last, top = (it) => it._y, n60 = chaos.s60.length;
-  const vline = (v, a, b) => seg(bl.xOf(v), top(items[a]) + 0.02, bl.xOf(v), top(items[b]) + bl.rh - 0.02, { dash: true, color: THEME.colors.accent1, width: 1.5 });
+  const vline = (v, a, b) => seg(bl.xOf(v), top(items[a]) + 0.02, bl.xOf(v), top(items[b]) + bl.rh - 0.02, { color: THEME.colors.accent3, width: 2.25 });
   vline(60, 0, n60 - 1); vline(10, n60, items.length - 1);
-  txt("점선 = 설정한 보관 주기", { x: M + 4.6, y: Y0, w: 2.7, h: 0.3, fontSize: 13, bold: true, align: "right", color: C.accent1 });
+  txt("세로선 = 설정한 보관 주기", { x: M + 4.4, y: Y0, w: 2.9, h: 0.3, fontSize: 13, bold: true, align: "right", color: C.accent3 });
   const x = 8.35, w = W - M - x, n = 6, g = 0.2, h = (av - g * (n - 1)) / n;
   [["주기 60 → 10초", null], ["DB 재시작", null], ["WAL 약 5분 미전송", "ng"], [`응답받은 주문 ${chaos.broken.lost_acked_orders}건 손실`, "ng"], ["시작 시 체크포인트", "ok"], [`RPO ${range(rpo(chaos.s10))}초 · 주기 안`, "ok"]].forEach(([t, k], i) => {
     const y = Y0 + i * (h + g);
@@ -1102,8 +1136,39 @@ content("멈춘 백업 = 실패 기록 없음",
   [ya, yb].forEach((y) => { arrow(ex + ew, y + sh / 2, xa(0), y + sh / 2); arrow(xa(0) + nw, y + sh / 2, xa(1), y + sh / 2); });
 }
 
+// 감사 규칙(27장)과 하드닝(31장) 앞에 "파일에 적은 설정 ≠ 실행 중인 상태" 개념을 먼저 그린다(2회차 페르소나 검토).
+// 비유는 "선언 · 상태 · 동작" 장(뒤쪽)과 같은 레시피 · 냉장고를 쓴다.
+content("설정 파일 ≠ 실행 중인 상태",
+  "뒤의 두 장(감사 규칙, 하드닝)과 검토 뒤 수정의 eth0 건이 모두 이 그림에 기댄다. 설정 파일은 디스크에 적힌 글이고, 프로그램이나 커널(운영체제의 핵심부)이 실제로 따르는 것은 메모리에 올라가 있는 값이다. 파일을 실행 중인 상태로 올리는 일을 적재(불러오기)라고 한다. "
+  + "비유: 파일은 레시피, 적재는 레시피대로 장을 봐서 냉장고에 넣는 일, 실행 중인 상태는 냉장고 안에 실제로 있는 재료다. 레시피를 고쳐도 장을 보지 않으면 냉장고는 그대로다. 요리의 맛(동작)은 뒤쪽 '선언 · 상태 · 동작' 장에서 다룬다. "
+  + "예 셋: ① 감사 규칙: /etc/audit/rules.d의 파일에 14줄을 적었지만 augenrules --load가 중간에 멈춰 커널에는 12줄만 올라갔다(트러블슈팅 007). 커널에 올라간 규칙은 auditctl -l로 본다. "
+  + "② 커널 값: 하드닝이 /etc/sysctl.d에 적고 적용했지만 ufw가 방화벽을 다시 읽을 때마다 자기 파일(/etc/ufw/sysctl.conf)의 값으로 다시 썼다. 실행 중 값은 sysctl -n으로 본다. "
+  + "③ 네트워크 장치 값: conf.all·conf.default에 적은 값이 이미 있는 장치(eth0)에는 다 걸리지 않았다. 장치 이름으로 조회해서야 보였다. "
+  + "그래서 파일이 맞는지만 보지 않고 실행 중인 상태를 직접 조회해 확인한다(오른쪽 열).");
+{
+  const lw = 1.75, ag = 0.4, x0 = M + lw + 0.1, cw = (W - M - x0 - 3 * ag) / 4, X = (k) => x0 + k * (cw + ag);
+  ["파일에 적은 설정", "적재 (불러오기)", "실행 중인 상태", "확인"].forEach((t, k) => head(X(k), Y0, cw, t, k === 3 ? C.accent2 : C.accent3));
+  const rowsC = [
+    ["비유", [["레시피", null], ["장 봐서 넣기", null], ["냉장고 안의 재료", null], ["냉장고를 열어 봄", "ok"]]],
+    ["감사 규칙", [["규칙 파일 14줄", null], ["augenrules --load", null], ["커널에 12줄", "ng"], ["auditctl -l", "ok"]]],
+    ["커널 값", [["/etc/sysctl.d", null], ["적용 뒤 ufw가 다시 씀", null], ["다른 값", "ng"], ["sysctl -n", "ok"]]],
+    ["장치 값", [["conf.all · default", null], ["이미 있는 장치엔 일부만", null], ["eth0 값 다름", "ng"], ["장치 이름으로 조회", "ok"]]],
+  ];
+  const rh = 0.82, g = 0.16, ry0 = Y0 + 0.45;
+  rowsC.forEach(([name, cells], i) => {
+    const y = ry0 + i * (rh + g) + (i > 0 ? 0.15 : 0);
+    txt(name, { x: M, y, w: lw, h: rh, fontSize: 17, bold: true, valign: "middle", color: i === 0 ? C.accent3 : C.text1 });
+    cells.forEach(([t, k], j) => {
+      chip(X(j), y, cw, rh, t, k, { pt: 15 });
+      if (j < 3) arrow(X(j) + cw, y + rh / 2, X(j + 1), y + rh / 2);
+    });
+  });
+  const fy = ry0 + 4 * (rh + g) + 0.15 + 0.1;
+  chip(M, fy, CW, YB - fy, "파일이 맞아도 실행 중인 상태는 다를 수 있다 → 상태를 직접 조회", null, { pt: 17 });
+}
+
 content("감사 규칙: 적힌 14 ≠ 올라간 12",
-  "트러블슈팅 007. 감사 규칙은 누가 어떤 파일을 열고 어떤 명령을 실행했는지 남기게 하는 설정이다. 파일에 적고 커널에 올려야(적재) 동작한다. '백업 키를 사람이 읽으면 기록이 남는가'를 확인하려고 DB 서버에서 키 파일을 읽었는데 기록이 남지 않았다. "
+  "트러블슈팅 007. 앞 장 그림의 첫 예다. 감사 규칙은 누가 어떤 파일을 열고 어떤 명령을 실행했는지 남기게 하는 설정이다. 파일에 적고 커널에 올려야(적재) 동작한다. '백업 키를 사람이 읽으면 기록이 남는가'를 확인하려고 DB 서버에서 키 파일을 읽었는데 기록이 남지 않았다. "
   + "Ansible은 failed=0, auditd는 active, make check는 changed=0이었고 감사 로그도 쌓이고 있었다(규칙과 무관하게 기본으로 남는 기록이었다). auditctl -l로 커널을 보니 규칙이 12개였다(파일에는 14개). 14와 12는 감사 규칙의 줄 수다. 커널은 운영체제의 핵심부로, 감사 규칙은 파일에 적는 것만으로는 동작하지 않고 커널에 올려야(적재) 동작한다. "
   + "경과: 첫 실행에서 없는 폴더를 가리키는 규칙에서 적재가 멈춰 앞부분만 올라갔다. 규칙을 고친 실행에서 파일이 바뀌어 적재 후속 작업(핸들러)이 예약됐지만 뒤의 다른 작업이 실패했고, Ansible은 플레이가 실패하면 예약된 핸들러를 실행하지 않는다. "
   + "그다음 실행은 파일이 이미 맞으므로 '변경 없음'이라 적재가 다시 예약되지 않았다. '파일이 바뀌면 적재한다'는 구조는 한 번 어긋나면 다시 맞출 계기가 없다. "
@@ -1125,11 +1190,11 @@ content("감사 규칙: 적힌 14 ≠ 올라간 12",
 
 content("관측: 놓친 실패 → 신호",
   `신호는 장애인지 판단하려고 지켜보는 값이다. 끝나지 않는 백업은 실패로 기록되지 않으므로 종료 코드와 마지막으로 끝난 시각을 본다. 저장소에 닿지 못하면 오류 횟수가 오르지 않으므로 올라가지 못하고 쌓인 WAL 파일 수를 본다. `
-  + "프로세스가 떠 있어도 DB에 닿지 못하면 장애이므로 바깥에서 상태 확인 주소(/healthz)를 부르는 탐침을 둔다. 백업이 있어도 복구가 안 될 수 있으므로 복구 검증의 판정을 지표로 만든다. "
+  + "프로세스가 떠 있어도 DB에 닿지 못하면 장애이므로 바깥에서 상태 확인 주소(/healthz)를 부르는 탐침을 둔다. 부르는 쪽은 관측 서버(ti-obs-1)의 탐침(blackbox exporter)이고, 대상은 웹 서버 2대와 로드밸런서의 /healthz다(부하 분산기 HAProxy도 2초마다 같은 주소를 점검하지만 그것은 서버를 빼고 넣는 용도다). 백업이 있어도 복구가 안 될 수 있으므로 복구 검증의 판정을 지표로 만든다. "
   + `기준선 알림 훈련: 직접 정한 장애 5종(앱 정지, DB 정지, 저장 프로세스 정지, 저장소 차단, 복구 검증 실패)을 각 1회 내서 기대한 알림 ${alerts.expected}건(7종)이 모두 도착, 놓친 알림 ${alerts.baseMissed}건. `
   + "그 밖의 장애에서 결함이 나왔다: DB 서버 자체가 죽으면 지표가 사라져 원인 알림이 울리지 않았다(다음 장). 교차 검토가 찾아 고쳤다. 대시보드는 코드로 생성해 배포했지만 화면으로 검수하지는 않았다.");
 {
-  const data = [["끝나지 않는 백업", "종료 코드 + 마지막으로 끝난 시각"], ["저장소 차단", "올라가지 못한 WAL 파일 수"], ["DB에 닿지 못함", "바깥에서 /healthz 호출"], ["복구 안 되는 백업", "복구 검증 판정 (통과 1 · 실패 0)"]];
+  const data = [["끝나지 않는 백업", "종료 코드 + 마지막으로 끝난 시각"], ["저장소 차단", "올라가지 못한 WAL 파일 수"], ["DB에 닿지 못함", "관측 서버의 탐침이 /healthz 호출"], ["복구 안 되는 백업", "복구 검증 판정 (통과 1 · 실패 0)"]];
   const lw = 5.2, x2 = M + lw + 0.8, w2 = W - M - x2, g = 0.2, sh = 1.15, rh = (YB - Y0 - 0.45 - sh - 0.35 - g * 3) / 4;
   head(M, Y0, lw, "놓쳤던 실패", C.accent1); head(x2, Y0, w2, "택한 신호", C.accent2);
   data.forEach(([a, b], i) => {
@@ -1140,7 +1205,7 @@ content("관측: 놓친 실패 → 신호",
   });
   const sy = YB - sh, sw = (CW - 0.3) / 2;
   stat(M, sy, sw, sh, "기대 알림 도착 · 장애 5종", `${alerts.expected} / ${alerts.expected}`, "", null, "ok");
-  stat(M + sw + 0.3, sy, sw, sh, "DB 서버 자체 정지", "누락 → 수정", "", null, "ng");
+  stat(M + sw + 0.3, sy, sw, sh, "DB 서버 자체 정지 (다음 장)", "누락 → 수정", "", null, null);
 }
 
 content("지표: 0 ≠ 사라짐",
@@ -1155,7 +1220,7 @@ content("지표: 0 ≠ 사라짐",
     seg(ax, top - 0.25, ax, ay); arrow(ax, ay, ex, ay);
     txt("1", { x: ax - 0.4, y: top - 0.15, w: 0.3, h: 0.3, fontSize: 14, align: "right" });
     txt("0", { x: ax - 0.4, y: ay - 0.15, w: 0.3, h: 0.3, fontSize: 14, align: "right" });
-    seg(fx, top - 0.25, fx, ay + 0.08, { dash: true, color: THEME.colors.accent3, width: 1 });
+    seg(fx, top - 0.25, fx, ay + 0.08, { color: THEME.colors.accent4, width: 1 });
     txt("장애", { x: fx - 0.5, y: ay + 0.12, w: 1.0, h: 0.3, fontSize: 14, align: "center", color: C.accent3 });
     seg(ax, top, fx, top, { width: 3.5 });
     if (zero) { seg(fx, top, fx, ay - 0.04, { width: 3.5 }); seg(fx, ay - 0.04, ex - 0.3, ay - 0.04, { width: 3.5 }); }
@@ -1164,36 +1229,40 @@ content("지표: 0 ≠ 사라짐",
   });
   const ty = y0 + ph + 0.35, th = YB - ty;
   chip(M, ty, pw, th, "'0이면 알림' → 울림", "ok", { pt: 18 });
-  chip(M + pw + 0.5, ty, pw, th, "'0이면 알림' → 침묵", "ng", { sub: `+ 수집 상태(up) → ${vmAfter.latency}초에 도착`, pt: 18, subPt: 15 });
+  const hw = (pw - 0.45) / 2, x2 = M + pw + 0.5;
+  chip(x2, ty, hw, th, "'0이면 알림' → 침묵", "ng", { pt: 16 });
+  arrow(x2 + hw, ty + th / 2, x2 + hw + 0.45, ty + th / 2);
+  chip(x2 + hw + 0.45, ty, hw, th, "+ 수집 상태(up)", "ok", { sub: `${vmAfter.latency}초에 도착`, pt: 16, subPt: 14 });
 }
 
 content(`알림 개선: 통지 ${alerts.totalBefore} → ${alerts.totalAfter}`,
   `comparison.json. 알림은 규칙의 조건이 만족된 상태이고, 통지는 그 알림이 전달된 한 건이다. 원인 알림은 고장 난 것 자체(예: DB 정지), 증상 알림은 그 결과(예: 오류율 상승)다. 직접 정한 장애에서 통지 ${alerts.totalBefore}건에서 ${alerts.totalAfter}건, 원인 누락 ${alerts.missed}건. `
   + "앱 재시작 시나리오는 전후 모두 0건이라 그래프에서 뺐다. 바꾼 것: 억제 규칙 3개(원인 알림이 울리는 동안 증상 알림은 보내지 않는다), 묶는 기준을 알림 이름으로, 질의 지연(지표가 저장된 뒤 규칙이 읽기까지 기다리는 시간) 30초에서 5초로. "
   + "증상 알림을 지우지는 않았다. 원인 없이 증상만 나는 장애가 있다. 감지 시간은 같은 설정에서 앱 정지를 두 번 잰 값이 78.3초와 92.7초로 14초 벌어져, 줄었다고는 말하지 않는다. "
-  + "통지는 파일에 기록되며 사람에게 가지 않는다. '후'의 앱 정지와 DB 정지는 규칙을 보정한 2차 실행의 값이다. 1차 실행만 세면 7건이다.");
+  + "④ ⑦은 알림 한 건의 시간축 장의 단계 번호다. 묶음 대기(첫 통지 전 대기)는 10초에서 20초로 늘렸다. 원인 알림이 증상 통지보다 먼저 도착할 시간을 주려는 것이다(보고서 부록의 설정 표). "
+  + "통지는 파일에 기록되며 사람에게 가지 않는다. '후 · 규칙 보정 뒤'의 앱 정지와 DB 정지는 개선 뒤 훈련을 한 번 돌리고(1차), 거기서 드러난 규칙 문제를 보정한 다음 그 두 장애만 다시 돌린(2차) 값이다. 1차 실행만 세면 7건이다.");
 {
   const ko = { "app-down": "앱 정지", "db-down": "DB 정지", "osd-down": "OSD 정지", "s3-block": "저장소 차단", "verify-fail": "복구 검증 실패" };
   const items = [];
   alerts.names.forEach((n, i) => {
     items.push({ label: `${ko[n]} · 전`, value: alerts.before[i], color: C.accent4, text: `${alerts.before[i]}건`, gap: i === 0 ? 0 : 0.16 });
-    items.push({ label: n === "app-down" || n === "db-down" ? "후 · 2차 실행" : "후", value: alerts.after[i], color: C.accent2, text: `${alerts.after[i]}건` });
+    items.push({ label: n === "app-down" || n === "db-down" ? "후 · 규칙 보정 뒤" : "후", value: alerts.after[i], color: C.accent2, text: `${alerts.after[i]}건` });
   });
   const av = YB - Y0;
   bars(M, Y0, 6.6, items, { title: "장애별 통지 수", labelW: 2.6, rowH: (av - 0.45 - 0.64) / items.length, valueW: 0.9 });
   const x = 7.7, w = W - M - x;
   stat(x, Y0, w, 1.55, "통지", `${alerts.totalBefore} → ${alerts.totalAfter}`, "건", `원인 누락 ${alerts.missed}`, "ok");
   const my = Y0 + 1.9, mh = 1.0;
-  chip(x, my, 2.0, mh, "원인 알림", "ng", { sub: "DB 정지", pt: 16, subPt: 13 });
-  chip(x + w - 2.0, my, 2.0, mh, "증상 알림", null, { sub: "오류율", pt: 16, subPt: 13, dash: true });
+  chip(x, my, 2.0, mh, "원인 알림", null, { sub: "DB 정지 · 보냄", pt: 16, subPt: 13 });
+  chip(x + w - 2.0, my, 2.0, mh, "증상 알림", null, { sub: "오류율 · 안 보냄", pt: 16, subPt: 13 });
   arrow(x + 2.0, my + mh / 2, x + w - 2.0, my + mh / 2, "억제");
-  const cy = my + mh + 0.35, cg = 0.18, chh = (YB - cy - 2 * cg) / 3;
-  ["억제 규칙 3", "묶음 기준: 알림 이름", "질의 지연 30 → 5초"].forEach((t, i) => chip(x, cy + i * (chh + cg), w, chh, t, null, { pt: 16 }));
+  const cy = my + mh + 0.3, cg = 0.12, chh = (YB - cy - 3 * cg) / 4;
+  ["억제 규칙 3", "묶음 기준: 알림 이름", "④ 질의 지연: 기준선 30 → 지금 5초", "⑦ 묶음 대기: 기준선 10 → 지금 20초"].forEach((t, i) => chip(x, cy + i * (chh + cg), w, chh, t, null, { pt: 14 }));
 }
 
 content("하드닝: 값을 되돌린 충돌",
   "하드닝은 서버의 보안 설정을 기준에 맞춰 강화하는 일이다. CIS Ubuntu Linux 24.04 벤치마크(운영체제별 보안 설정 권고 목록)에서 이 환경에 뜻이 있는 항목만 골랐다. 항목마다 이 환경에서 막는 위험이 무엇인지 설명할 수 있어야 하기 때문이다. 예: 비밀번호 복잡도 규칙은 넣지 않았다(모든 계정이 키 인증만 쓴다). "
-  + "적용 직후 멱등성 검사가 실패했다. 커널 설정값 하나가 매번 '변경'으로 나왔다. 방화벽 도구 ufw가 자기 설정 파일(/etc/ufw/sysctl.conf)의 값을 방화벽을 다시 읽을 때마다 덮어썼다. 같은 값을 두 곳이 다르게 관리했다. 해결: 덮어쓰는 쪽의 값을 하드닝 값과 같게 고쳤다. "
+  + "적용 직후 멱등성 검사가 실패했다. 커널 설정값 하나가 매번 '변경'으로 나왔다. 방화벽 도구 ufw가 자기 설정 파일(/etc/ufw/sysctl.conf)의 값을 방화벽을 다시 읽을 때마다 덮어썼다. 같은 값을 두 곳이 다르게 관리했다. 해결: 덮어쓰는 쪽의 값을 하드닝 값과 같게 고쳤다. 앞의 '설정 파일 ≠ 실행 중인 상태' 장의 둘째 예다(가운데 '커널 값' 상자가 실행 중인 상태). "
   + "왼쪽 항목의 원래 이름: 코어 덤프(프로그램이 죽을 때 메모리 내용을 파일로 남기는 것) 막기, umask(새 파일의 기본 권한), 공유 메모리 noexec(공유 메모리 영역에서 프로그램 실행 금지). 가운데 화살표 중 '설정'과 '덮어씀'은 값을 쓰는 쪽, 아래 '해결'은 고친 결과다. Lynis 지수는 Lynis가 자기 시험 항목으로 매긴 100점 만점 점수이며 CIS 준수율이 아니다(준수율은 계산하지 않았다). 63에서 70~71은 12/1의 VM 5대 값이고 지금의 6대에서는 다시 재지 않았다. "
   + "교차 검토에서 찾아 12/2에 고친 것: 실제 네트워크 장치(eth0)에 커널 보안 설정이 일부만 걸려 있었다(conf.all·conf.default만으로는 이미 있는 인터페이스에 다 걸리지 않는다). 웹 서버 2대는 자동 보안 업데이트를 끄고 롤링 패치로 올린다.");
 {
@@ -1206,7 +1275,7 @@ content("하드닝: 값을 되돌린 충돌",
   node(x, vy, nw, vh, "hardening", "Ansible 역할", { titlePt: 16, subPt: 13 });
   chip(x + w - nw, vy, nw, vh, "ufw", "ng", { sub: "sysctl.conf", pt: 16, subPt: 13 });
   const cx = x + nw + 0.75, cw = w - 2 * nw - 1.5;
-  node(cx, vy, cw, vh, "커널 값", null, { titlePt: 17, lineW: 2.5 });
+  node(cx, vy, cw, vh, "커널 값", "실행 중인 상태", { titlePt: 17, subPt: 13 });
   arrow(x + nw, vy + vh / 2, cx, vy + vh / 2, "설정");
   arrow(x + w - nw, vy + vh / 2, cx + cw, vy + vh / 2, "덮어씀");
   arrow(cx + cw / 2, vy + vh, cx + cw / 2, vy + vh + 0.45, "해결", { labelW: 0.8 });
@@ -1218,7 +1287,7 @@ content("하드닝: 값을 되돌린 충돌",
 content(`드리프트 점검: ${drift.hostsFound} / ${drift.injected} 탐지`,
   "drill-20261201-140921.json. 드리프트는 코드에 적은 설정과 서버의 실제 설정이 어긋난 것이다. 실험: 서버 5대의 설정 6곳을 일부러 손으로 바꾸고 Ansible 점검 모드(바꾸지 않고 비교만)가 잡는지 봤다. "
   + "놓친 것은 코드에 없는 방화벽 규칙 추가다. Ansible의 방화벽 작업은 있어야 할 규칙이 있는지만 본다. make config 뒤에도 규칙이 남아 있었다. 코드에 없는 것이 새로 생기는 부류(새 계정, 패키지, 예약 작업)는 이 점검이 구조적으로 보지 못한다. "
-  + "놓친 1건은 동작 확인(smoke)이 잡았다. 주입한 규칙이 마침 동작 확인이 보는 포트(호스트에서 DB 5432 차단)였기 때문이다.");
+  + "놓친 1건은 동작 확인(smoke)이 잡았다. 주입한 규칙은 ufw allow 5432/tcp로, DB 포트 5432를 누구에게나 연 것이다. smoke는 평소 '호스트에서 DB 5432로는 닿지 않아야 한다(막힘)'를 기대한다. 주입 뒤에는 열려서 이 항목이 실패했다(smoke_while_drifted: '호스트에서 DB 5432 차단' 실패). 동작 확인이 마침 그 포트를 보고 있었기 때문에 잡힌 것이다.");
 {
   const tiles = [["파일에 줄 추가", "ti-web-1", true], ["파일 권한 변경", "ti-web-2", true], ["백업 타이머 중지", "ti-db-1", true],
                  ["감사 규칙 삭제", "ti-obs-1", true], ["커널 값 실행 중 변경", "ti-backup-1", true], ["코드 밖 방화벽 규칙", "ti-db-1", false]];
@@ -1230,10 +1299,13 @@ content(`드리프트 점검: ${drift.hostsFound} / ${drift.injected} 탐지`,
     txt(host, { x: x + cw - 1.85, y: y + 0.18, w: 1.6, h: 0.38, fontSize: 14, align: "right", valign: "middle", color: C.accent3 });
     txt(s, { x: x + 0.25, y: y + 0.6, w: cw - 0.5, h: ch - 0.75, fontSize: 19, bold: true, valign: "middle", color: C.text1 });
   });
-  const fy = YB - fh;
-  chip(M, fy, 4.2, fh, "코드 밖 방화벽 규칙", "ng", { pt: 16 });
-  arrow(M + 4.2, fy + fh / 2, M + 5.0, fy + fh / 2);
-  chip(M + 5.0, fy, 3.4, fh, "smoke 점검", "ok", { sub: "DB 5432 차단 감지", pt: 16, subPt: 13 });
+  // 놓친 1건을 smoke가 잡은 까닭: 평소 막혀 있어야 할 길이 주입 뒤 열렸다
+  const fy = YB - fh, fw = (CW - 2 * 0.5) / 3;
+  chip(M, fy, fw, fh, "평소: 호스트 → DB :5432 막힘", null, { sub: "smoke가 막힘을 기대", pt: 15, subPt: 13 });
+  arrow(M + fw, fy + fh / 2, M + fw + 0.5, fy + fh / 2);
+  chip(M + fw + 0.5, fy, fw, fh, "주입: ufw allow 5432", "ng", { sub: "누구에게나 열림", pt: 15, subPt: 13 });
+  arrow(M + 2 * fw + 0.5, fy + fh / 2, M + 2 * fw + 1.0, fy + fh / 2);
+  chip(M + 2 * fw + 1.0, fy, fw, fh, "smoke 실패 → 잡음", "ok", { sub: "'5432 막힘' 항목 실패", pt: 15, subPt: 13 });
 }
 
 content("상태 점검 vs 미리 비움",
@@ -1262,7 +1334,7 @@ content(`롤링 패치: 실패 ${realRolling.failed} / ${num(realRolling.total)}
   `patch/*/result.json. 롤링 패치는 서버를 한 대씩 패치해 서비스를 멈추지 않는 방법이다. 초당 10건, 로드밸런서 경유. 12/2에 쌓여 있던 보안 패치를 미리 비운 절차로 올렸다: 커널 6.8.0-147에서 151, 밀린 보안 업데이트 69개에서 0개, ${num(realRolling.total)}건 중 실패 ${realRolling.failed}건. `
   + "서버 한 대마다: ① 다른 서버가 요청을 받을 수 있는지 확인 ② 로드밸런서에서 이 서버를 비운다 ③ 처리 중인 요청이 끝나기를 기다린다 ④ 패치하고 필요하면 재부팅 ⑤ 상태 점검이 통과할 때까지 대기 ⑥ 되돌리고 확인한 뒤 다음 서버. "
   + "나머지 미리 비움 실행은 서비스 재시작과 재부팅의 재현이다. 12/1에는 부하 도구가 응답을 기다렸다가 다음 요청을 보내 서버가 죽은 동안 보낸 요청 자체가 적었다. 12/2에 일정한 간격으로 보내게 고쳤다. 그래서 12/1과 12/2의 실패 수는 서로 비교할 수 없다. "
-  + `그래프는 실행마다 요청 수(분모)가 달라 실패율로 그렸다. 비교할 것은 칠한 두 막대다: 12/2 미리 비우고 올린 실제 패치(${(100 * realRolling.failed / realRolling.total).toFixed(1)}%)와 같은 날 같은 부하 도구로 비우지 않고 재부팅한 재현(${(100 * naiveNew.failed / naiveNew.total).toFixed(1)}%, 요청 약 ${Math.round(naiveNew.total / naiveNew.failed)}건에 1건 실패). 점선 테두리 막대는 12/1의 옛 부하 도구 값이라 나란히 비교하지 않는다. 남은 한계: 실제 패치의 롤링 측정은 한 번이고(0건은 실패율이 0이라는 뜻이 아니다), 대신할 서버가 없는 4대의 패치 계획은 없다.`);
+  + `그래프는 실행마다 요청 수(분모)가 달라 실패율로 그렸다. 비교할 것은 칠한 두 막대다: 12/2 미리 비우고 올린 실제 패치(${(100 * realRolling.failed / realRolling.total).toFixed(1)}%)와 같은 날 같은 부하 도구로 비우지 않고 재부팅한 재현(${(100 * naiveNew.failed / naiveNew.total).toFixed(1)}%, 요청 약 ${Math.round(naiveNew.total / naiveNew.failed)}건에 1건 실패). 속 빈 막대(회색 테두리)는 12/1의 옛 부하 도구 값이라 나란히 비교하지 않는다. 남은 한계: 실제 패치의 롤링 측정은 한 번이고(0건은 실패율이 0이라는 뜻이 아니다), 대신할 서버가 없는 4대의 패치 계획은 없다.`);
 {
   const seen = {};
   const lab = (p) => {
@@ -1270,7 +1342,7 @@ content(`롤링 패치: 실패 ${realRolling.failed} / ${num(realRolling.total)}
     seen[base] = (seen[base] || 0) + 1;
     return patch.filter((q) => q !== p && `${q.id.slice(4, 6)}/${Number(q.id.slice(6, 8))} ${q.mode}${q.real}` === `${p.id.slice(4, 6)}/${Number(p.id.slice(6, 8))} ${p.mode}${p.real}`).length ? `${base} ${"①②③"[seen[base] - 1]}` : base;
   };
-  // 건수는 실행마다 분모가 달라 실패율(%)로 그린다. 비교 대상(12/2의 두 실행)만 색을 칠하고, 12/1 실행은 점선 테두리(비교 불가)로 낮춘다.
+  // 건수는 실행마다 분모가 달라 실패율(%)로 그린다. 비교 대상(12/2의 두 실행)만 색을 칠하고, 12/1 실행은 속 빈 막대(비교 불가)로 낮춘다.
   const pct = (p) => (100 * p.failed) / p.total;
   const items = patch.map((p) => {
     const cmp = p === realRolling || p === naiveNew;
@@ -1279,7 +1351,7 @@ content(`롤링 패치: 실패 ${realRolling.failed} / ${num(realRolling.total)}
   });
   const av = YB - Y0, bh = av - 1.35;
   bars(M, Y0, 7.6, items, { title: "실행별 실패율 (%) · 실패/전체", labelW: 3.3, rowH: (bh - 0.45) / items.length, valueW: 1.9, fixedValue: true });
-  chip(M, YB - 1.05, 3.6, 1.05, "점선 = 12/1 · 비교 불가", null, { sub: "부하 도구 방식 다름", pt: 16, subPt: 13, dash: true });
+  chip(M, YB - 1.05, 3.6, 1.05, "속 빈 막대 = 12/1 · 비교 불가", null, { sub: "부하 도구 방식 다름", pt: 15, subPt: 13 });
   chip(M + 3.9, YB - 1.05, 3.7, 1.05, `실제 패치 ${realRolling.failed} / ${num(realRolling.total)}`, "ok", { sub: "밀린 69 → 0", pt: 16, subPt: 13 });
   const x = 8.7, w = W - M - x, n = 6, g = 0.16, h = (av - 0.45 - g * (n - 1)) / n;
   head(x, Y0, w, "서버 한 대마다");
@@ -1367,9 +1439,9 @@ content("되풀이된 문제 모양 여섯",
   + "③ 실패 경로는 실패시켜 봐야 안다: 시점 복구의 시각 형식(004), 백업 실패 처리(006), 검증기 시험, 드리프트 훈련. ④ 한 번의 측정은 우연이다: 손실 0건이 나온 우연, 같은 설정의 감지 시간 14초 차. "
   + "⑤ 증상이 난 층이 아니라 아래층부터: 권한 없음의 원인은 AppArmor(001), DNS가 아니라 꺼진 네트워크 장치(003), 패키지 서버(008). ⑥ 측정 도구도 의심한다: 부하 도구를 고치자 같은 실험의 실패율이 약 1%에서 약 6%로 올랐다.");
 {
-  // 트러블슈팅 번호 대신 사건 이름표(번호는 발표자 노트에)
-  const cards = [["설정 ≠ 동작", "재시작 뒤 WAL 미전송 · 감사 규칙 미적재 · ufw 덮어쓰기"], ["끝나지 않는 작업", "멈춘 백업 · 저장소 장애로 멈춘 첫 부팅"], ["실패 경로는 실패시켜야", "시각 형식 오류 · 백업 실패 처리 · 검증기 시험"],
-                 ["한 번은 우연", "손실 0건이 나온 우연 · 감지 시간 14초 차"], ["아래층부터", "AppArmor 경로 · 꺼진 네트워크 장치 · 패키지 저장소"], ["측정 도구도 의심", "부하 도구 고침 → 실패율 약 1% → 약 6%"]];
+  // 사건 이름표 옆 괄호가 트러블슈팅 번호(docs/troubleshooting/NNN)
+  const cards = [["설정 ≠ 동작", "재시작 뒤 WAL 미전송 (005)\n감사 규칙 미적재 (007)\nufw 덮어쓰기"], ["끝나지 않는 작업", "멈춘 백업 (006)\n저장소 장애로 멈춘 첫 부팅 (008)"], ["실패 경로는 실패시켜야", "시각 형식 오류 (004)\n백업 실패 처리 (006)\n검증기 시험"],
+                 ["한 번은 우연", "손실 0건이 나온 우연\n감지 시간 14초 차"], ["아래층부터", "AppArmor 경로 (001)\n꺼진 네트워크 장치 (003)\n패키지 저장소 (008)"], ["측정 도구도 의심", "부하 도구 고침\n실패율 약 1% → 약 6%"]];
   const cw = (CW - 0.6) / 3, ch = (YB - Y0 - 0.3) / 2;
   cards.forEach(([h, d], i) => {
     const x = M + (i % 3) * (cw + 0.3), y = Y0 + Math.floor(i / 3) * (ch + 0.3);
@@ -1381,7 +1453,7 @@ content("되풀이된 문제 모양 여섯",
 }
 
 content("선언 · 상태 · 동작",
-  "docs/paper.md 6.2절의 그림. 멱등성 검사와 드리프트 점검은 선언(코드와 설정 파일)과 상태(서버의 실제 값)를 비교한다. 코드에 없는 것이 새로 생기면 보지 못한다. 동작(장애 때의 결과)은 동작 확인과 장애 훈련으로만 드러난다. "
+  "docs/paper.md 6.2절의 그림. 레시피 · 냉장고 비유는 앞의 '설정 파일 ≠ 실행 중인 상태' 장과 같고, 여기에 맛(동작) 층을 더했다. 멱등성 검사와 드리프트 점검은 선언(코드와 설정 파일)과 상태(서버의 실제 값)를 비교한다. 코드에 없는 것이 새로 생기면 보지 못한다. 동작(장애 때의 결과)은 동작 확인과 장애 훈련으로만 드러난다. "
   + "비유: 선언은 레시피, 상태는 냉장고 안에 실제로 있는 재료, 동작은 요리의 맛이다. 레시피대로 재료가 다 있어도 맛은 먹어 봐야 안다. 오른쪽 점검에서 나온 화살표는 그 점검이 왼쪽 어느 층을 보는지 가리킨다. 덱 앞쪽 '배경: 있다 ≠ 된다' 장을 층으로 나눈 그림이다. WAL 보관 주기 문제(005)는 선언과 상태가 맞는데 동작이 달랐던 경우다. 설정 파일과 서버의 값이 맞아도 동작은 다를 수 있어서 점검을 겹쳐 뒀다.");
 {
   const nx = M + 1.5, nw = 4.2, nh = 1.05, g = 0.45, rx = nx + nw + 1.3, rw = W - M - rx;
@@ -1409,7 +1481,7 @@ content("공고 업무 ↔ 이 프로젝트",
 {
   const data = [
     ["점검 · 패치 · 장애 대응", `롤링 패치 실패 ${realRolling.failed} / ${num(realRolling.total)}`, "ok"],
-    ["백업 · 복구 테스트", `격리 복원 ${restore.n} / ${restore.n} · RPO ${range(rpo(chaos.s10))}초`, "ok"],
+    ["백업 · 복구 테스트", `격리 복원 ${restore.n} / ${restore.n} · RPO ${range(rpo(chaos.s10))}초 (10초 주기)`, "ok"],
     ["지표 · 로그 · 재발 방지", `기대 알림 ${alerts.expected} / ${alerts.expected} · 문제 기록`, "ok"],
     ["자동화 · 표준화", "make up · 플레이북 · 스크립트", "ok"],
     ["알림 개선", `통지 ${alerts.totalBefore} → ${alerts.totalAfter} · 원인 누락 ${alerts.missed}`, "ok"],
@@ -1449,14 +1521,14 @@ content("자격 · 우대 근거와 빈칸",
   gaps.forEach((t, i) => chip(x, Y0 + 0.45 + i * (gh + gg), w, gh, t, "ng", { pt: 16 }));
 }
 
-dark("DARK_CONTENT", "한계와 다음 단계", null,
-  "docs/paper.md 6.3절과 7장. 한계: 호스트가 한 대라 죽으면 전부 함께 죽는다. 백업 사본이 한 곳뿐이고 저장소와의 통신이 암호화되지 않는다(TLS 없음). 알림은 파일에 기록될 뿐 사람에게 가지 않는다(12/3 사용자 결정으로 외부 전송은 붙이지 않는다). "
+content("한계와 다음 단계",
+  "docs/paper.md 6.3절과 7장. 한계: 호스트가 한 대라 죽으면 전부 함께 죽는다. 백업 사본이 한 곳뿐이고 저장소와의 통신이 암호화되지 않는다(TLS 없음). 알림은 파일에 기록될 뿐 사람에게 가지 않는다(12/3 사용자 결정으로 외부 전송은 붙이지 않는다). 모든 VM이 Restic 계정과 암호 하나를 함께 써서 VM 사이의 백업은 나뉘지 않는다. 격리망에서 호스트로 들어오는 길 중 Samba는 열려 있다(12/3 조회). "
   + "부하는 초당 5~10건, 장애 실험은 조건마다 1~6회다. 근본 원인을 확인하지 못하고 우회한 문제가 둘이다: 트러블슈팅 005(재시작 뒤 WAL 미전송)와 003(이미지 빌드 중 네트워크 꺼짐). 웹 서버의 자동 보안 업데이트는 껐다. 대가: 웹 서버의 패치는 사람이 롤링 절차를 돌려야 올라간다. "
-  + "야간 자동 실행(복구 검증 04:30, 드리프트 점검 05:30 KST)은 12/3에 예정 시각에 스스로 도는 것을 확인했다. 다음 단계: 백업 사본을 호스트 밖에 하나 더 둔다, 새로 넣은 알림 규칙 셋을 실제로 울려 본다, 대신할 서버가 없는 4대의 패치 절차를 만든다, 알림 훈련을 반복해 감지 시간의 범위를 잰다, 우회한 두 문제의 근본 원인을 찾는다.");
+  + "야간 자동 실행(복구 검증 04:30, 드리프트 점검 05:30 KST)은 12/3에 예정 시각에 스스로 도는 것을 확인했다. 다음 단계(회색, 아직 하지 않은 계획): 백업 사본을 호스트 밖에 하나 더 둔다, 새로 넣은 알림 규칙 셋을 실제로 울려 본다, 대신할 서버가 없는 4대의 패치 절차를 만든다, 알림 훈련을 반복해 감지 시간의 범위를 잰다, 우회한 두 문제의 근본 원인을 찾는다.");
 {
   const cw = (CW - 0.6) / 2, g = 0.18;
   const cols = [["한계", C.accent1, "ng", ["호스트 1대", "백업 사본 1곳 · TLS 없음", "알림은 파일에만", "부하 5~10건/초 · 1~6회", "원인 못 찾고 우회: WAL 미전송 · 빌드 중 망 꺼짐"]],
-                ["다음 단계", C.accent2, "ok", ["호스트 밖 백업 사본", "새 규칙 셋 실제 발화", "대체 서버 없는 4대 패치", "알림 훈련 반복", "우회한 2건의 원인 찾기"]]];
+                ["다음 단계", C.accent3, null, ["호스트 밖 백업 사본", "새 규칙 셋 실제 발화", "대체 서버 없는 4대 패치", "알림 훈련 반복", "우회한 2건의 원인 찾기"]]];
   cols.forEach(([h, color, kind, items], i) => {
     const x = M + i * (cw + 0.6);
     txt(h, { x, y: Y0, w: cw, h: 0.48, fontSize: 22, bold: true, color });
