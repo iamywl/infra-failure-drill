@@ -1,0 +1,217 @@
+{
+  "run_id": "20261203-024519",
+  "scenario": "timeline-branch",
+  "second_restore_timeline_mode": "latest(지정 안 함)",
+  "archive_timeout": "10s",
+  "t1_utc": "2026-12-03T02:46:03.476537Z",
+  "t2_utc": "2026-12-03T02:46:19.116119Z",
+  "t2_minus_t1_seconds": 15.6,
+  "orders_deleted_at_fault": 5519,
+  "timeline": {
+    "start": 4,
+    "after_first": 5,
+    "after_second": 6,
+    "checkpoint_timeline": {
+      "start": 4,
+      "after_first": 5,
+      "after_second": 6
+    }
+  },
+  "first_restore": {
+    "target_time": "2026-12-03T02:46:19.116119Z",
+    "backup_used": "base_0000000400000000000000AD",
+    "backup_timeline": 4,
+    "backup_started_at": "2026-12-03T02:44:01.979859Z",
+    "orders_after": 108,
+    "orders_created_before_t1_after": 0,
+    "timings_seconds": {
+      "backup_fetch": "3.0",
+      "follow_up_full_backup": "4.8",
+      "stop_and_prepare": "3.9",
+      "total_until_writable": "10.8",
+      "wal_replay_until_writable": "3.9"
+    },
+    "service_outage_seconds": 9.0
+  },
+  "branch_writes": {
+    "orders_on_new_timeline_before_second": 245
+  },
+  "second_restore": {
+    "target_time": "2026-12-03T02:46:03.476537Z",
+    "target_timeline": "지정 안 함(latest)",
+    "backup_used": "base_0000000400000000000000AD",
+    "backup_timeline": 4,
+    "backup_started_at": "2026-12-03T02:44:01.979859Z",
+    "backup_started_before_t1": true,
+    "orders_after": 5628,
+    "orders_created_before_t1_after": 5519,
+    "timings_seconds": {
+      "backup_fetch": "3.0",
+      "follow_up_full_backup": "6.4",
+      "stop_and_prepare": "3.6",
+      "total_until_writable": "10.8",
+      "wal_replay_until_writable": "4.2"
+    },
+    "total_until_writable_seconds": 10.8,
+    "playbook_seconds": 18.2,
+    "service_outage_seconds": 9.4
+  },
+  "loadgen": {
+    "sent": 676,
+    "acked": 584,
+    "zones": {
+      "A_before_t1": {
+        "acked": 203,
+        "present_after_first": 0,
+        "present_after_second": 203
+      },
+      "B_after_t1_before_first_restore": {
+        "acked": 78,
+        "present_after_first": 78,
+        "present_after_second": 0
+      },
+      "C_first_restore_to_second_stop": {
+        "acked": 194,
+        "present_after_first": 31,
+        "present_after_second": 0
+      },
+      "D_after_second_stop": {
+        "acked": 109,
+        "present_after_first": 0,
+        "present_after_second": 109
+      }
+    }
+  },
+  "lost_acked_before_t1": 0,
+  "lost_acked_after_second_stop": 0,
+  "success": true,
+  "history_files": {
+    "0-before": [
+      "00000002.history.lz4",
+      "00000003.history.lz4",
+      "00000004.history.lz4"
+    ],
+    "1-after-first": [
+      "00000002.history.lz4",
+      "00000003.history.lz4",
+      "00000004.history.lz4",
+      "00000005.history.lz4"
+    ],
+    "2-after-second": [
+      "00000002.history.lz4",
+      "00000003.history.lz4",
+      "00000004.history.lz4",
+      "00000005.history.lz4",
+      "00000006.history.lz4"
+    ]
+  },
+  "wal_verify": {
+    "before": {
+      "integrity": "OK",
+      "timeline": "OK",
+      "timelines": [
+        {
+          "tli": 1,
+          "start": "000000010000000000000002",
+          "end": "00000001000000000000003F",
+          "segments": 62,
+          "status": "FOUND"
+        },
+        {
+          "tli": 2,
+          "start": "000000020000000000000040",
+          "end": "0000000200000000000000AB",
+          "segments": 108,
+          "status": "FOUND"
+        },
+        {
+          "tli": 4,
+          "start": "0000000400000000000000AC",
+          "end": "0000000400000000000000AF",
+          "segments": 4,
+          "status": "FOUND"
+        }
+      ]
+    },
+    "after_first": {
+      "integrity": "OK",
+      "timeline": "OK",
+      "timelines": [
+        {
+          "tli": 1,
+          "start": "000000010000000000000002",
+          "end": "00000001000000000000003F",
+          "segments": 62,
+          "status": "FOUND"
+        },
+        {
+          "tli": 2,
+          "start": "000000020000000000000040",
+          "end": "0000000200000000000000AB",
+          "segments": 108,
+          "status": "FOUND"
+        },
+        {
+          "tli": 4,
+          "start": "0000000400000000000000AC",
+          "end": "0000000400000000000000B4",
+          "segments": 9,
+          "status": "FOUND"
+        },
+        {
+          "tli": 5,
+          "start": "0000000500000000000000B5",
+          "end": "0000000500000000000000B6",
+          "segments": 2,
+          "status": "FOUND"
+        }
+      ]
+    },
+    "after_second": {
+      "integrity": "WARNING",
+      "timeline": "OK",
+      "timelines": [
+        {
+          "tli": 1,
+          "start": "000000010000000000000002",
+          "end": "00000001000000000000003F",
+          "segments": 62,
+          "status": "FOUND"
+        },
+        {
+          "tli": 2,
+          "start": "000000020000000000000040",
+          "end": "0000000200000000000000AB",
+          "segments": 108,
+          "status": "FOUND"
+        },
+        {
+          "tli": 5,
+          "start": "0000000500000000000000AC",
+          "end": "0000000500000000000000B3",
+          "segments": 8,
+          "status": "MISSING_UPLOADING"
+        },
+        {
+          "tli": 6,
+          "start": "0000000600000000000000B4",
+          "end": "0000000600000000000000B7",
+          "segments": 4,
+          "status": "FOUND"
+        }
+      ]
+    }
+  },
+  "clock_utc": {
+    "fault": "02:46:03.434",
+    "t2_recorded": "02:46:19.120",
+    "first_restore_start": "02:46:19.121",
+    "first_restore_end": "02:46:35.695",
+    "first_failure_1": "02:46:21.533",
+    "first_ok_after_1": "02:46:30.552",
+    "second_restore_start": "02:47:04.709",
+    "second_restore_end": "02:47:22.898",
+    "first_failure_2": "02:47:06.933",
+    "first_ok_after_2": "02:47:16.355"
+  }
+}

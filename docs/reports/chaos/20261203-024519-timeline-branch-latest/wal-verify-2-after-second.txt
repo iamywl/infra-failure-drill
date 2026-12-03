@@ -1,0 +1,23 @@
+INFO: 2026/12/03 11:47:56.120837 Current WAL segment: 0000000600000000000000B8
+INFO: 2026/12/03 11:47:56.130178 Building check runner: integrity
+WARNING: 2026/12/03 11:47:56.809419 checkBackupIsCorrect: base_0000000500000000000000B6: backup start segment number 182 should be less than the backup timeline end segment number 180.
+WARNING: 2026/12/03 11:47:56.809469 checkBackupIsCorrect: base_0000000300000000000000AE: backup timeline 3 is not present in .history file and is not current.
+INFO: 2026/12/03 11:47:56.809475 Detected earliest available backup: base_000000010000000000000002
+INFO: 2026/12/03 11:47:56.809492 Running the check: integrity
+WARNING: 2026/12/03 11:47:56.809671 timeline switch at LSN 0/B5002E68 is not from our history. Skipping it
+INFO: 2026/12/03 11:47:56.809784 Building check runner: timeline
+INFO: 2026/12/03 11:47:56.809793 Running the check: timeline
+[wal-verify] integrity check status: WARNING
+[wal-verify] integrity check details:
++-----+--------------------------+--------------------------+----------------+-------------------+
+| TLI | START                    | END                      | SEGMENTS COUNT |            STATUS |
++-----+--------------------------+--------------------------+----------------+-------------------+
+|   1 | 000000010000000000000002 | 00000001000000000000003F |             62 |             FOUND |
+|   2 | 000000020000000000000040 | 0000000200000000000000AB |            108 |             FOUND |
+|   5 | 0000000500000000000000AC | 0000000500000000000000B3 |              8 | MISSING_UPLOADING |
+|   6 | 0000000600000000000000B4 | 0000000600000000000000B7 |              4 |             FOUND |
++-----+--------------------------+--------------------------+----------------+-------------------+
+[wal-verify] timeline check status: OK
+[wal-verify] timeline check details:
+Highest timeline found in storage: 6
+Current cluster timeline: 6

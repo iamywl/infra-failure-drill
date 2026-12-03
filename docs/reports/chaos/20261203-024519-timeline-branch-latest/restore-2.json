@@ -1,0 +1,20 @@
+{
+  "after": {
+    "current_walfile": "0000000600000000000000B4",
+    "last_order_at": "2026-12-03T11:47:16.949698+09:00",
+    "orders": 5523,
+    "timeline": 6
+  },
+  "backup_started_at": "2026-12-03T02:44:01.979859Z",
+  "backup_used": "base_0000000400000000000000AD",
+  "previous_data_kept": true,
+  "target_time": "2026-12-03T02:46:03.476537Z",
+  "target_timeline": "\uc9c0\uc815 \uc548 \ud568(latest)",
+  "timings_seconds": {
+    "backup_fetch": "3.0",
+    "follow_up_full_backup": "6.4",
+    "stop_and_prepare": "3.6",
+    "total_until_writable": "10.8",
+    "wal_replay_until_writable": "4.2"
+  }
+}
