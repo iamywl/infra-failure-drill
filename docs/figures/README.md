@@ -5,7 +5,7 @@
 | 구분 | 위치 | 쓰는 문서 | 수 |
 |---|---|---|---|
 | 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md`), 레포 첫 화면(`README.md`) | 81 |
-| 내부 문서용 | `docs/figures/internal/` | 단계 문서(`docs/stages/`), 이 문서 | 37 |
+| 내부 문서용 | `docs/figures/internal/` | 단계 문서(`docs/stages/`), 트러블슈팅 기록(`docs/troubleshooting/`), 이 문서 | 95 |
 
 `gen_paper_figures.py`가 `paper_parts/part_*.py`의 함수로 배치를 정하고 [FigCraft](https://github.com/storytold/figcraft) CLI가 그린다.
 어느 그림이 어느 쪽에 들어가는지는 문서의 링크가 정한다(공개 문서가 가리키면 공개용, 내부 문서가 가리키면 내부용, 둘 다면 양쪽에 따로 그린다).
@@ -46,6 +46,9 @@
 | [그림 5](internal/failure-timeline.svg) | 시간순 사건 | DB를 직접 멈추고 감지·복구한 실습 | 시행착오에서 배운 것 |
 | [그림 6](internal/access-control.svg) | 접근 경로 | 허용한 경로와 차단한 경로 | 어느 수준까지 직접 다뤘는지 |
 | [그림 7](internal/storage-layout.svg) | 계층 구조 | 공유 원본, 얇은 복제, 분리된 데이터 디스크 | 처음 접한 기술을 학습하고 적용한 과정 |
+| [그림 36](internal/pr-two-networks.svg) | 도해 | 서비스망과 격리망의 분리 | — |
+| [그림 37](internal/st12-prov-decisions.svg) | 도해 | 1단계의 설계 결정 | — |
+| [그림 38](internal/st12-prov-checks.svg) | 도해 | 1단계 검증이 닿은 곳 | — |
 
 ## 2단계: 백업
 
@@ -55,6 +58,10 @@
 | [그림 9](internal/backup-schedule.svg) | 일정표 | 하루 백업 일정과 보관 정책 | 반복 업무를 발견하고 개선한 사례 |
 | [그림 10](internal/backup-sequence.svg) | 순서도(시퀀스) | DB 백업 한 번의 실행 순서와 실패 흐름 | 어느 수준까지 직접 다뤘는지 |
 | [그림 11](internal/storage-decision.svg) | 의사결정 흐름 | MinIO 중단을 발견하고 Ceph로 교체한 과정 | 처음 접한 기술을 학습하고 적용한 과정 |
+| [그림 39](internal/pr-backup-events.svg) | 도해 | 백업의 이벤트 → 처리 → 저장(현재 값) | — |
+| [그림 40](internal/ev-bucket-isolation.svg) | 도해 | 계정별 버킷 접근 | — |
+| [그림 41](internal/st12-backup-decisions.svg) | 도해 | 2단계의 설계 결정 | — |
+| [그림 42](internal/st12-backup-checks.svg) | 도해 | 2단계 검증이 닿은 곳(12/1, VM 5대) | — |
 
 ## 3단계: 복구 검증과 장애 주입
 
@@ -65,6 +72,20 @@
 | [그림 14](internal/chaos-timeline.svg) | 시간순 사건 | 디스크 손실 실험의 순서와 측정 RPO·RTO가 가리키는 구간 | 각 도구로 무엇을 해결했는지 |
 | [그림 15](internal/rpo-comparison.svg) | 측정값(실행별 점) | WAL 보관 주기 60초와 10초의 측정 RPO | 반복 업무를 발견하고 개선한 사례 |
 | [그림 16](internal/archive-timeout-trace.svg) | 의사결정 흐름 | 주기를 줄였는데 손실이 늘어난 원인을 좁혀 간 과정 | 장애나 기술적 문제를 해결한 경험 |
+| [그림 43](internal/ds-scope-recovery.svg) | 도해 | 망가지는 범위별로 남는 것, 되살리는 길, 확인한 정도 | — |
+| [그림 44](internal/st3-tools-targets.svg) | 도해 | 도구마다 건드리는 곳과 남기는 결과 | — |
+| [그림 45](internal/ds-verify-checks.svg) | 도해 | 검증 6개 항목 | — |
+| [그림 46](internal/st3-settings-change.svg) | 도해 | 이 단계에서 바꾼 운영 설정 | — |
+| [그림 47](internal/st3-decisions.svg) | 도해 | 지키려는 것별로 택한 것과 택하지 않은 것 | — |
+| [그림 48](internal/st3-verify-runs.svg) | 그래프 | 복구 검증 정상 실행 4회의 구간별 시간(`docs/reports/restore-verify/<실행>.md`) | — |
+| [그림 49](internal/st3-fault-tests.svg) | 도해 | 검증기를 속인 시험 | — |
+| [그림 50](internal/ev-chaos-ranges.svg) | 그래프 | 장애 주입의 (a) | — |
+| [그림 51](internal/st3-delete-loss.svg) | 그래프 | 주문 전체 삭제 시나리오에서 응답받고 사라진 주문 | — |
+| [그림 52](internal/st3-storage-paths.svg) | 도해 | 저장소 장애 두 가지의 경로 | — |
+| [그림 53](internal/ev-storage-faults.svg) | 그래프 | 저장소 장애 두 가지의 경과 시간 | — |
+| [그림 54](internal/st3-problems.svg) | 도해 | 드러난 곳, 증상, 조치 | — |
+| [그림 55](internal/st3-limits.svg) | 도해 | 확인한 범위와 확인하지 않은 것 | — |
+| [그림 56](internal/st3-audit-fixes.svg) | 도해 | 결함, 고친 것, 다시 확인한 것 | — |
 
 ## 4단계: 관측성
 
@@ -74,6 +95,15 @@
 | [그림 18](internal/alert-sequence-1.svg) · [그림 18-2](internal/alert-sequence-2.svg) | 순서도(시퀀스) | 알림 한 건이 수신기에 도착하기까지의 순서와 단계별 대기(설정값) | 어느 수준까지 직접 다뤘는지 |
 | [그림 19](internal/signal-decision.svg) | 의사결정 흐름 | 종료 코드와 오류 횟수가 놓치는 실패, 그래서 택한 신호, 그 신호로 만든 규칙 | 장애나 기술적 문제를 해결한 경험, 시행착오에서 배운 것 |
 | [그림 20](internal/alert-drill.svg) | 측정값(알림별 점) | 알림 훈련의 시나리오별 감지 시간과 놓친 알림. 훈련 결과 파일이 있을 때만 생성된다 | 장애나 기술적 문제를 해결한 경험 |
+| [그림 57](internal/ds-obs-events.svg) | 도해 | 세 가지 사건이 처리되는 길 | — |
+| [그림 58](internal/st45-rules.svg) | 도해 | 알림 규칙 17개와 대기 시간(`for`, 규칙 파일 `observability/rules/ti.yml`에서 읽은 값) | — |
+| [그림 59](internal/st45-choices.svg) | 도해 | 4단계에서 택하지 않은 것(점선)과 택한 것 | — |
+| [그림 60](internal/st45-targets.svg) | 그래프 | 12/1에 `up`이었던 수집 대상 17개의 종류별 수 | — |
+| [그림 61](internal/st45-drill-notices.svg) | 그래프 | 기준선 알림 훈련에서 시나리오마다 수신기가 받은 발생 통지 수(`notifications.jsonl`을 시나리오 구간으로 … | — |
+| [그림 62](internal/st45-log-checks.svg) | 도해 | 일부러 일으킨 사건과 그 기록이 검색된 인덱스 | — |
+| [그림 63](internal/st45-problems.svg) | 도해 | 4단계에서 부딪힌 문제의 증상, 원인, 해결 | — |
+| [그림 64](internal/handler-lost.svg) | 도해 | 감사 규칙이 커널에 올라가지 않은 경과(개념도) | — |
+| [그림 65](internal/metric-absent.svg) | 도해 | 지표가 0이 되는 것과 사라지는 것(개념도) | — |
 
 ## 5단계: 알림 개선
 
@@ -82,6 +112,13 @@
 | [그림 21](internal/alert-before-after.svg) | 측정값(막대 · 실행별 점) | 시나리오별 발생 통지 수와 원인 알림의 감지 시간, 개선 전후. 합계와 실행별 값 | 반복 업무를 발견하고 개선한 사례 |
 | [그림 22](internal/db-down-timeline.svg) | 시간순 사건 | db-down 한 번에 나간 통지를 기준선, 개선 1차, 개선 2차로 나란히. 통지된 알림과 억제된 알림 | 장애나 기술적 문제를 해결한 경험, 시행착오에서 배운 것 |
 | [그림 23](internal/inhibition.svg) | 구조도 | 원인 알림이 증상 알림을 억제하는 규칙 세 개와 규칙 식 안에서 막은 한 가지, 억제가 걸리기 위한 설정값 | 각 도구로 무엇을 해결했는지 |
+| [그림 66](internal/ds-alert-criteria.svg) | 도해 | 알림 설정 변경을 채택하는 기준 | — |
+| [그림 67](internal/st45-runs.svg) | 도해 | 전후 비교에 쓴 실행 4개(`docs/reports/alerts/20261201-*`)와 각 실행이 돌린 시나리오(채운 원) | — |
+| [그림 68](internal/st45-changes.svg) | 도해 | 알림 설정에서 바꾼 것 | — |
+| [그림 69](internal/pr-detect-delay.svg) | 그래프 | `for: 30s` 규칙의 통지까지 걸린 시간(기준선 app-down 한 건의 통지 기록) | — |
+| [그림 70](internal/st45-notify-lag.svg) | 그래프 | 발생 상태(`startsAt`)에서 통지 도착까지, app-down 한 건씩(기준선 `20261201-120034-base… | — |
+| [그림 71](internal/inhibit-gap.svg) | 도해 | 억제가 풀린 뒤 증상 알림이 나가는 구간(개념도 | — |
+| [그림 72](internal/st45-masking.svg) | 도해 | 억제가 별개의 장애를 가리는 경우(개념도, 시험하지 않음) | — |
 
 그림 21~23은 `docs/reports/alerts/comparison.json`이 있을 때만 생성된다.
 
@@ -92,6 +129,12 @@
 | [그림 24](internal/hardening-lynis.svg) | 측정값(막대 · 전후) | VM별 Lynis 강화 지수의 전후, 전후로 사라진 지적 ID와 남은 지적 수 | 각 도구로 무엇을 해결했는지 |
 | [그림 25](internal/drift-check-flow.svg) | 흐름도 · 의사결정 | `make drift`에서 Ansible 점검 모드, 리포트, 지표, ConfigDrift 알림, 사람의 판단까지 | 반복 업무를 발견하고 개선한 사례 |
 | [그림 26](internal/drift-drill.svg) | 결과 표 | 손으로 주입한 어긋남 6가지를 드리프트 점검, 동작 확인, `make config`가 각각 잡거나 되돌렸는지 | 장애나 기술적 문제를 해결한 경험, 시행착오에서 배운 것 |
+| [그림 73](internal/ds-hardening-select.svg) | 도해 | 하드닝 항목의 선별 | — |
+| [그림 74](internal/drift-coverage.svg) | 도해 | 드리프트 점검이 보는 범위 | — |
+| [그림 75](internal/st67-hardening-issues.svg) | 도해 | 6단계에서 겪은 문제 셋 | — |
+| [그림 76](internal/ds-ufw-fix.svg) | 도해 | ufw 충돌의 해결 | — |
+| [그림 77](internal/st67-fixes-hardening.svg) | 도해 | 12/2 감사에서 드러난 6단계 결함과 조치 | — |
+| [그림 78](internal/st67-sysctl-scope.svg) | 도해 | 네트워크 커널 매개변수가 `eth0`에 걸리는 범위 | — |
 
 그림 24는 `before.json`과 `after.json`이 모두 있을 때, 그림 26은 훈련 결과 파일이 있을 때만 생성된다.
 
@@ -101,8 +144,34 @@
 |---|---|---|---|
 | [그림 27](internal/rolling-patch-sequence.svg) | 순서도(시퀀스) | 웹 서버 한 대를 로드밸런서에서 비우고 패치·재부팅·확인한 뒤 되돌리는 순서와 단계별 확인 조건(세션 0, /healthz 200, UP) | 반복 업무를 발견하고 개선한 사례, 어느 수준까지 직접 다뤘는지 |
 | [그림 28](internal/patch-comparison-1.svg) · [그림 28-2](internal/patch-comparison-2.svg) | 측정값(실행별 막대) · 시간순 사건 | 그냥 패치·재부팅한 실행과 롤링 패치 실행의 보낸 요청·실패한 요청(실행 4개 각각), 두 실행의 서버별 작업 구간과 실패한 요청의 시각 | 장애나 기술적 문제를 해결한 경험, 각 도구로 무엇을 해결했는지 |
+| [그림 79](internal/st67-lb-components.svg) | 도해 | 로드밸런서와 주변 | — |
+| [그림 80](internal/ds-rolling-flow.svg) | 도해 | 웹 서버 한 대의 롤링 패치 판단 흐름(`serial: 1`) | — |
+| [그림 81](internal/healthcheck-gap.svg) | 도해 | 상태 점검의 빈틈(개념도 | — |
+| [그림 82](internal/load-pacing.svg) | 도해 | 부하 도구가 요청을 보내는 두 방식(개념도 | — |
+| [그림 83](internal/st67-real-patch.svg) | 그래프 | 실제 패키지 갱신을 올린 두 실행에서 서버별 작업 구간과 실패한 요청의 시각 | — |
+| [그림 84](internal/st67-run-history.svg) | 도해 | 패치 훈련 여섯 번의 순서와 조건(이름은 실행 시각 UTC) | — |
+| [그림 85](internal/st67-precheck.svg) | 도해 | 롤링 패치 사전 점검의 정정(`rolling-patch-precheck.txt`) | — |
 
 그림 28은 `docs/reports/patch/*/result.json`이 있을 때만 생성된다.
+
+## 트러블슈팅 기록
+
+트러블슈팅 기록(`docs/troubleshooting/`)은 문서마다 그림 번호를 1부터 따로 매긴다. 첫 열은 기록 번호와 그 문서 안의 번호다.
+
+| 기록 · 그림 | 이름 | 보여주는 것 |
+|---|---|---|
+| [001 그림 1](internal/troubleshooting-apparmor.svg) | `troubleshooting-apparmor` | 원인을 좁히고 해결책을 고른 과정 |
+| [002 그림 1](internal/storage-decision.svg) | `storage-decision` | MinIO 중단을 발견하고 Ceph로 교체한 과정 |
+| [003 그림 1](internal/ts-dns-detour.svg) | `ts-dns-detour` | 증상의 층과 원인의 층 |
+| [004 그림 1](internal/ts-pitr-timeline.svg) | `ts-pitr-timeline` | 목표 시각 값의 흐름과 DB가 멈춘 구간 |
+| [005 그림 1](internal/ts-archive-hypotheses.svg) | `ts-archive-hypotheses` | 손실이 늘어난 원인의 가설과 확인 |
+| [005 그림 2](internal/archive-timeout-trace.svg) | `archive-timeout-trace` | 보관 주기를 줄였는데 손실이 늘어난 원인의 추적 |
+| [006 그림 1](internal/ts-hang-trace.svg) | `ts-hang-trace` | 끝나지 않는 백업의 추적 |
+| [007 그림 1](internal/ts-audit-layers.svg) | `ts-audit-layers` | 감사 규칙 누락의 추적과 고친 확인 |
+| [007 그림 2](internal/handler-lost.svg) | `handler-lost` | 세 번의 실행에서 규칙 파일, 적재, 커널의 규칙 |
+| [008 그림 1](internal/ts-repo-trace.svg) | `ts-repo-trace` | cloud-init 대기의 원인을 좁힌 과정 |
+| [008 그림 2](internal/pr-wait-chain.svg) | `pr-wait-chain` | 상한 없는 기다림의 사슬 |
+| [009 그림 1](internal/ts-rename-deps.svg) | `ts-rename-deps` | 옛 경로를 쥔 것과 조치 순서 |
 
 ## 그림별 근거와 한계
 
