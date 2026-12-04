@@ -1,0 +1,21 @@
+{
+  "mode": "primary-crash",
+  "run_id": "20261204-051148",
+  "t_fault": 1796361141.645914348,
+  "t_new_primary": 1796361172.909352611,
+  "t_heal": 1796361202.160727712,
+  "t_rejoin": 1796361227.390087847,
+  "conditions": {
+    "sync": "sync",
+    "ttl": 30,
+    "down_s": 60,
+    "rate": 20,
+    "loss_pct": null,
+    "old_primary": "ti-db-1",
+    "final_primary": "ti-db-2"
+  },
+  "split_brain_samples": {
+    "both_primary_api": 0,
+    "both_up_in_haproxy": 0
+  }
+}

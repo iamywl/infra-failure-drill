@@ -1,0 +1,21 @@
+Dec 04 14:44:20 ti-db-2 patroni[784]: 2026-12-04 14:44:20,870 INFO: Demoting self (immediate-nolock)
+Dec 04 14:44:20 ti-db-2 patroni[784]: 2026-12-04 14:44:20,958 INFO: demoting self because I do not have the lock and I was a leader
+Dec 04 14:44:20 ti-db-2 patroni[784]: 2026-12-04 14:44:20,958 INFO: starting after demotion in progress
+Dec 04 14:44:25 ti-db-2 patroni[784]:   max_locks_per_xact setting: 64
+Dec 04 14:44:25 ti-db-2 patroni[784]:   Database block size: 8192
+Dec 04 14:44:25 ti-db-2 patroni[784]:   Blocks per segment of large relation: 131072
+Dec 04 14:44:25 ti-db-2 patroni[784]:   WAL block size: 8192
+Dec 04 14:44:26 ti-db-2 patroni[784]:   max_locks_per_xact setting: 64
+Dec 04 14:44:26 ti-db-2 patroni[784]:   Database block size: 8192
+Dec 04 14:44:26 ti-db-2 patroni[784]:   Blocks per segment of large relation: 131072
+Dec 04 14:44:26 ti-db-2 patroni[784]:   WAL block size: 8192
+Dec 04 14:44:26 ti-db-2 patroni[784]: 2026-12-04 14:44:26,448 INFO: running pg_rewind from ti-db-1
+Dec 04 14:44:26 ti-db-2 patroni[784]: 2026-12-04 14:44:26,797 INFO: running pg_rewind from dbname=postgres user=postgres host=192.168.80.21 port=5432 target_session_attrs=read-write
+Dec 04 14:44:31 ti-db-2 patroni[784]: 2026-12-04 14:44:31,544 INFO: pg_rewind exit code=0
+Dec 04 14:44:31 ti-db-2 patroni[784]: 2026-12-04 14:44:31,544 INFO:  stderr=pg_rewind: servers diverged at WAL location 9/C0000060 on timeline 29
+Dec 04 14:44:31 ti-db-2 patroni[784]: pg_rewind: rewinding from last common checkpoint at 9/B0000228 on timeline 29
+Dec 04 14:44:31 ti-db-2 patroni[784]: pg_rewind: Done!
+Dec 04 14:44:31 ti-db-2 patroni[784]:   max_locks_per_xact setting: 64
+Dec 04 14:44:31 ti-db-2 patroni[784]:   Database block size: 8192
+Dec 04 14:44:31 ti-db-2 patroni[784]:   Blocks per segment of large relation: 131072
+Dec 04 14:44:31 ti-db-2 patroni[784]:   WAL block size: 8192

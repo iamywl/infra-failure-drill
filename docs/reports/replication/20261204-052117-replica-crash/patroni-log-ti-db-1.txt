@@ -1,0 +1,15 @@
+Dec 04 14:21:59 ti-db-1 patroni[784]: 2026-12-04 14:21:59,912 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:22:09 ti-db-1 patroni[784]: 2026-12-04 14:22:09,910 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:22:19 ti-db-1 patroni[784]: 2026-12-04 14:22:19,910 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:22:29 ti-db-1 patroni[784]: 2026-12-04 14:22:29,960 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:22:39 ti-db-1 patroni[784]: 2026-12-04 14:22:39,911 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:22:49 ti-db-1 patroni[784]: 2026-12-04 14:22:49,914 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:22:59 ti-db-1 patroni[784]: 2026-12-04 14:22:59,916 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:23:09 ti-db-1 patroni[784]: 2026-12-04 14:23:09,918 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:23:22 ti-db-1 patroni[784]: 2026-12-04 14:23:22,068 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:23:29 ti-db-1 patroni[784]: 2026-12-04 14:23:29,919 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:23:39 ti-db-1 patroni[784]: 2026-12-04 14:23:39,916 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:23:49 ti-db-1 patroni[784]: 2026-12-04 14:23:49,912 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:23:59 ti-db-1 patroni[784]: 2026-12-04 14:23:59,911 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:24:09 ti-db-1 patroni[784]: 2026-12-04 14:24:09,913 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:24:19 ti-db-1 patroni[784]: 2026-12-04 14:24:19,915 INFO: no action. I am (ti-db-1), the leader with the lock

@@ -1,0 +1,18 @@
+Dec 04 14:13:35 ti-db-1 patroni[784]:   max_locks_per_xact setting: 64
+Dec 04 14:13:35 ti-db-1 patroni[784]:   Database block size: 8192
+Dec 04 14:13:35 ti-db-1 patroni[784]:   Blocks per segment of large relation: 131072
+Dec 04 14:13:35 ti-db-1 patroni[784]:   WAL block size: 8192
+Dec 04 14:13:36 ti-db-1 patroni[784]:   max_locks_per_xact setting: 64
+Dec 04 14:13:36 ti-db-1 patroni[784]:   Database block size: 8192
+Dec 04 14:13:36 ti-db-1 patroni[784]:   Blocks per segment of large relation: 131072
+Dec 04 14:13:36 ti-db-1 patroni[784]:   WAL block size: 8192
+Dec 04 14:13:36 ti-db-1 patroni[784]: 2026-12-04 14:13:36,858 INFO: running pg_rewind from ti-db-2
+Dec 04 14:13:38 ti-db-1 patroni[784]: 2026-12-04 14:13:38,275 INFO: running pg_rewind from dbname=postgres user=postgres host=192.168.80.22 port=5432 target_session_attrs=read-write
+Dec 04 14:13:41 ti-db-1 patroni[784]: 2026-12-04 14:13:41,465 INFO: pg_rewind exit code=0
+Dec 04 14:13:41 ti-db-1 patroni[784]: 2026-12-04 14:13:41,465 INFO:  stderr=pg_rewind: servers diverged at WAL location 9/6E00B980 on timeline 26
+Dec 04 14:13:41 ti-db-1 patroni[784]: pg_rewind: rewinding from last common checkpoint at 9/5E00A460 on timeline 26
+Dec 04 14:13:41 ti-db-1 patroni[784]: pg_rewind: Done!
+Dec 04 14:13:41 ti-db-1 patroni[784]:   max_locks_per_xact setting: 64
+Dec 04 14:13:41 ti-db-1 patroni[784]:   Database block size: 8192
+Dec 04 14:13:41 ti-db-1 patroni[784]:   Blocks per segment of large relation: 131072
+Dec 04 14:13:41 ti-db-1 patroni[784]:   WAL block size: 8192

@@ -1,0 +1,18 @@
+Dec 04 14:12:53 ti-db-2 patroni[783]: 2026-12-04 14:12:53,018 INFO: promoted self to leader by acquiring session lock
+Dec 04 14:12:53 ti-db-2 patroni[783]: 2026-12-04 14:12:53,060 INFO: updated leader lock during promote
+Dec 04 14:12:53 ti-db-2 patroni[2866]: server promoting
+Dec 04 14:12:53 ti-db-2 patroni[1115]: 2026-12-04 14:12:53.063 KST [1115] LOG:  received promote request
+Dec 04 14:12:54 ti-db-2 patroni[783]: 2026-12-04 14:12:54,215 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:12:54 ti-db-2 patroni[783]: 2026-12-04 14:12:54,405 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:13:04 ti-db-2 patroni[783]: 2026-12-04 14:13:04,402 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:13:14 ti-db-2 patroni[783]: 2026-12-04 14:13:14,405 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:13:24 ti-db-2 patroni[783]: 2026-12-04 14:13:24,404 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:13:34 ti-db-2 patroni[783]: 2026-12-04 14:13:34,405 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:13:44 ti-db-2 patroni[783]: 2026-12-04 14:13:44,462 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:13:56 ti-db-2 patroni[783]: 2026-12-04 14:13:56,559 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:14:04 ti-db-2 patroni[783]: 2026-12-04 14:14:04,416 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:14:14 ti-db-2 patroni[783]: 2026-12-04 14:14:14,407 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:14:24 ti-db-2 patroni[783]: 2026-12-04 14:14:24,407 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:14:34 ti-db-2 patroni[783]: 2026-12-04 14:14:34,409 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:14:44 ti-db-2 patroni[783]: 2026-12-04 14:14:44,402 INFO: no action. I am (ti-db-2), the leader with the lock
+Dec 04 14:14:54 ti-db-2 patroni[783]: 2026-12-04 14:14:54,400 INFO: no action. I am (ti-db-2), the leader with the lock

@@ -89,7 +89,8 @@ def main():
     ]
     for k, v in events.items():
         if k.startswith("t_"):
-            lines.append(f"- {k}: {v} (+{round(v - t_fault, 3)}초)")
+            # 대기 서버 장애처럼 일어나지 않은 사건(새 주 서버 등)은 값이 없다
+            lines.append(f"- {k}: {v} (+{round(v - t_fault, 3)}초)" if v is not None else f"- {k}: 없음")
     (d / "report.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines[:8]))
 

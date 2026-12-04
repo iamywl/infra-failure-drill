@@ -1,0 +1,49 @@
+{
+  "mode": "patroni-freeze",
+  "run_id": "20261204-052731",
+  "conditions": {
+    "sync": "async",
+    "ttl": 30,
+    "down_s": 60,
+    "rate": 20,
+    "loss_pct": null,
+    "old_primary": "ti-db-2",
+    "final_primary": "ti-db-1"
+  },
+  "requests": 21783,
+  "acked": 21188,
+  "failed": 595,
+  "lost": 0,
+  "lost_items": [],
+  "lost_window_seconds": 0,
+  "write_outage_seconds": 29.75,
+  "first_failure_offset": 3.139,
+  "recovered_offset": 32.889,
+  "latency_ms_before": {
+    "n": 610,
+    "p50": 25.0,
+    "p99": 50.0,
+    "mean": 26.94
+  },
+  "events": {
+    "mode": "patroni-freeze",
+    "run_id": "20261204-052731",
+    "t_fault": 1796362086.2317405,
+    "t_new_primary": 1796362114.9894853,
+    "t_heal": 1796363058.7429335,
+    "t_rejoin": 1796363084.8877583,
+    "conditions": {
+      "sync": "async",
+      "ttl": 30,
+      "down_s": 60,
+      "rate": 20,
+      "loss_pct": null,
+      "old_primary": "ti-db-2",
+      "final_primary": "ti-db-1"
+    },
+    "split_brain_samples": {
+      "both_primary_api": 0,
+      "both_up_in_haproxy": 0
+    }
+  }
+}

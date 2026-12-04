@@ -1,0 +1,1 @@
+[{"Cluster": "ti-pg", "Member": "ti-db-1", "Host": "192.168.80.21", "Role": "Leader", "State": "running", "TL": 30}, {"Cluster": "ti-pg", "Member": "ti-db-2", "Host": "192.168.80.22", "Role": "Replica", "State": "streaming", "TL": 30, "Lag in MB": 0}]

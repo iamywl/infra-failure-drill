@@ -1,0 +1,19 @@
+Dec 04 14:25:20 ti-db-1 patroni[784]: 2026-12-04 14:25:20,256 INFO: demoting self because DCS is not accessible and I was a leader
+Dec 04 14:25:34 ti-db-1 patroni[784]: 2026-12-04 14:25:34,055 WARNING: AsyncExecutor is busy, demoting from the main thread
+Dec 04 14:26:03 ti-db-1 patroni[20904]: 2026-12-04 14:26:03.390 KST [20904] FATAL:  lock file "postmaster.pid" already exists
+Dec 04 14:26:04 ti-db-1 patroni[784]: 2026-12-04 14:26:04,337 INFO: demoted self because DCS is not accessible and I was a leader
+Dec 04 14:26:07 ti-db-1 patroni[784]:   max_locks_per_xact setting: 64
+Dec 04 14:26:07 ti-db-1 patroni[784]:   Database block size: 8192
+Dec 04 14:26:07 ti-db-1 patroni[784]:   Blocks per segment of large relation: 131072
+Dec 04 14:26:07 ti-db-1 patroni[784]:   WAL block size: 8192
+Dec 04 14:26:07 ti-db-1 patroni[784]: 2026-12-04 14:26:07,511 INFO: running pg_rewind from ti-db-2
+Dec 04 14:26:07 ti-db-1 patroni[784]: 2026-12-04 14:26:07,511 INFO: running pg_rewind from ti-db-2 in progress
+Dec 04 14:26:07 ti-db-1 patroni[784]: 2026-12-04 14:26:07,555 INFO: running pg_rewind from dbname=postgres user=postgres host=192.168.80.22 port=5432 target_session_attrs=read-write
+Dec 04 14:26:12 ti-db-1 patroni[784]: 2026-12-04 14:26:12,041 INFO: pg_rewind exit code=0
+Dec 04 14:26:12 ti-db-1 patroni[784]: 2026-12-04 14:26:12,041 INFO:  stderr=pg_rewind: servers diverged at WAL location 9/B0000000 on timeline 28
+Dec 04 14:26:12 ti-db-1 patroni[784]: pg_rewind: rewinding from last common checkpoint at 9/9F000070 on timeline 28
+Dec 04 14:26:12 ti-db-1 patroni[784]: pg_rewind: Done!
+Dec 04 14:26:12 ti-db-1 patroni[784]:   max_locks_per_xact setting: 64
+Dec 04 14:26:12 ti-db-1 patroni[784]:   Database block size: 8192
+Dec 04 14:26:12 ti-db-1 patroni[784]:   Blocks per segment of large relation: 131072
+Dec 04 14:26:12 ti-db-1 patroni[784]:   WAL block size: 8192

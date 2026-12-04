@@ -1,0 +1,23 @@
+Dec 04 14:46:31 ti-db-1 patroni[784]: 2026-12-04 14:46:31,641 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:46:37 ti-db-1 patroni[784]: 2026-12-04 14:46:37,365 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:46:37 ti-db-1 patroni[784]: 2026-12-04 14:46:37,782 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 14:46:43 ti-db-1 patroni[784]: 2026-12-04 14:46:43,906 INFO: demoting self because DCS is not accessible and I was a leader
+Dec 04 14:46:47 ti-db-1 patroni[784]: 2026-12-04 14:46:47,532 WARNING: AsyncExecutor is busy, demoting from the main thread
+Dec 04 14:47:36 ti-db-1 patroni[53333]: 2026-12-04 14:47:36.253 KST [53333] FATAL:  lock file "postmaster.pid" already exists
+Dec 04 14:47:38 ti-db-1 patroni[784]: 2026-12-04 14:47:38,329 INFO: demoted self because DCS is not accessible and I was a leader
+Dec 04 14:47:38 ti-db-1 patroni[784]:   max_locks_per_xact setting: 64
+Dec 04 14:47:38 ti-db-1 patroni[784]:   Database block size: 8192
+Dec 04 14:47:38 ti-db-1 patroni[784]:   Blocks per segment of large relation: 131072
+Dec 04 14:47:38 ti-db-1 patroni[784]:   WAL block size: 8192
+Dec 04 14:47:38 ti-db-1 patroni[784]: 2026-12-04 14:47:38,512 INFO: running pg_rewind from ti-db-2
+Dec 04 14:47:38 ti-db-1 patroni[784]: 2026-12-04 14:47:38,512 INFO: running pg_rewind from ti-db-2 in progress
+Dec 04 14:47:38 ti-db-1 patroni[784]: 2026-12-04 14:47:38,557 INFO: running pg_rewind from dbname=postgres user=postgres host=192.168.80.22 port=5432 target_session_attrs=read-write
+Dec 04 14:47:39 ti-db-1 patroni[784]: 2026-12-04 14:47:39,959 INFO: running pg_rewind from ti-db-2 in progress
+Dec 04 14:47:41 ti-db-1 patroni[784]: 2026-12-04 14:47:41,053 INFO: pg_rewind exit code=0
+Dec 04 14:47:41 ti-db-1 patroni[784]: 2026-12-04 14:47:41,053 INFO:  stderr=pg_rewind: servers diverged at WAL location A/2C000000 on timeline 30
+Dec 04 14:47:41 ti-db-1 patroni[784]: pg_rewind: rewinding from last common checkpoint at A/2500D1A0 on timeline 30
+Dec 04 14:47:41 ti-db-1 patroni[784]: pg_rewind: Done!
+Dec 04 14:47:41 ti-db-1 patroni[784]:   max_locks_per_xact setting: 64
+Dec 04 14:47:41 ti-db-1 patroni[784]:   Database block size: 8192
+Dec 04 14:47:41 ti-db-1 patroni[784]:   Blocks per segment of large relation: 131072
+Dec 04 14:47:41 ti-db-1 patroni[784]:   WAL block size: 8192

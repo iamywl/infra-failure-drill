@@ -72,7 +72,7 @@ heal() {
   for ip in "${PG_NODES[@]}"; do
     on "${ip}" "sudo iptables -D INPUT -j TI_PART 2>/dev/null; sudo iptables -D OUTPUT -j TI_PART 2>/dev/null; \
       sudo iptables -F TI_PART 2>/dev/null; sudo iptables -X TI_PART 2>/dev/null; \
-      sudo tc qdisc del dev eth0 root 2>/dev/null; sudo pkill -CONT -f 'bin/patroni' ; true" 2>/dev/null || true
+      sudo tc qdisc del dev eth0 root 2>/dev/null; sudo pkill -CONT -f '^/usr/bin/python3 /usr/bin/patroni'; sudo pkill -CONT -f '^sudo pkill' ; true" 2>/dev/null || true
   done
 }
 
@@ -133,7 +133,9 @@ case "${mode}" in
       sudo iptables -A TI_PART -s ${OBS_IP} -p tcp --sport 2379:2380 -j DROP && sudo iptables -A TI_PART -d ${OBS_IP} -p tcp --sport 2379:2380 -j DROP && \
       date +%s.%N && sudo iptables -I INPUT -j TI_PART && sudo iptables -I OUTPUT -j TI_PART")" ;;
   patroni-freeze)
-    t_fault="$(on "${primary}" "date +%s.%N; sudo pkill -STOP -f 'bin/patroni'")" ;;
+    # 패턴을 명령 맨 앞(^/usr/bin/python3)에 묶는다. 'bin/patroni'만 쓰면 sudo pkill 자신의 명령줄도 맞아 자기를 멈춘다
+    # (9단계 첫 실행에서 그래서 장애가 60초가 아니라 16분 이어졌다).
+    t_fault="$(on "${primary}" "date +%s.%N; sudo pkill -STOP -f '^/usr/bin/python3 /usr/bin/patroni'")" ;;
   flaky)
     t_fault="$(on "${primary}" "date +%s.%N; sudo tc qdisc replace dev eth0 root netem loss ${LOSS}%")" ;;
 esac

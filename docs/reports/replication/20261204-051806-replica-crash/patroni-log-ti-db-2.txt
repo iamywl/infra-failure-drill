@@ -1,0 +1,4 @@
+Dec 04 14:19:52 ti-db-2 patroni[782]:   max_locks_per_xact setting: 64
+Dec 04 14:19:52 ti-db-2 patroni[782]:   Database block size: 8192
+Dec 04 14:19:52 ti-db-2 patroni[782]:   Blocks per segment of large relation: 131072
+Dec 04 14:19:52 ti-db-2 patroni[782]:   WAL block size: 8192
