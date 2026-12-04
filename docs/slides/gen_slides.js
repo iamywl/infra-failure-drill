@@ -156,7 +156,7 @@ pres.defineSlideMaster({
   title: "CONTENT", background: { color: THEME.colors.lt1 }, margin: [0.5, M, 0.6, M],
   objects: [
     { placeholder: { options: { name: "title", type: "title", x: M, y: 0.4, w: CW, h: 0.9, fontSize: 28, bold: true, color: C.text1, align: "left", valign: "middle", margin: 0 }, text: "" } },
-    { text: { text: "Infra Failure Drill · 2026-12-03", options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: C.accent3, margin: 0 } } },
+    { text: { text: "Infra Failure Drill · 2026-12-04", options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: C.accent3, margin: 0 } } },
   ],
   slideNumber: { x: W - M - 0.6, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: THEME.colors.accent3, align: "right" },
 });
@@ -353,9 +353,10 @@ const noteQueue = [];
 // 화면에 다른 장의 번호를 쓸 때(예: "→ 42장")는 sref(이름)를 쓴다. 장을 만들 때 content(..., 이름)으로 등록하고,
 // 다 만든 뒤 SREF의 번호와 실제 번호가 다르면 멈춘다(장을 넣거나 빼면 SREF를 고친다).
 // 4회차: 응급실 비유(22장 앞), 래퍼 판단도(j 흐름 뒤), k 흐름 두 장으로 나눔 → 63장에서 66장
+// 12/4: "복제와 자동 전환" 구획 5장을 "검증과 결론" 앞에 넣음 → 71장, 검토 뒤 수정의 번호 +5
 const SREF = { extra: 31, eFlow: 28, cut: 37, cutFlow: 38, wrapper: 40, scope: 46,
                provision: 44, minio: 45, restoreVerify: 47, rpo: 48, stuck: 49, audit: 51, zeroGone: 53, alertTune: 54,
-               configState: 50, hardening: 55, drift: 56, loadgen: 59, fixes: 61 };
+               configState: 50, hardening: 55, drift: 56, loadgen: 59, fixes: 66 };
 const SREF_SEEN = {};
 const sref = (k) => { if (!SREF[k]) throw new Error(`장 이름이 없다: ${k}`); return `${SREF[k]}장`; };
 const mark = (key) => { SREF_SEEN[key] = slideNo; };
@@ -2737,6 +2738,116 @@ content("부하 도구: 기다리면 덜 센다",
   bar(M + 3.7, ly + 0.06, 0.4, 0.24, THEME.colors.lt2, null); txt("서버 무응답", { x: M + 4.2, y: ly, w: 2.4, h: 0.36, fontSize: 15, valign: "middle" });
 }
 
+pres.addSection({ title: "복제와 자동 전환" }); section = "복제와 자동 전환";
+// ── 9단계(12/4) 결과 파일 ──
+const R9 = (id) => JSON.parse(fs.readFileSync(`docs/reports/replication/20261204-${id}/result.json`, "utf8"));
+const wc9 = fs.readFileSync("docs/reports/replication/20261204-042934-write-cost/results.jsonl", "utf8").trim().split("\n").map((l) => JSON.parse(l));
+const f9 = { crashA: R9("050827-primary-crash"), crashS: R9("051148-primary-crash"), crash10: R9("051458-primary-crash"),
+  repS: R9("051806-replica-crash"), repStrict: R9("052117-replica-crash"), partA: R9("052428-partition"), partS: R9("060535-partition"),
+  freeze: R9("052731-patroni-freeze"), flaky10: R9("054557-flaky"), flaky30: R9("054854-flaky") };
+const sec1 = (v) => `${Number(v).toFixed(1)}초`;
+
+content("DB 두 대: 주 서버는 임대로 정한다",
+  "12/4(9단계)에 DB를 두 대로 늘렸다. Patroni가 etcd 3대(DB 두 대와 관측 서버)에 '주 서버 임대'를 적고 10초마다 갱신한다. 30초(TTL) 동안 갱신이 없으면 대기 서버가 임대를 잡고 승격한다. "
+  + "앱은 DB에 바로 붙지 않고 로드밸런서의 5432로 붙는다. HAProxy가 1초마다 두 DB의 /primary를 물어 200을 준 쪽(주 서버)에만 보낸다. "
+  + "WAL 보관 위치는 하나라 어느 쪽이 주 서버여도 백업 이력이 이어진다. 기존 DB는 지우지 않고 넘겨받았다(타임라인 15 → 16). 데이터는 9.5MB에서 5GB(2,600만 행)로 키웠다. 상세: docs/stages/09-replication-failover.md, 보고서 5.13절.");
+{
+  const y = Y0 + 0.3, h = 1.0;
+  chip(M, y, 2.2, h, "웹 서버 2대", null, { sub: "앱" });
+  chip(M + 3.0, y, 2.6, h, "로드밸런서", null, { sub: ":5432" });
+  chip(M + 6.4, y, 2.8, h, "ti-db-1 주 서버", "ok", { sub: "Patroni" });
+  chip(M + 6.4, y + 2.3, 2.8, h, "ti-db-2 대기 서버", null, { sub: "Patroni" });
+  arrow(M + 2.2, y + h / 2, M + 3.0, y + h / 2, "쓰기");
+  arrow(M + 5.6, y + h / 2, M + 6.4, y + h / 2, "주 서버만");
+  arrow(M + 7.8, y + h, M + 7.8, y + 2.3, "복제");
+  const ex = M + 10.0, ew = CW - 10.0;
+  head(ex, y - 0.4, ew, "etcd 3대 · 임대");
+  ["db-1", "db-2", "obs-1"].forEach((n, i) => chip(ex, y + i * 0.95, ew, 0.8, `etcd ${n}`, null, { pt: 14 }));
+  arrow(M + 9.2, y + 0.3, ex, y + 0.3, "임대 갱신");
+  chip(M + 6.4, y + 4.0, 2.8, 0.9, "WAL-G 저장소", null, { sub: "주 서버가 보관 · 위치 하나" });
+  arrow(M + 7.8, y + 4.0, M + 7.8, y + 2.3 + h, "빠진 WAL 받기", { labelW: 2.4 });
+  arrow(M + 4.3, y + h, M + 4.3, y + 2.3, "두 DB에 묻기");
+  chip(M, y + 2.3, 5.6, 1.0, "/primary 점검 1초마다", null, { sub: "200 = 주 서버" });
+  chip(M, y + 4.0, 5.6, 0.9, "TTL 30초 동안 갱신 없음 → 승격", "ng", { pt: 15 });
+}
+
+content("쓰기 비용: 동기 복제 = 왕복 시간",
+  "T1. 주 서버 안에서 pgbench(4 클라이언트, 30초)로 작은 INSERT의 커밋 지연만 쟀다. 같은 호스트의 VM끼리라 왕복이 0.3ms여서, DB VM의 송신에 지연(netem)을 넣어 다른 건물을 흉내 냈다(왕복 10ms, 40ms). "
+  + "동기(on)는 대기 서버가 WAL을 디스크에 쓸 때까지 기다리므로 커밋 지연이 왕복 시간을 그대로 따라간다. 왕복 40ms에서 동기 커밋은 42ms, 처리량은 비동기의 약 5%(91 대 1,727 tps). "
+  + "같은 호스트(0.3ms)에서는 1.6ms → 2.4ms로 작았다. 조건마다 1회. 비동기의 40ms 값이 떨어진 까닭은 확인하지 않았다.");
+{
+  const by = (m, d) => wc9.find((r) => r.mode === m && r.delay_ms === d);
+  const items = [];
+  [0, 5, 20].forEach((d, k) => {
+    const rtt = by("async", d).rtt_ms;
+    [["async", "비동기", C.accent3], ["sync", "동기", C.accent1]].forEach(([m, name, color], j) => {
+      const r = by(m, d);
+      items.push({ label: `왕복 ${rtt < 1 ? rtt.toFixed(1) : Math.round(rtt)}ms · ${name}`, value: r.p50_ms, color, gap: j === 0 && k > 0 ? 0.2 : 0,
+        text: `${r.p50_ms.toFixed(1)}ms · ${Math.round(r.tps)}tps` });
+    });
+  });
+  bars(M, Y0, CW, items, { title: "커밋 지연 p50 (ms) · 처리량", labelW: 3.3, rowH: 0.62, valueW: 2.4 });
+}
+
+content("장애 아홉 가지: 쓰기가 멈춘 시간",
+  "T2~T5. 초당 20건의 주문을 로드밸런서로 보내면서 장애를 냈다. 각 1회. 주 서버 강제 종료(T2): 손실 없이 TTL(30초)을 기다린 뒤 승격해 34~36초, TTL 10이면 24초. "
+  + "대기 서버 강제 종료(T3): 동기 복제는 대기 서버가 사라져도 쓰기가 멈췄다. 강등을 허용해도 Patroni가 비동기로 내리기 전까지 43.5초, 엄격 모드는 대기 서버가 돌아올 때까지 88초. "
+  + "주 서버 고립(T4, 비동기): 고립된 주 서버가 17.6초 동안 응답한 주문 83건이 대기 서버로 가지 못한 채 승격이 일어나 사라졌다. Patroni만 멈춤: DB 두 대가 쓰기 가능(split-brain, 알림 울림)했지만 로드밸런서가 옛 주 서버를 먼저 빼서 손실 0. "
+  + "패킷 손실 40%(T5): TTL 10에서만 전환이 일어났고 쓰기 중단은 줄지 않았다. 출처 docs/reports/replication/<실행 ID>-<모드>/result.json.");
+{
+  const it = (label, r, sub) => {
+    const lost = r.lost > 0;
+    return { label, sub, value: r.write_outage_seconds, color: lost ? C.accent1 : (r.conditions.old_primary !== r.conditions.final_primary ? C.accent3 : THEME.colors.lt2 || C.background2),
+      text: `${sec1(r.write_outage_seconds)}${lost ? ` · 손실 ${r.lost}건` : ""}`, textColor: lost ? C.accent1 : C.text1 };
+  };
+  const items = [
+    it("주 서버 꺼짐", f9.crashA, "비동기 · TTL 30"), it("주 서버 꺼짐", f9.crashS, "동기 · TTL 30"), it("주 서버 꺼짐", f9.crash10, "비동기 · TTL 10"),
+    it("대기 서버 꺼짐", f9.repS, "동기 · 강등 허용"), it("대기 서버 꺼짐", f9.repStrict, "동기 · 엄격"),
+    it("주 서버 고립", f9.partA, "비동기"), it("Patroni 멈춤", f9.freeze, "비동기"),
+    it("패킷 손실 40%", f9.flaky10, "TTL 10"), it("패킷 손실 40%", f9.flaky30, "TTL 30"),
+  ];
+  bars(M, Y0, 9.2, items, { title: "쓰기 중단 (초) · 초당 20건 · 각 1회", labelW: 2.6, rowH: (YB - Y0 - 0.5) / items.length, valueW: 2.0 });
+  const x = M + 9.6, w = CW - 9.6;
+  chip(x, Y0 + 0.45, w, 1.0, "진한 회색", null, { sub: "주 서버 바뀜", pt: 14 });
+  chip(x, Y0 + 1.6, w, 1.0, "주황", "ng", { sub: "응답받은 주문 손실", pt: 14 });
+  chip(x, Y0 + 2.75, w, 1.4, "split-brain", "ng", { sub: "Patroni 멈춤 때\nDB 두 대 쓰기 가능", pt: 14 });
+}
+
+content(`고립: 비동기 ${f9.partA.lost}건 → 동기 ${f9.partS.lost}건`,
+  "같은 고립 실험(주 서버를 대기 서버와 etcd에서만 끊음, 로드밸런서와는 통함)을 비동기와 동기에서 한 번씩 했다. "
+  + `비동기: 고립된 주 서버가 응답한 주문이 대기 서버로 가지 못했고, 30초 뒤 대기 서버가 승격하자 ${f9.partA.lost}건이 사라졌다. 쓰기 중단은 ${sec1(f9.partA.write_outage_seconds)}로 짧았다. `
+  + `동기: 고립된 주 서버는 대기 서버의 확인을 못 받아 쓰기에 응답하지 않는다. 그래서 응답한 주문을 잃지 않았고(${f9.partS.lost}건), 대신 쓰기 중단이 ${sec1(f9.partS.write_outage_seconds)}로 길었다. `
+  + "결정: 운영을 동기 복제 + 강등 허용, TTL 30으로 바꿨다(ansible/group_vars/all/main.yml). 같은 호스트라 커밋 비용은 1.6 → 2.4ms. 엄격 모드는 대기 서버가 한 대뿐이라 쓰지 않는다(대기 서버가 죽으면 88초 정지). 각 1회.");
+{
+  const h = YB - Y0 - 1.0;
+  twoCols(Y0, h, [
+    [`비동기 · 손실 ${f9.partA.lost}건`, C.accent5, C.accent1, ["주 서버가 먼저 응답", "대기 서버엔 안 감", "승격 → 응답한 주문 사라짐", `쓰기 중단 ${sec1(f9.partA.write_outage_seconds)}`]],
+    [`동기 · 손실 ${f9.partS.lost}건`, C.accent6, C.accent2, ["대기 서버 확인 뒤 응답", "고립되면 응답 안 함", "승격 → 잃은 것 없음", `쓰기 중단 ${sec1(f9.partS.write_outage_seconds)}`]],
+  ]);
+  takeaway("결정: 동기 복제 + 강등 허용, TTL 30 (운영 적용)", YB - 0.6);
+}
+
+content("복제는 실수까지 복제한다",
+  "5GB에서 주문 전체를 지웠다(사용자 승인). 2초 뒤 대기 서버의 주문도 2,600만 건에서 322건(삭제 뒤 새로 들어온 것)이 됐다. 복제는 백업을 대신하지 못한다. "
+  + "Patroni용으로 새로 쓴 시점 복구(pitr-restore.yml: 대기 서버부터 멈춤 → etcd 기록 삭제 → 백업 복원·재생 → Patroni 넘겨받기 → 대기 서버 재복제)로 삭제 직전 시점에 되살려 손실 0건, 서비스 중단 32.6초. "
+  + "오른쪽은 장애 전환 뒤 옛 주 서버가 되붙지 못한 문제(트러블슈팅 018)다. 옛 주 서버는 pg_rewind로 갈라지기 전 지점까지 되감고 거기서부터 다시 재생해야 하는데, 그 WAL이 새 주 서버에는 이미 없고 백업 저장소에만 있었다. 대기 서버에도 저장소를 읽는 restore_command를 넣은 뒤로는 22~32초 만에 스스로 되붙었다.");
+{
+  const cw = (CW - 0.5) / 2, h = 0.95, g = 0.3;
+  head(M, Y0, cw, "전체 삭제");
+  ["주 서버: DELETE", "2초 뒤 대기 서버도 비어 있음", "시점 복구(백업 + WAL)", "손실 0건 · 중단 32.6초"].forEach((t, i) => {
+    const y = Y0 + 0.45 + i * (h + g);
+    chip(M, y, cw, h, t, i === 1 ? "ng" : i === 3 ? "ok" : null, { pt: 16 });
+    if (i < 3) arrow(M + cw / 2, y + h, M + cw / 2, y + h + g);
+  });
+  const x = M + cw + 0.5;
+  head(x, Y0, cw, "옛 주 서버 되붙기 (018)");
+  ["pg_rewind: 갈라지기 전으로", "그 WAL: 새 주 서버엔 없음", "백업 저장소엔 있음", "대기 서버도 저장소에서 받기"].forEach((t, i) => {
+    const y = Y0 + 0.45 + i * (h + g);
+    chip(x, y, cw, h, t, i === 1 ? "ng" : i === 3 ? "ok" : null, { pt: 16 });
+    if (i < 3) arrow(x + cw / 2, y + h, x + cw / 2, y + h + g);
+  });
+}
+
 pres.addSection({ title: "검증과 결론" }); section = "검증과 결론";
 content("교차 검토 (AI 검토 세션 4개): 일치 · 결함",
   "12/2에 영역을 넷으로 나눠(프로비저닝·패치, 백업·복구, 관측성·알림, 하드닝·보안) 코드, 문서, 결과 파일, 실행 중인 시스템을 읽기 전용으로 대조했다. 검토자는 작업 과정과 결론을 모르는 별도의 AI 세션 넷이다(교차 검토, AI 검토 세션 4개). 사람인 제3자의 감사가 아니다. "
@@ -2840,9 +2951,9 @@ content("선언 · 상태 · 동작",
 
 content("공고 업무 ↔ 이 프로젝트",
   "토스뱅크 Infrastructure Operations Engineer 공식 공고(신입 또는 경력 3년 이하, 2026-12-02 확인)의 업무를 요약한 것이다. 원문은 toss.im 채용 페이지. 오른쪽은 이 환경에서 실제로 해 본 것이고 근거는 docs/paper.md 1.1절의 표에 장 번호로 적었다. "
-  + `서버·가상화 점검, 패치, 보안 설정, 장애 대응: VM 6대를 코드로 만들고 보안 설정을 강화, 실제 보안 패치를 한 대씩 비우고 올려 ${num(realRolling.total)}건 중 실패 ${realRolling.failed}건(1회). 백업·복구 운영과 복구 테스트: 최신 백업을 격리 VM에 복원해 6개 항목 자동 검증(${restore.n}회 통과), 측정 RPO ${range(rpo(chaos.s10))}초. `
+  + `서버·가상화 점검, 패치, 보안 설정, 장애 대응: VM 7대를 코드로 만들고 보안 설정을 강화, 실제 보안 패치를 한 대씩 비우고 올려 ${num(realRolling.total)}건 중 실패 ${realRolling.failed}건(1회). 백업·복구 운영과 복구 테스트: 최신 백업을 격리 VM에 복원해 6개 항목 자동 검증(${restore.n}회 통과), 측정 RPO ${range(rpo(chaos.s10))}초. `
   + `지표·로그로 이상 징후 파악과 재발 방지: 정한 장애 5종에서 기대 알림 ${alerts.expected}건 도착, 문제 기록은 확인한 것, 원인, 배운 점까지. 반복 업무 자동화: 명령 한 줄로 전체 생성, 복구 검증·장애 주입·드리프트 점검·롤링 패치를 스크립트와 플레이북으로. `
-  + `지표·알림 개선: 같은 장애의 통지 ${alerts.totalBefore}건 → ${alerts.totalAfter}건, 원인 누락 ${alerts.missed}건. 복구가 실패할 때 안전하게 멈추는가(추가 j·k, 보고서 5.12절): 복원 도중 저장소를 끊은 자동 실행 중 고친 뒤 3회 모두 반쪽 데이터로 승격하지 않았고, 같은 조건(차단 20초 뒤 SIGTERM)에서 차단 20.3초에 PostgreSQL이 복구를 멈췄다(chaos/20261203-035844). 키를 V1에서 V2로 바꾼 뒤 새 키만으로는 교체 전 이력 파일을 못 읽어 복구가 시작 전에 멈췄고, 옛 키 목록으로 다시 시도하게 고쳐 9.6초에 복원, 9,109건 일치(key-rotation/20261203-053105-recheck r1). 각 1회. 프라이빗 클라우드 전환 검증: 오픈소스만으로 한 호스트에 구성하고 새 환경의 절차를 고장 실험으로 검증하는 연습. 전환 작업 자체는 해 보지 않았다.`);
+  + `복제와 자동 전환(보고서 5.13절): 비동기 고립 때 83건 손실을 재고 동기로 바꿔 0건 확인, 주 서버를 끄면 34~36초에 대기 서버가 넘겨받음(각 1회). 지표·알림 개선: 같은 장애의 통지 ${alerts.totalBefore}건 → ${alerts.totalAfter}건, 원인 누락 ${alerts.missed}건. 복구가 실패할 때 안전하게 멈추는가(추가 j·k, 보고서 5.12절): 복원 도중 저장소를 끊은 자동 실행 중 고친 뒤 3회 모두 반쪽 데이터로 승격하지 않았고, 같은 조건(차단 20초 뒤 SIGTERM)에서 차단 20.3초에 PostgreSQL이 복구를 멈췄다(chaos/20261203-035844). 키를 V1에서 V2로 바꾼 뒤 새 키만으로는 교체 전 이력 파일을 못 읽어 복구가 시작 전에 멈췄고, 옛 키 목록으로 다시 시도하게 고쳐 9.6초에 복원, 9,109건 일치(key-rotation/20261203-053105-recheck r1). 각 1회. 프라이빗 클라우드 전환 검증: 오픈소스만으로 한 호스트에 구성하고 새 환경의 절차를 고장 실험으로 검증하는 연습. 전환 작업 자체는 해 보지 않았다.`);
 {
   const data = [
     ["점검 · 패치 · 장애 대응", `롤링 패치 실패 ${realRolling.failed} / ${num(realRolling.total)}`, "ok"],
