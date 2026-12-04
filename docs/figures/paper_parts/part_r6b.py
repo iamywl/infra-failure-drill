@@ -26,7 +26,7 @@ s9-*는 part_r5b처럼 part_s9.FIGS 항목을 바꿔 넣는다(part_r5b의 교�
 - s9-policy          (교체) 넷째 줄: 손실 중 물러남 +12.0(054557 patroni-log-ti-db-1.txt 14:46:43.906), 승격 +63.3(해제 뒤)
 - s9-rewind-gap      (교체) 위치 셋: 8/BC 요청한 WAL 조각, 8/D5 공통 체크포인트, 8/D7 갈라진 곳
                      (043524 patroni-log-ti-db-1.txt 12~13행, 트러블슈팅 018). TL 24 → 25(043524 patroni-before/after.json).
-                     되붙기(t_rejoin − t_heal) 고친 뒤 10회 6.9~32.1초, 주 서버 꺼짐 3회 22.2~32.1초
+                     되붙기(t_rejoin − t_heal) 고친 뒤 10회 6.9~32.1초, 그중 옛 주 서버 7회 12.3~32.1초, 주 서버 꺼짐 3회 22.2~32.1초
 """
 import json
 from datetime import datetime, timedelta, timezone
@@ -550,6 +550,9 @@ def _rejoin(rid):
 def rewind_gap():
     allr = [_rejoin(x) for x in REJOIN_FIXED]
     crash = [_rejoin(x) for x in REJOIN_FIXED if "primary-crash" in x]
+    # 옛 주 서버가 되붙은 것 = 전환이 일어난 실행(대기 서버 꺼짐 2회, 전환 없음 054854 제외)
+    old = [_rejoin(x) for x in REJOIN_FIXED if "replica-crash" not in x and x != "054854-flaky"]
+    assert len(old) == 7
     log = (REP / "20261204-043524-primary-crash" / "patroni-log-ti-db-1.txt").read_text()
     assert "8/D700A270" in log and "8/D50125C0" in log
     tl0 = json.loads((REP / "20261204-043524-primary-crash" / "patroni-before.json").read_text())
@@ -595,14 +598,15 @@ def rewind_gap():
     f.text(414, 266, "고친 뒤: 받음", size=12, anchor="start")
     f.text(590, yb + 14, "고친 것: 대기 서버에도", size=12, anchor="start")
     f.text(590, yb + 32, "저장소를 읽는 길(restore_command)", size=12, anchor="start")
-    f.text(590, yb + 50, f"→ 고친 뒤 10회 {v1(min(allr))}~{v1(max(allr))}초에 되붙음", size=12, anchor="start")
-    f.text(590, yb + 68, f"(주 서버 꺼짐 3회 {v1(min(crash))}~{v1(max(crash))}초)", size=12, anchor="start", fill=GREY)
-    f.text(40, yb + 98, f"{r5.TL_TAG}: 이 장애로 {tl(tl0)} → {tl(tl1)} (실행 043524, patroni-before · after.json)",
+    f.text(590, yb + 50, f"→ 고친 뒤 대기 서버 복귀 10회 {v1(min(allr))}~{v1(max(allr))}초", size=12, anchor="start")
+    f.text(590, yb + 68, f"(옛 주 서버 되붙기 7회 {v1(min(old))}~{v1(max(old))}초,", size=12, anchor="start", fill=GREY)
+    f.text(590, yb + 86, f"그중 주 서버 꺼짐 3회 {v1(min(crash))}~{v1(max(crash))}초)", size=12, anchor="start", fill=GREY)
+    f.text(40, yb + 116, f"{r5.TL_TAG}: 이 장애로 {tl(tl0)} → {tl(tl1)} (실행 043524, patroni-before · after.json)",
            size=12, anchor="start", fill=GREY)
-    f.text(40, yb + 116, "되붙기 = 장애를 푼 시각(t_heal) → 다시 streaming(t_rejoin), events.json", size=12,
+    f.text(40, yb + 134, "되붙기 = 장애를 푼 시각(t_heal) → 다시 streaming(t_rejoin), events.json", size=12,
            anchor="start", fill=GREY)
-    legend_x(f, 40, yb + 148, [("orange", "문제"), ("teal", "해결"), ("solid", "데이터 방향"), ("blocked", "막힌 길")])
-    f.h = yb + 160
+    legend_x(f, 40, yb + 166, [("orange", "문제"), ("teal", "해결"), ("solid", "데이터 방향"), ("blocked", "막힌 길")])
+    f.h = yb + 178
     f.save("s9-rewind-gap")
 
 

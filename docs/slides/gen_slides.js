@@ -3306,7 +3306,10 @@ content("복제는 실수까지 복제한다",
 // 6회차: 되붙기 시간 = t_rejoin − t_heal(events.json). 고친 뒤 10회와 그중 주 서버 꺼짐 3회의 범위.
 const rejoin9 = Object.values(f9).map((r) => r.events.t_rejoin - r.events.t_heal);
 const rejoinCrash = [f9.crashA, f9.crashS, f9.crash10].map((r) => r.events.t_rejoin - r.events.t_heal);
+// 전환이 일어나 옛 주 서버가 되붙은 7회(주 서버 꺼짐 3, 고립 2, 패트로니 멈춤 1, 흔들림 10초 TTL 1). 대기 서버 꺼짐 2회와 전환 없음(flaky30)은 옛 주 서버가 아니다.
+const rejoinOld = [f9.crashA, f9.crashS, f9.crash10, f9.partA, f9.partS, f9.freeze, f9.flaky10].map((r) => r.events.t_rejoin - r.events.t_heal);
 const rng1 = (v) => `${f1(Math.min(...v))}~${f1(Math.max(...v))}`;
+if (rng1(rejoinOld) !== "12.3~32.1") throw new Error(`옛 주 서버 되붙기 범위가 예상과 다르다: ${rng1(rejoinOld)}`);
 if (rng1(rejoin9) !== "6.9~32.1" || rng1(rejoinCrash) !== "22.2~32.1") throw new Error(`되붙기 범위가 예상과 다르다: ${rng1(rejoin9)}, ${rng1(rejoinCrash)}`);
 content("되붙기 = 꺼졌던 옛 주 서버가 대기 서버로 돌아옴",
   "장애 전환 뒤 옛 주 서버를 다시 켜면 새 주 서버의 대기 서버로 돌아와야 한다(되붙기). 그래야 다음 장애를 막을 대기 서버가 생긴다. 9단계 첫 '주 서버 꺼짐' 실험(실행 docs/reports/replication/20261204-043524-primary-crash)에서 이것이 10분 넘게 되지 않았다(트러블슈팅 018). "
@@ -3315,7 +3318,7 @@ content("되붙기 = 꺼졌던 옛 주 서버가 대기 서버로 돌아옴",
   + "8/BC가 공통 체크포인트 8/D5보다 앞인 까닭은 확인하지 않았다(주황 글씨). 체크포인트의 재생 시작점(redo 위치)이 체크포인트 기록보다 앞에 있기 때문으로 추정한다. "
   + "복제 슬롯 = 주 서버가 '이 대기 서버가 아직 받지 않은 WAL은 지우지 않는다'고 표시해 두는 자리다. "
   + "3 그 조각은 WAL-G 저장소에는 있었다(db-1이 주 서버일 때 올림). 그런데 대기 서버에는 저장소에서 받는 길(restore_command)이 없었다. "
-  + `고친 것: Patroni 설정에 restore_command로 ti-wal-restore 래퍼(standby 모드: 못 받으면 1 = 없음)를 넣었다. 그 뒤 실험 10회에서 옛 주 서버가 다시 켠 뒤 ${rng1(rejoin9)}초 만에 스스로 되붙었다(events.json의 t_rejoin − t_heal). 주 서버 꺼짐 3회만 보면 ${rng1(rejoinCrash)}초다. 고치기 전(043524)은 ${f1(1274.55 - 60.29)}초였다. `
+  + `고친 것: Patroni 설정에 restore_command로 ti-wal-restore 래퍼(standby 모드: 못 받으면 1 = 없음)를 넣었다. 그 뒤 실험 10회에서는 장애를 푼 뒤 ${rng1(rejoin9)}초 만에 대기 서버가 다시 streaming이 됐다(events.json의 t_rejoin − t_heal). 그중 대기 서버를 끈 2회(051806·052117)와 전환이 없던 1회(054854)는 옛 주 서버가 아니다. 옛 주 서버가 되붙은 것은 전환이 일어난 7회로 ${rng1(rejoinOld)}초이고, 주 서버 꺼짐 3회만 보면 ${rng1(rejoinCrash)}초다. 고치기 전(043524)은 ${f1(1274.55 - 60.29)}초였다. `
   + `${TL_TAG}: 이 장애로 TL 24 → 25(043524 patroni-before/after.json). '018'은 docs/troubleshooting/의 기록 번호다.`, "rewind");
 {
   const ly = Y0 + 1.45, xBC = M + 1.4, xD5 = M + 4.4, xD7 = M + 6.5, xOff = M + 8.6, xEnd = W - M - 0.4, yB = ly + 0.95, x0 = M + 0.2;
@@ -3348,7 +3351,7 @@ content("되붙기 = 꺼졌던 옛 주 서버가 대기 서버로 돌아옴",
   txt("받음 (고친 뒤)", { x: xBC + 0.35, y: my - 0.32, w: 1.5, h: 0.26, fontSize: 12, color: C.accent3 });
   orderBadge(wx + 0.5, my + 0.3, 3);
   const cx = wx + bw + 0.5;
-  chip(cx, by, W - M - cx, bh, "고친 것: 대기 서버에도 저장소 받는 길", "ok", { sub: `restore_command → 고친 뒤 10회 ${rng1(rejoin9)}초\n(주 서버 꺼짐 3회 ${rng1(rejoinCrash)}초)`, pt: 14, subPt: 12 });
+  chip(cx, by, W - M - cx, bh, "고친 것: 대기 서버에도 저장소 받는 길", "ok", { sub: `restore_command → 고친 뒤 옛 주 서버 되붙기 7회 ${rng1(rejoinOld)}초\n(그중 주 서버 꺼짐 3회 ${rng1(rejoinCrash)}초)`, pt: 14, subPt: 12 });
   txt(`${TL_TAG} · 이 장애로 24 → 25 (실행 043524)`, { x: M, y: by + bh + 0.15, w: CW, h: 0.28, fontSize: 12, color: C.accent3 });
   arrowKey(M, YB - 0.4);
 }
