@@ -339,8 +339,20 @@ def sync_degrade():
 # ===========================================================================
 # r6b-demote-clock: 옛 주 서버의 물러남이 대기 서버의 승격보다 먼저
 # ===========================================================================
+def _t503(rid, col):
+    """옛 주 서버의 /primary가 처음 200이 아니게 된 시각 − 장애(probe.tsv, ti-lb-1에서 0.5초마다). col: 1 = ti-db-1, 2 = ti-db-2"""
+    e = _r(rid)["events"]
+    for line in (REP / f"20261204-{rid}" / "probe.tsv").read_text().splitlines():
+        x = line.split("\t")
+        if float(x[0]) > e["t_fault"] and x[col] != "200":
+            return float(x[0]) - e["t_fault"]
+    raise SystemExit(f"{rid}: /primary가 200이 아니게 된 표본이 없다")
+
+
 def demote_clock():
     td = T_DEMOTE()
+    t503 = {"052428-partition": _t503("052428-partition", 1), "060535-partition": _t503("060535-partition", 2)}
+    assert v1(t503["052428-partition"]) == "26.2" and v1(t503["060535-partition"]) == "28.7"
     runs = [("052428-partition", "비동기", td["async"]), ("060535-partition", "동기", td["sync"])]
     f = Fig(W, 420)
     x0, x1, tmax = 170, 780, 40
@@ -358,6 +370,9 @@ def demote_clock():
         f.text((sx(0) + sx(t_dem)) / 2, y + 24, "주 서버 · etcd에 닿지 않음", size=12)
         tick(f, sx(t_dem), y + 19, h=14)
         f.text(sx(t_dem) + 6, y + 24, f"+{v1(t_dem)} 물러나기 시작", size=12, anchor="start")
+        t5 = t503[rid]
+        tick(f, sx(t5), y + 19, h=14)
+        f.text(sx(t5) + 6, y + 24, f"+{v1(t5)} /primary 503", size=12, anchor="start")
         # 대기 서버 줄
         two(f, 80, y + 70, "대기 서버", "열쇠를 기다림")
         f.rect(sx(0), y + 56, sx(t_new) - sx(0), 22, rx=0, sw=1.0, fill=FILL)
@@ -366,21 +381,21 @@ def demote_clock():
         f.rect(sx(t_new), y + 56, sx(tmax) - sx(t_new), 22, rx=0, sw=1.6, stroke=TEAL)
         f.text(sx(t_new) + 6, y + 72, f"+{v1(t_new)} 승격", size=12, anchor="start")
         # 아무도 쓰지 않는 틈
-        gline(f, sx(t_dem), y + 34, sx(t_dem), y + 98)
+        gline(f, sx(t5), y + 34, sx(t5), y + 98)
         gline(f, sx(t_new), y + 82, sx(t_new), y + 98)
-        dim(f, sx(t_dem), sx(t_new), y + 100, f"물러나기 시작 → 승격 {v1(t_new - t_dem)}초")
+        dim(f, sx(t5), sx(t_new), y + 100, f"주 서버로 답하지 않음 → 승격 {v1(t_new - t5)}초")
         y += 140
     ay = y - 14
     taxis(f, x0, x1, ay, tmax, 5, sx, title="장애 = 0초")
     f.rect(14, ay + 50, 380, 26, rx=0, sw=1.6, stroke=TEAL)
-    f.text(204, ay + 68, "물러남이 먼저라 두 대가 동시에 쓰지 않음", size=12)
-    f.text(14, ay + 160, "두 실행 모두 /primary가 둘 다 200인 표본 0(events.json). 물러남이 끝났다는 로그(demoted self)는",
+    f.text(204, ay + 68, "옛 주 서버 503이 승격보다 먼저(DB 입구 경유 기준)", size=12)
+    f.text(14, ay + 160, "/primary가 둘 다 200인 표본 0(events.json, probe.tsv). 물러남이 끝났다는 로그(demoted self)는",
            size=12, anchor="start", fill=GREY)
-    f.text(14, ay + 178, "+61.7 · +61.6초(승격 뒤)에 찍혔다", size=12, anchor="start", fill=GREY)
+    f.text(14, ay + 178, "+61.7 · +61.6초에 찍혔다(승격 뒤, 고립을 푼 +60.0 뒤). 그 사이 옛 주 서버 DB에 직접 쓰면 받았는지는 확인 안 함", size=12, anchor="start", fill=GREY)
     f.text(410, ay + 60, "설정: ttl 30 · loop_wait 10 · retry_timeout 10", size=12, anchor="start", fill=GREY)
     f.text(410, ay + 76, "(group_vars/all/main.yml 32~34행)", size=12, anchor="start", fill=GREY)
     nm_box(f, 14, ay + 86, "약 18초가 이 설정에서 어떻게 나오는지: 확인 안 함")
-    f.text(14, ay + 132, "물러나기 시작 = Patroni 로그 \"demoting self because DCS is not accessible\" · 승격 = events.json",
+    f.text(14, ay + 132, "물러나기 시작 = Patroni 로그 \"demoting self because DCS is not accessible\" · 503 = probe.tsv · 승격 = events.json",
            size=12, anchor="start", fill=GREY)
     f.h = ay + 188
     f.save("r6b-demote-clock")

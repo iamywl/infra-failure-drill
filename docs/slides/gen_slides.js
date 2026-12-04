@@ -3111,6 +3111,22 @@ const demoteAt = (id, host, r) => {
   return Date.parse(`${m[1]}T${m[2]}.${m[3]}+09:00`) / 1000 - r.events.t_fault;
 };
 const dmA = demoteAt("052428-partition", "ti-db-1", f9.partA), dmS = demoteAt("060535-partition", "ti-db-2", f9.partS);
+// 7회차: 물러남이 끝난 시각('demoted self' 줄)과 옛 주 서버 /primary가 200이 아니게 된 시각(probe.tsv의 옛 주 서버 열).
+const demotedAt = (id, host, r) => {
+  const log = fs.readFileSync(path.join(REPORTS, `replication/20261204-${id}/patroni-log-${host}.txt`), "utf8");
+  const m = log.match(/(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}),(\d{3}) INFO: demoted self/);
+  return Date.parse(`${m[1]}T${m[2]}.${m[3]}+09:00`) / 1000 - r.events.t_fault;
+};
+const probe503 = (id, col, r) => {
+  for (const line of fs.readFileSync(path.join(REPORTS, `replication/20261204-${id}/probe.tsv`), "utf8").split("\n").filter(Boolean)) {
+    const x = line.split("\t");
+    if (Number(x[0]) > r.events.t_fault && x[col] !== "200") return Number(x[0]) - r.events.t_fault;
+  }
+  throw new Error("probe 503 없음");
+};
+const dnA = demotedAt("052428-partition", "ti-db-1", f9.partA), dnS = demotedAt("060535-partition", "ti-db-2", f9.partS);
+const p5A = probe503("052428-partition", 1, f9.partA), p5S = probe503("060535-partition", 2, f9.partS);
+if (f1(dnA) !== "61.7" || f1(dnS) !== "61.6" || f1(p5A) !== "26.2" || f1(p5S) !== "28.7") throw new Error(`물러남 끝·503 시각이 예상과 다르다: ${dnA} ${dnS} ${p5A} ${p5S}`);
 if (f1(dmA) !== "17.6" || f1(dmS) !== "17.9") throw new Error(`물러남 시각이 예상과 다르다: ${dmA}, ${dmS}`);
 content("주 서버 고립: 비동기 대 동기",
   "같은 고립 실험(주 서버를 대기 서버와 etcd에서만 끊음, DB 입구(HAProxy :5432)와는 통함. chaos/failover-drill.sh 131~135행의 iptables 규칙)을 비동기와 동기에서 한 번씩 했다. 위아래 두 줄은 같은 시간축이다(고립 = 0초). "
@@ -3120,7 +3136,7 @@ content("주 서버 고립: 비동기 대 동기",
   + `4 +${f1(ev9(f9.partA, "t_new_primary"))}초 대기 서버 승격, 5 +${f1(f9.partA.recovered_offset)}초 다시 성공. 그래서 쓰기 중단(첫 실패 → 다시 성공)은 ${sec1(f9.partA.write_outage_seconds)}로 짧다. `
   + "앞쪽(0~13.5초) 주문이 살아남은 까닭은 확인하지 않았다(화면의 주황 '추정'). 추정: 주 서버가 WAL-G 저장소로 최소 10초마다 WAL을 계속 올렸고 대기 서버가 restore_command로 그것을 받았다. "
   + `동기(060535): 6 고립 즉시 대기 서버의 확인을 못 받아 쓰기에 응답하지 않는다(첫 실패 ${f1(f9.partS.first_failure_offset)}초). 7 +${f1(dmS)}초 옛 주 서버가 물러나기 시작(Patroni 로그 15:06:28.488 'demoting self'), 8 +${f1(ev9(f9.partS, "t_new_primary"))}초 승격, 9 +${f1(f9.partS.recovered_offset)}초 다시 성공. 쓰기 중단 ${sec1(f9.partS.write_outage_seconds)}, 손실 0건. `
-  + "두 실행 모두 옛 주 서버가 물러난 뒤에 대기 서버가 승격했다(물러남 +17.6/+17.9초 < 승격 +28.4/+30.9초). 물러남 시각(+17.6/+17.9초)이 설정(ttl 30, loop_wait 10, retry_timeout 10)에서 어떻게 나오는지는 확인하지 않았다. "
+  + `옛 주 서버의 /primary는 +${f1(p5A)}/+${f1(p5S)}초에 503으로 바뀌어 대기 서버 승격(+28.4/+30.9초)보다 먼저였다(probe.tsv). 물러나기 시작은 +17.6/+17.9초, 물러남이 끝났다는 로그(demoted self)는 +${f1(dnA)}/+${f1(dnS)}초로 승격과 고립을 푼 시각(+60.0초)보다 뒤다. 두 대가 함께 주 서버로 답한 표본은 0이지만 이것은 DB 입구(로드밸런서)를 거치는 쓰기 기준이고, 그 사이 옛 주 서버 DB에 직접 쓰면 받았는지는 확인하지 않았다. 물러남 시각(+17.6/+17.9초)이 설정(ttl 30, loop_wait 10, retry_timeout 10)에서 어떻게 나오는지는 확인하지 않았다. `
   + "고립된 주 서버는 대기 서버도 etcd도 못 보지만 DB 입구와는 통한다. 그래서 비동기에서는 응답이 계속 나간다. 동기는 응답을 대기 서버 확인 뒤로 미루므로 고립되는 순간 응답이 멈춘다. 강등(동기 → 비동기)을 허용했는데 왜 강등하지 않았는지는 다음 장. 맞바꿈 점 그림은 앞 장 오른쪽.");
 {
   // 고립 그림(위 띠)
@@ -3187,7 +3203,7 @@ content("강등은 장부에 적어야 한다: 상태도",
   + "위 줄: 동기 복제에서 대기 서버만 사라지면 주 서버는 먼저 쓰기가 멈춘다(대기 서버의 확인이 오지 않음). Patroni가 대기 서버가 없음을 알아채면 '이제 비동기'라고 etcd(열쇠 장부)에 적고 비동기로 계속 쓴다(강등 허용). 멈춘 시간과 알아챈 뒤의 시간은 나눠 재지 않았다(주황 글씨). 엄격 모드는 강등하지 않고 대기 서버가 돌아올 때까지 쓰기를 멈춘다. "
   + `측정: 대기 서버 꺼짐 + 강등 허용 ${sec1(f9.repS.write_outage_seconds)}(051806), 엄격 ${sec1(f9.repStrict.write_outage_seconds)}(052117). 각 1회. 쓰기 중단 = 첫 실패 → 다시 성공. `
   + `아래 줄: 주 서버가 고립되면 etcd에도 닿지 못하므로 강등을 장부에 적을 수 없다. 옛 주 서버는 etcd를 못 봐 +${f1(dmA)}초(비동기 052428)·+${f1(dmS)}초(동기 060535)에 물러나기 시작했다(Patroni 로그 'demoting self because DCS is not accessible'). 대기 서버는 그 뒤 TTL 30초가 끝나 +${f1(ev9(f9.partA, "t_new_primary"))}초·+${f1(ev9(f9.partS, "t_new_primary"))}초에 승격했다. 동기 실행은 ${sec1(f9.partS.write_outage_seconds)}, 손실 0. `
-  + "시계 두 줄: 위는 옛 주 서버(+17.6/+17.9초에 물러남), 아래는 대기 서버(30초 TTL 뒤 승격)다. 물러남이 승격보다 먼저라 두 대가 동시에 쓰지 않는다. 설정값은 ttl 30, loop_wait 10, retry_timeout 10(ansible/group_vars/all/main.yml 32~34행)이다. 물러남 시각(+17.6/+17.9초)이 이 설정에서 어떻게 나오는지는 확인하지 않았다. "
+  + "시계 두 줄: 위는 옛 주 서버(+17.6/+17.9초에 물러남), 아래는 대기 서버(30초 TTL 뒤 승격)다. 옛 주 서버의 /primary 503(+26.2/+28.7초)이 승격(+28.4/+30.9초)보다 2.2초 먼저라 DB 입구를 거치는 쓰기는 두 대에 동시에 가지 않았다. 물러남이 끝난 줄(demoted self)은 +61.7/+61.6초(승격 뒤)다. 설정값은 ttl 30, loop_wait 10, retry_timeout 10(ansible/group_vars/all/main.yml 32~34행)이다. 물러남 시각(+17.6/+17.9초)이 이 설정에서 어떻게 나오는지는 확인하지 않았다. "
   + "'강등은 etcd에 적어야 한다'는 Patroni의 동작 설명 기준이다. 051806·052117 실행의 Patroni 로그(patroni-log-*.txt)에서 해당 줄을 찾았지만 없었다. 그래서 꼬리표에 '로그 확인 안 함'(주황 글씨)을 달았다. "
   + "결정(청록): 운영을 동기 복제 + 강등 허용, TTL 30으로 바꿨다(ansible/group_vars/all/main.yml의 patroni_synchronous_mode, 사용자 위임). 엄격은 대기 서버가 한 대뿐이라 쓰지 않는다. 같은 호스트라 커밋 비용은 1.6 → 2.4ms.");
 {
@@ -3236,7 +3252,7 @@ content("강등은 장부에 적어야 한다: 상태도",
   // 시계 두 줄: 옛 주 서버(물러남) · 대기 서버(TTL 30 → 승격)
   const cy0 = r3 + b3 + 0.42, ch = 0.3, cg = 0.06, lw = 1.6, cx0 = M + lw + 0.15, cx1 = M + 5.5, tmax = 35;
   const CX = (t) => cx0 + (t / tmax) * (cx1 - cx0);
-  [["옛 주 서버", dmS, `물러남 +${f1(dmA)} / +${f1(dmS)}`, C.background2], ["대기 서버", ev9(f9.partS, "t_new_primary"), `TTL 30초 → 승격 +${f1(ev9(f9.partA, "t_new_primary"))} / +${f1(ev9(f9.partS, "t_new_primary"))}`, C.accent6]]
+  [["옛 주 서버", dmS, `물러남 시작 +${f1(dmA)}/+${f1(dmS)} · 끝 +${f1(dnA)}/+${f1(dnS)}`, C.background2], ["대기 서버", ev9(f9.partS, "t_new_primary"), `TTL 30초 → 승격 +${f1(ev9(f9.partA, "t_new_primary"))} / +${f1(ev9(f9.partS, "t_new_primary"))}`, C.accent6]]
     .forEach(([who, t, lab, fill], i) => {
       const y = cy0 + i * (ch + cg);
       txt(who, { x: M, y, w: lw, h: ch, fontSize: 13, bold: true, align: "right", valign: "middle", color: C.text1 });
@@ -3247,7 +3263,7 @@ content("강등은 장부에 적어야 한다: 상태도",
   seg(cx0, tyEnd + 0.04, cx1, tyEnd + 0.04, { width: 1 });
   [0, 10, 20, 30].forEach((t) => txt(`${t}`, { x: CX(t) - 0.25, y: tyEnd + 0.06, w: 0.5, h: 0.22, fontSize: 12, align: "center", color: C.accent3 }));
   txt("초 (고립 = 0)", { x: M, y: tyEnd + 0.03, w: lw, h: 0.26, fontSize: 12, align: "right", color: C.accent3 });
-  chip(vx - 1.75, cy0, W - M - vx + 1.75, 2 * ch + cg + 0.3, "물러남이 승격보다 먼저", "ok", { sub: "→ 두 대가 동시에 쓰지 않음", pt: 14, subPt: 13 });
+  chip(vx - 1.75, cy0, W - M - vx + 1.75, 2 * ch + cg + 0.3, "/primary 503이 승격보다 먼저", "ok", { sub: `+${f1(p5A)} / +${f1(p5S)}초 · 입구 쓰기는 한 대`, pt: 14, subPt: 13 });
   const dy = tyEnd + 0.42;
   chip(M, dy, CW, YB - dy - 0.02, "결정: 동기 + 강등 허용 · TTL 30 (운영 적용)", "ok", { pt: 16 });
 }

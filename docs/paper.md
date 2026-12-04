@@ -817,7 +817,7 @@ S3 계정과 버킷은 용도별로 나눴다. 용도 사이(`walg` ↔ `restic`
 
 ![그림 120](../deliverables/figures/r6b-demote-clock.png)
 
-*그림 120. 고립된 옛 주 서버의 물러남과 대기 서버의 승격(위: 비동기 `052428`, 아래: 동기 `060535`, 장애 = 0초). 옛 주 서버는 etcd에 닿지 않자 +17.6초·+17.9초에 물러나기 시작했고(Patroni 로그 `demoting self because DCS is not accessible`), 대기 서버는 그 뒤 TTL 30초가 끝나 +28.4초·+30.9초에 승격했다(`events.json`). 물러남이 승격보다 먼저라 두 대가 함께 주 서버로 답한 표본은 두 실행 모두 0이었다(`events.json`의 `split_brain_samples`, ti-lb-1에서 0.5초마다 물은 `/primary`). 물러남이 끝났다는 줄(`demoted self`)은 +61.7초·+61.6초(승격 뒤)에 찍혔고, 그 사이 옛 주 서버의 상태는 나눠 보지 않았다. 설정은 ttl 30, loop_wait 10, retry_timeout 10이다(`ansible/group_vars/all/main.yml` 32~34행). 약 18초가 이 설정에서 어떻게 나오는지는 확인하지 않았다(주황 글씨).*
+*그림 120. 고립된 옛 주 서버의 물러남과 대기 서버의 승격(위: 비동기 `052428`, 아래: 동기 `060535`, 장애 = 0초). 옛 주 서버는 etcd에 닿지 않자 +17.6초·+17.9초에 물러나기 시작했고(Patroni 로그 `demoting self because DCS is not accessible`), 대기 서버는 그 뒤 TTL 30초가 끝나 +28.4초·+30.9초에 승격했다(`events.json`). 옛 주 서버의 `/primary`는 +26.2초·+28.7초에 주 서버가 아니라는 응답(503)으로 바뀌어 승격보다 2.2초 먼저였고(`probe.tsv`, ti-lb-1에서 0.5초마다 물음), 두 대가 함께 주 서버로 답한 표본은 두 실행 모두 0이었다(`events.json`의 `split_brain_samples`). 이것은 DB 입구(로드밸런서)를 거치는 쓰기 기준이다. 물러남이 끝났다는 줄(`demoted self`)은 +61.7초·+61.6초에 찍혀 승격과 고립을 푼 시각(+60.0초)보다 뒤였고, 그 사이 옛 주 서버 DB에 직접 쓰면 받았는지는 확인하지 않았다. 설정은 ttl 30, loop_wait 10, retry_timeout 10이다(`ansible/group_vars/all/main.yml` 32~34행). 약 18초가 이 설정에서 어떻게 나오는지는 확인하지 않았다(주황 글씨).*
 
 ![그림 121](../deliverables/figures/s9-failover.png)
 
