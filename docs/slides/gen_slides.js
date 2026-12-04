@@ -3052,7 +3052,7 @@ function tradeDots(x, y, w, h) {
 content("장애 아홉 가지 + 정책 적용 뒤 재실험 1",
   "초당 20건의 주문을 요청 나눔(HAProxy :80)으로 보내면서 장애를 냈다. 각 1회. 막대 길이는 쓰기 중단(첫 실패 → 다시 성공)이다. 주 서버가 바뀐 실행은 두 칸으로 쌓았다: 연회색 = 첫 실패 → 승격, 진회색 = 승격 → 다시 성공. 흰 막대는 주 서버가 그대로였다. 주황 테두리는 응답받은 주문을 잃은 실행이다. 세로 회색 선은 TTL 30초. 보고서 그림 s9-failover와 같은 막대·범례다. "
   + `주 서버 꺼짐: 손실 없이 기한(TTL 30초)을 기다린 뒤 승격해 ${sec1(f9.crashA.write_outage_seconds)}(비동기)·${sec1(f9.crashS.write_outage_seconds)}(동기), TTL 10이면 ${sec1(f9.crash10.write_outage_seconds)}. `
-  + `대기 서버 꺼짐: 동기 복제는 대기 서버가 사라져도 쓰기가 멈췄다. 강등을 허용해도 Patroni가 비동기로 내리기 전까지 ${sec1(f9.repS.write_outage_seconds)}, 엄격 모드는 대기 서버가 돌아올 때까지 ${sec1(f9.repStrict.write_outage_seconds)}. `
+  + `대기 서버 꺼짐: 동기 복제는 대기 서버가 사라져도 쓰기가 멈췄다. 강등을 허용해도 Patroni가 비동기로 강등하기 전까지 ${sec1(f9.repS.write_outage_seconds)}, 엄격 모드는 대기 서버가 돌아올 때까지 ${sec1(f9.repStrict.write_outage_seconds)}. `
   + `주 서버 고립(비동기): 응답받은 주문 ${f9.partA.lost}건 손실, 쓰기 중단 ${sec1(f9.partA.write_outage_seconds)}(→ 다음 장). 같은 고립을 운영 정책(동기 + 강등 허용) 적용 뒤 다시 하자 ${sec1(f9.partS.write_outage_seconds)}, 손실 0건. 그래서 제목이 '아홉 + 재실험 1'이고 막대는 10개다. `
   + "Patroni만 멈춤: 멈춘 Patroni가 자기 DB를 물러나게 하지 못해 DB 두 대가 쓰기 가능(split-brain)했지만 DB 입구(HAProxy :5432)가 옛 주 서버를 +3.2초에 먼저 빼서 손실 0(probe.tsv: /primary 무응답 +0.3초, ti-db-2 무게 0 +3.2초). 이 실행은 스크립트 버그로 장애가 60초가 아니라 약 16분(972초) 이어졌다(chaos/failover-drill.sh 주석). "
   + `패킷 손실 40%: TTL 10에서만 전환이 일어났고 쓰기 중단은 줄지 않았다(${sec1(f9.flaky10.write_outage_seconds)}). 옛 주 서버는 +12.0초에 물러나기 시작했지만(patroni-log-ti-db-1.txt 14:46:43.906 'demoting self'), 승격은 손실을 푼 뒤(+${f1(ev9(f9.flaky10, "t_heal"))}초 해제, +${f1(ev9(f9.flaky10, "t_new_primary"))}초 승격, events.json)에 일어났다. 그래서 '흔들리는 망에서 전환했다'고 읽으면 안 된다. 막대 안의 세로 눈금이 손실 해제 시각이다. TTL 30에서는 전환 없이 ${sec1(f9.flaky30.write_outage_seconds)} 동안 쓰기가 끊겼는데, 그 원인은 확인하지 않았다. `
