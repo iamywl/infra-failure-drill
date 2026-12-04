@@ -18,6 +18,13 @@ case "${scenario}" in
   *) echo "사용법: $0 disk-loss|accidental-delete" >&2; exit 2 ;;
 esac
 
+# 9단계(2026-12-04)부터 DB는 Patroni 클러스터다. 디스크 손실은 대기 서버로의 자동 전환이 다루므로
+# 시점 복구로 재는 이 시나리오는 맞지 않는다(chaos/replication-drill.sh가 다룬다). 데비안 유닛을 죽이는 방식이기도 하다.
+if [[ "${scenario}" == "disk-loss" && "${ALLOW_LEGACY_DB:-0}" != "1" ]]; then
+  echo "disk-loss는 DB 한 대 구성용이다. 복제 구성에서는 chaos/replication-drill.sh를 쓴다." >&2
+  exit 2
+fi
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # 9단계부터 DB는 두 대다. 지금의 주 서버를 찾는다(scripts/lib/pg-primary.sh).
 # shellcheck source=scripts/lib/pg-primary.sh disable=SC1091
@@ -71,6 +78,14 @@ else
   target_time="$(sed -n 2p <<< "${fault_out}")"
   [[ "${target_time}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$ ]] || { echo "복구 목표 시각을 읽지 못했다: ${fault_out}" >&2; exit 1; }
   echo "  복구 목표 시각(UTC): ${target_time}"
+  # 복제는 실수까지 복제한다. 삭제가 대기 서버에도 들어갔는지 남긴다(9단계).
+  for rip in $(pg_replica_ips); do
+    sleep 2
+    rcount="$(ssh -i "${HOME}/.ssh/ti_ed25519" -o "UserKnownHostsFile=${HOME}/.ssh/ti_known_hosts" -o ConnectTimeout=5 \
+      -o LogLevel=ERROR "ops@${rip}" "sudo -u postgres psql -X -q -At -d orders -c 'SELECT count(*) FROM orders'" || echo "?")"
+    echo "  대기 서버 ${rip}의 주문 수: ${rcount}"
+    echo "${rip} ${rcount}" >> "${out}/replica-after-delete.txt"
+  done
 fi
 
 echo "[4/7] 복구"

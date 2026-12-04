@@ -1,0 +1,25 @@
+{
+  "after": {
+    "current_walfile": "000000130000000200000041",
+    "last_order_at": "2026-12-04T12:14:12.523017+09:00",
+    "orders": 6011674,
+    "timeline": 19
+  },
+  "backup_started_at": "2026-12-04T03:10:38.051104Z",
+  "backup_used": "base_000000110000000200000033",
+  "expected_last_wal": "00000012000000020000003F",
+  "previous_data_kept": true,
+  "restored_on": "ti-db-1",
+  "target_time": "\ucd5c\uc2e0 \uc2dc\uc810",
+  "target_timeline": "\uc9c0\uc815 \uc548 \ud568(latest)",
+  "timings_seconds": {
+    "backup_fetch": "10.2",
+    "follow_up_full_backup": "24.6",
+    "patroni_handover_until_service": "6.9",
+    "replica_rebuild": "11.8",
+    "stop_and_prepare": "10.4",
+    "total_until_service": "33.1",
+    "total_until_writable": "26.3",
+    "wal_replay_until_writable": "5.7"
+  }
+}
