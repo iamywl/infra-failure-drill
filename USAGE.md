@@ -126,7 +126,7 @@ ssh -i ~/.ssh/ti_ed25519 ops@192.168.80.21 'sudo -u postgres patronictl -c /etc/
 
 ![9단계 클러스터](deliverables/figures/s9-cluster.png)
 
-*9단계 클러스터. 검은 원은 차례다. 1 웹 서버의 쓰기가 로드밸런서(HAProxy :5432)로 온다. 2 HAProxy는 1초마다 두 DB의 `/primary`를 물어(주 서버 200, 대기 서버 503) 3 주 서버로만 보낸다. 4 주 서버의 Patroni는 etcd(열쇠 장부를 든 관리인 3명)에 "주 서버 열쇠"를 10초마다 연장한다. 5 대기 서버는 복제로 사본을 받는다. 6 주 서버는 WAL을 백업 저장소에도 올리고 7 대기 서버는 복제로 못 받은 WAL을 거기서 받는다. 주황 테두리는 한계(etcd·Patroni REST 인증 없음)다.*
+*9단계 클러스터. 검은 원은 차례다. 1 웹 서버의 쓰기가 DB 입구(HAProxy :5432)로 온다. 2 DB 입구는 1초마다 두 DB의 `/primary`를 물어(주 서버 200, 대기 서버 503) 3 주 서버로만 보낸다. 4 주 서버의 Patroni는 etcd(열쇠 장부를 든 관리인 3명)에 "주 서버 열쇠"를 10초마다 연장한다. 5 대기 서버는 복제로 사본을 받는다. 6 주 서버는 WAL을 백업 저장소에도 올리고 7 대기 서버는 복제로 못 받은 WAL을 거기서 받는다. 주황 테두리는 한계(etcd·Patroni REST 인증 없음)다.*
 
 > **낱말 상자** (보고서 부록 D와 같은 비유)
 >
@@ -135,18 +135,18 @@ ssh -i ~/.ssh/ti_ed25519 ops@192.168.80.21 'sudo -u postgres patronictl -c /etc/
 > - **etcd**: 열쇠 장부를 든 관리인 3명(db-1, db-2, obs-1). 2명이 같다고 해야 장부가 바뀐다(과반수). 그래서 한 대가 죽어도 남은 2명이 결정한다.
 > - **승격**: 대기 서버가 열쇠를 가져가 쓰기를 받는 주 서버가 되는 것.
 > - **동기 / 비동기**: 동기 = 사본(대기 서버)까지 적은 뒤 영수증(응답)을 준다. 비동기 = 영수증부터 준다(사본은 뒤따라감).
-> - **강등 허용 / 엄격**: 동기일 때 대기 서버만 사라지면, 강등 허용은 장부에 적고 비동기로 내려간다. 엄격은 내려가지 않고 쓰기를 멈춘다.
-> - **고립**: 주 서버는 살아 있는데 대기 서버·etcd와만 연결이 끊긴 상태. 로드밸런서 쪽은 열려 있어 주문을 계속 받는다.
+> - **강등 허용 / 엄격**: 동기일 때 대기 서버만 사라지면, 강등 허용은 장부에 적고 비동기로 바꾼다(강등). 엄격은 강등하지 않고 쓰기를 멈춘다.
+> - **고립**: 주 서버는 살아 있는데 대기 서버·etcd와만 연결이 끊긴 상태. DB 입구 쪽 길은 열려 있어 주문을 계속 받는다.
 > - **되붙기**: 장애가 풀린 옛 주 서버(또는 꺼졌던 대기 서버)가 새 주 서버의 대기 서버로 다시 붙는 것. 필요하면 pg_rewind로 갈라진 부분을 되감는다.
 > - **switchover(계획된 전환)**: 사람이 명령으로 주 서버를 옮기는 것. 장애가 아니라서 손실 0이어야 한다.
 
 실험마다 끊는 곳은 다음과 같다. 표의 모드 이름이 그림의 회색 이름이다.
 
-![실험마다 끊는 곳](deliverables/figures/r5c-drill-cuts.png)
+![실험마다 끊는 곳](deliverables/figures/r6c-drill-cuts.png)
 
-*실험마다 끊는 곳(`chaos/failover-drill.sh` 125~141행). (b)(c)는 VM 전원을 끈다. (d) 고립은 주 서버의 방화벽으로 대기 서버와 etcd만 막고 로드밸런서 쪽은 열어 둔다(131~135행). 주 서버 안의 etcd 1명은 남지만 3명 중 1명이라 과반수가 아니다. (e)는 Patroni 프로세스만 멈추고 PostgreSQL은 둔다. (f)는 끊지 않고 주 서버의 패킷을 40% 버린다.*
+*실험마다 끊는 곳(`chaos/failover-drill.sh` 125~141행). (b)(c)는 VM 전원을 끈다. (d) 고립은 주 서버의 방화벽으로 대기 서버와 etcd만 막고 DB 입구 쪽은 열어 둔다(131~135행). 주 서버 안의 etcd 1명은 남지만 3명 중 1명이라 과반수가 아니다. (e)는 Patroni 프로세스만 멈추고 PostgreSQL은 둔다. (f)는 끊지 않고 주 서버의 패킷을 40% 버린다.*
 
-모든 실험은 초당 20건의 주문을 로드밸런서로 넣으면서 장애를 내고, 끝나면 장애를 풀고 **운영값(동기 + 강등 허용, TTL 30)으로 되돌린다**. 한 번에 하나만 돌린다(겹치면 측정이 흐트러진다).
+모든 실험은 초당 20건의 주문을 요청 나눔(HAProxy :80)으로 넣으면서 장애를 내고, 끝나면 장애를 풀고 **운영값(동기 + 강등 허용, TTL 30)으로 되돌린다**. 한 번에 하나만 돌린다(겹치면 측정이 흐트러진다).
 
 `SYNC` 값과 정책(근거 `chaos/failover-drill.sh` 11·27행):
 
@@ -167,8 +167,8 @@ ssh -i ~/.ssh/ti_ed25519 ops@192.168.80.21 'sudo -u postgres patronictl -c /etc/
 | ⚠ `SYNC=strict chaos/failover-drill.sh replica-crash` | 약 4분 | 엄격은 대기 서버가 돌아올 때까지 멈추는가 | 쓰기 중단 88.0초 |
 | ⚠ `SYNC=async chaos/failover-drill.sh partition` | 약 4분 | 비동기는 주 서버 고립 때 응답한 주문을 잃는가 | **손실 83건**, 쓰기 중단 16.4초 |
 | ⚠ `SYNC=sync chaos/failover-drill.sh partition` | 약 4분 | 동기로는 잃지 않는가 | **손실 0**, 쓰기 중단 34.8초 |
-| ⚠ `chaos/failover-drill.sh patroni-freeze` | 아래 주의 | Patroni 멈춤 때 DB 두 대가 쓰기 가능해지는가(split-brain), 알림 `PostgresMultiplePrimaries`가 오는가 | 손실 0(로드밸런서 덕), 알림 79초 뒤(12/4는 비동기로 돌림) |
-| ⚠ `TTL=10 LOSS=40 chaos/failover-drill.sh flaky` | 약 4분 | 패킷 손실 40%에서 전환이 일어나는가(`TTL=30`과 비교) | TTL 10은 전환(쓰기 중단 68.7초), TTL 30은 전환 없음(64.5초). 12/4는 비동기로 돌림 |
+| ⚠ `chaos/failover-drill.sh patroni-freeze` | 아래 주의 | Patroni 멈춤 때 DB 두 대가 쓰기 가능해지는가(split-brain), 알림 `PostgresMultiplePrimaries`가 오는가 | 손실 0(DB 입구가 +3.2초에 옛 주 서버를 뺀 덕), 알림 약 78초 뒤(받은 시각 기준, 12/4는 비동기로 돌림) |
+| ⚠ `TTL=10 LOSS=40 chaos/failover-drill.sh flaky` | 약 4분 | 패킷 손실 40%에서 전환이 일어나는가(`TTL=30`과 비교) | TTL 10은 전환(쓰기 중단 68.7초, 승격은 손실을 푼 뒤 +63.3초), TTL 30은 전환 없음(64.5초). 12/4는 비동기로 돌림 |
 | `MODES="async sync" DELAYS="0 20" chaos/write-cost.sh` | 약 3분 | 거리(왕복 지연)에 따른 동기 복제의 커밋 비용 | 왕복 40ms에서 동기 커밋 42ms(같은 건물 0.3ms에서는 2.4ms) |
 | ⚠ `chaos/replication-batch.sh` | 약 35분 | 위 장애 실험을 9회 차례로(동기 고립은 들어 있지 않아 따로 돌린다) | 9단계 문서 부록 |
 
@@ -204,7 +204,7 @@ chaos/size-point.sh 6gb       # 백업·복원 검증·재복제·전환·디스
 |---|---|---|
 | `make restore-verify` | 약 3~5분(5GB) | 최신 백업을 격리 VM에 복원해 6개 항목을 검사. 모두 "통과"면 정상. 결과 `docs/reports/restore-verify/` |
 | `INJECT_FAULT=tamper_row backup/restore-verify.sh` | 약 3~5분 | **실패**가 정상(검증기가 훼손을 잡는가). "내용 일치", "행 무결성" 실패 |
-| ⚠ `chaos/run-scenario.sh accidental-delete` | 약 5분 | **주문을 전부 지운다** → 대기 서버에도 번지는가(`replica-after-delete.txt`) → 삭제 직전 시점으로 복구. 12/4: 손실 0, 서비스 중단 32.6초 |
+| ⚠ `chaos/run-scenario.sh accidental-delete` | 약 5분 | **주문을 전부 지운다** → 대기 서버에도 번지는가(`replica-after-delete.txt`) → 삭제 직전 시점으로 복구. 12/4: 삭제 전 응답분 손실 0/153, 삭제 뒤 응답 389건은 설계상 함께 사라짐, RTO 110.5초, 서비스 중단 32.6초 |
 | ⚠ `cd ansible && ansible-playbook pitr-restore.yml` | 약 2분(5GB) | 최신 시점 복구(클러스터 전체를 멈춘다). 결과를 남기려면 `-e result_file=$PWD/../x.json` |
 | `chaos/osd-failure.sh` | 약 3분 | Ceph 디스크 하나가 죽어도 백업이 계속되는가 |
 | ⚠ `chaos/backup-failure.sh` | 약 10분 | 저장소에 닿지 못하면 백업이 실패로 기록되는가(멈춰 있지 않은가) |
@@ -255,7 +255,7 @@ ssh -i ~/.ssh/ti_ed25519 ops@$P 'sudo systemctl start ti-pg-backup@full; sudo -u
 |---|---|---|---|
 | 대기 서버가 저장소에서 WAL을 못 받게 | `ansible/roles/patroni/templates/config.yml.j2`에서 `recovery_conf` 세 줄을 지우고 `make config`, 각 DB에서 `sudo systemctl restart patroni`(대기 서버부터), 그 뒤 `SYNC=sync chaos/failover-drill.sh primary-crash` | 옛 주 서버가 `starting`에서 멈추고 로그에 `has already been removed` | 018 |
 | 비동기의 손실 | `SYNC=async chaos/failover-drill.sh partition` (코드 안 고침) | 응답받은 주문 손실 | 9단계 |
-| 로드밸런서가 주 서버를 못 가리게 | `ansible/roles/haproxy/templates/haproxy.cfg.j2`의 `listen postgres` 안에서 `option httpchk GET /primary`와 `http-check expect status 200` 두 줄을 지우고(웹 쪽 `backend app`의 점검은 그대로) `make config`, `chaos/failover-drill.sh patroni-freeze` | 로드밸런서가 두 DB 모두로 보내 손실이 생길 수 있다 | 9단계 한계 |
+| DB 입구가 주 서버를 못 가리게 | `ansible/roles/haproxy/templates/haproxy.cfg.j2`의 `listen postgres` 안에서 `option httpchk GET /primary`와 `http-check expect status 200` 두 줄을 지우고(웹 쪽 `backend app`의 점검은 그대로) `make config`, `chaos/failover-drill.sh patroni-freeze` | DB 입구가 두 DB 모두로 보내 손실이 생길 수 있다 | 9단계 한계 |
 | 검증기 속이기 | `INJECT_FAULT=tamper_row backup/restore-verify.sh` (코드 안 고침) | 검증 실패 | 3단계 |
 | 재시작 뒤 WAL 미전송 | `ansible/roles/patroni/files/ti-patroni-callback` 10행(`nohup /usr/local/bin/ti-pg-wake-checkpointer ...`)을 주석 처리하고 `make config`, 주 서버에서 `sudo systemctl restart patroni`. 서버의 `/usr/local/bin/ti-patroni-callback`을 직접 고쳐도 되지만 다음 `make config`가 되돌린다 | 재시작 뒤 약 5분 WAL이 안 올라감 | 005 |
 

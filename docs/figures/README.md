@@ -4,7 +4,7 @@
 
 | 구분 | 위치 | 쓰는 문서 | 수 |
 |---|---|---|---|
-| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md`), 레포 첫 화면(`README.md`), 사용 설명서(`USAGE.md`) | 130 |
+| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md`), 레포 첫 화면(`README.md`), 사용 설명서(`USAGE.md`) | 133 |
 | 내부 문서용 | `docs/figures/internal/` | 단계 문서(`docs/stages/`), 트러블슈팅 기록(`docs/troubleshooting/`), 이 문서 | 105 |
 
 `gen_paper_figures.py`가 `paper_parts/part_*.py`의 함수로 배치를 정하고 [FigCraft](https://github.com/storytold/figcraft) CLI가 그린다.
@@ -173,7 +173,7 @@ h~k는 흐름 글자다. 작업 이름(스크립트 · 결과 파일의 제목)�
 
 ## 9단계: 복제와 자동 전환, 데이터 규모
 
-9단계 실험은 낱말 이름(쓰기 비용, 주 서버 꺼짐, 대기 서버 꺼짐, 주 서버 고립, Patroni 멈춤, 패킷 손실 40%)으로 쓴다. 스크립트 안의 코드 T1~T5와의 대응은 9단계 문서 부록 표의 "스크립트 코드" 열에만 있다. 96~102는 `paper_parts/part_s9.py`가 처음 그렸고, 5회차에 `part_r5b.py`가 s9-cluster·s9-failover·s9-write-cost·s9-policy·s9-rewind-gap을 같은 이름으로 바꿔 그린다(검은 원 차례, 낱말 이름, 주황 글씨 정리). 103~106은 `part_r5b.py`, 107은 `part_r5c.py`다.
+9단계 실험은 낱말 이름(쓰기 비용, 주 서버 꺼짐, 대기 서버 꺼짐, 주 서버 고립, Patroni 멈춤, 패킷 손실 40%)으로 쓴다. 스크립트 안의 코드 T1~T5와의 대응은 9단계 문서 부록 표의 "스크립트 코드" 열에만 있다. 96~102는 `paper_parts/part_s9.py`가 처음 그렸고, 5회차에 `part_r5b.py`가 s9-cluster·s9-failover·s9-write-cost·s9-policy·s9-rewind-gap을 같은 이름으로 바꿔 그린다(검은 원 차례, 낱말 이름, 주황 글씨 정리). 103~106은 `part_r5b.py`, 107은 `part_r5c.py`다. 6회차에 102와 107을 `part_r6c.py`가 새 이름(r6c-rewind-gap: 위치 셋 8/BC · 8/D5 · 8/D7, r6c-drill-cuts: DB 입구 이름표)으로 다시 그렸다.
 
 | 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
 |---|---|---|---|
@@ -183,12 +183,12 @@ h~k는 흐름 글자다. 작업 이름(스크립트 · 결과 파일의 제목)�
 | [그림 99](internal/s9-disk.svg) | 측정값 | 호스트 디스크 사용량과 정리 | 장애나 기술적 문제를 해결한 경험 |
 | [그림 100](internal/s9-write-cost.svg) | 측정값(막대) | 쓰기 비용: 복제 방식 × 왕복 지연의 커밋 지연과 처리량 | 기술을 선택한 이유 |
 | [그림 101](internal/s9-failover.svg) | 측정값(막대) | 장애 실험 10회의 쓰기 중단(첫 실패 → 다시 성공)과 손실 | 어느 수준까지 직접 다뤘는지 |
-| [그림 102](internal/s9-rewind-gap.svg) | 도해 | 트러블슈팅 018: 되감은 지점의 WAL이 저장소에만 있음 | 장애나 기술적 문제를 해결한 경험 |
+| [그림 102](internal/r6c-rewind-gap.svg) | 도해 | 트러블슈팅 018: 되감은 지점의 WAL이 저장소에만 있음 | 장애나 기술적 문제를 해결한 경험 |
 | [그림 103](internal/r5b-lease.svg) | 개념도 | 임대 = 주 서버 열쇠(10초마다 연장, TTL 30), etcd 3대 과반수 | 직접 다룬 환경과 본인의 역할 |
 | [그림 104](internal/r5b-sync-degrade.svg) | 도해 | 동기의 강등 허용과 엄격(대기 서버 꺼짐 43.5 · 88.0초, 고립 34.8초) | 기술을 선택한 이유 |
 | [그림 105](internal/r5b-failover-lane.svg) | 흐름도(스윔레인) | 주 서버 꺼짐: 열쇠 만료 → 승격 → 로드밸런서 전환(`050827`) | 장애나 기술적 문제를 해결한 경험 |
 | [그림 106](internal/r5b-partition-lane.svg) | 흐름도(스윔레인) | 주 서버 고립: 비동기(응답 17.6초, 352건 중 83건 손실, 쓰기 중단 16.4초)와 동기(손실 0, 34.8초) | 장애나 기술적 문제를 해결한 경험 |
-| [그림 107](internal/r5c-drill-cuts.svg) | 도해 | 실험마다 끊는 곳(전원, 방화벽, Patroni 멈춤, 패킷 손실) | 어느 수준까지 직접 다뤘는지 |
+| [그림 107](internal/r6c-drill-cuts.svg) | 도해 | 실험마다 끊는 곳(전원, 방화벽, Patroni 멈춤, 패킷 손실) | 어느 수준까지 직접 다뤘는지 |
 
 ## 트러블슈팅 기록
 
@@ -365,6 +365,7 @@ h~k는 흐름 글자다. 작업 이름(스크립트 · 결과 파일의 제목)�
 
 - **그림 96~102** 근거는 `paper_parts/part_s9.py`와 `part_r5b.py` 머리말에 있다. 장애 실험 값은 `docs/reports/replication/<실행 ID>-<모드>/result.json`을 소수 첫째 자리(`f"{x:.1f}"`)로 적는다(24.25 → 24.2, 88.05 → 88.0, 34.75 → 34.8).
 - **그림 103~106** 근거는 `part_r5b.py` 머리말. 비동기 고립의 352건 · 83건은 `20261204-052428-partition`의 `loadgen.jsonl`과 `present-items.txt` 대조, +17.6초는 옛 주 서버 Patroni 로그("demoting self because DCS is not accessible")다. "강등은 etcd 기록이 필요"는 Patroni 동작 설명 기준이고 로그로 확인하지 않았다.
+- **그림 102(6회차)** 근거는 `part_r6c.py` 머리말. 8/BC = 다시 켤 때 요청한 조각(트러블슈팅 018), 8/D5 = 공통 체크포인트, 8/D7 = 갈라진 곳(`20261204-043524-primary-crash/patroni-log-ti-db-1.txt` 12~13행). 되붙기 범위는 고친 뒤 10회 `events.json`의 `t_rejoin − t_heal`.
 - **그림 107** 읽는 값 없음. `chaos/failover-drill.sh` 125~141행에서 모드마다 거는 장애를 옮겼다(고립 = 131~135행의 iptables: 대기 서버 전체와 관측 서버 etcd 2379·2380만 막음).
 
 ## 사용 설명서(USAGE.md)의 그림
@@ -374,9 +375,18 @@ h~k는 흐름 글자다. 작업 이름(스크립트 · 결과 파일의 제목)�
 | 그림 | 보여주는 것 |
 |---|---|
 | `r5c-usage-route` | 처음 한 시간 코스: 준비 → 5분 점검 → 복원 검증 → 계획된 전환 → ⚠ 고립(비동기) → ⚠ 고립(동기) → 되돌리기 → 끝 확인. 검은 원 차례, 시간은 어림값 |
-| `r5c-drill-cuts` | 실험마다 끊는 곳(9단계 그림 107과 같음) |
+| `r6c-drill-cuts` | 실험마다 끊는 곳(9단계 그림 107과 같음). 6회차에 r5c-drill-cuts의 이름표를 "DB 입구 / HAProxy :5432"로 |
 | `r5c-grafana-tunnel` | Grafana를 보는 길: 브라우저가 있는 기계 → `ssh -L` → 서버 → ti-obs-1:3000 |
 | `s9-cluster` | 9단계 클러스터(그림 96과 같음) |
+
+## 결정 기록(docs/decisions/09-replication.md)의 그림
+
+내부 문서용으로 그린다(`internal/`). `part_r6c.py`가 그린다. 근거는 그 파일 머리말에 있다.
+
+| 그림 | 보여주는 것 |
+|---|---|
+| [결정 지도](internal/r6c-decision-map.svg) | 결정 1~13마다 문제 → 택한 것(청록) → 대가(주황 테두리) → 근거(실행 ID) |
+| [고립의 맞바꿈](internal/r6c-partition-tradeoff.svg) | 주 서버 고립: 비동기(16.4초, 83건) · 동기(34.8초, 0건). `052428` · `060535` result.json |
 
 ## 보고서에만 있는 그림과 양식
 
