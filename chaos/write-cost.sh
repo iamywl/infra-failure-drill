@@ -10,7 +10,7 @@
 #       같은 호스트의 VM끼리라 그대로 두면 왕복이 0.2ms 안팎이어서 "동기 복제도 공짜"처럼 보인다. 다른 건물을 흉내 낸다.
 # 재는 법: 주 서버 안에서 pgbench(유닉스 소켓, 4 클라이언트, DURATION초)로 작은 INSERT를 계속한다. 앱·로드밸런서를 빼고
 #          커밋만 본다. 트랜잭션마다 지연을 기록해 p50/p99를 낸다. 대상은 별도 DB(bench)라 주문 데이터에 섞이지 않는다.
-# 끝나면(실패해도) netem을 지우고 비동기로 되돌린다.
+# 끝나면(실패해도) netem을 지우고 운영값(동기)으로 되돌린다.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -63,7 +63,7 @@ set_mode() {
 
 cleanup() {
   set_delay 0 || true
-  set_mode async || true
+  set_mode sync || true
 }
 trap cleanup EXIT
 

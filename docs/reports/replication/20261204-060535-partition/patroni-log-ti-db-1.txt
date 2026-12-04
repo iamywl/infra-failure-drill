@@ -1,0 +1,16 @@
+Dec 04 15:06:41 ti-db-1 patroni[784]: 2026-12-04 15:06:41,354 INFO: promoted self to leader by acquiring session lock
+Dec 04 15:06:41 ti-db-1 patroni[69510]: server promoting
+Dec 04 15:06:41 ti-db-1 patroni[53572]: 2026-12-04 15:06:41.357 KST [53572] LOG:  received promote request
+Dec 04 15:06:41 ti-db-1 patroni[784]: 2026-12-04 15:06:41,462 INFO: updated leader lock during promote
+Dec 04 15:06:42 ti-db-1 patroni[784]: 2026-12-04 15:06:42,540 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 15:06:42 ti-db-1 patroni[784]: 2026-12-04 15:06:42,671 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 15:06:52 ti-db-1 patroni[784]: 2026-12-04 15:06:52,672 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 15:07:02 ti-db-1 patroni[784]: 2026-12-04 15:07:02,671 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 15:07:14 ti-db-1 patroni[784]: 2026-12-04 15:07:14,980 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 15:07:22 ti-db-1 patroni[784]: 2026-12-04 15:07:22,679 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 15:07:34 ti-db-1 patroni[784]: 2026-12-04 15:07:34,826 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 15:07:42 ti-db-1 patroni[784]: 2026-12-04 15:07:42,674 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 15:07:52 ti-db-1 patroni[784]: 2026-12-04 15:07:52,674 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 15:08:02 ti-db-1 patroni[784]: 2026-12-04 15:08:02,673 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 15:08:12 ti-db-1 patroni[784]: 2026-12-04 15:08:12,674 INFO: no action. I am (ti-db-1), the leader with the lock
+Dec 04 15:08:22 ti-db-1 patroni[784]: 2026-12-04 15:08:22,676 INFO: no action. I am (ti-db-1), the leader with the lock

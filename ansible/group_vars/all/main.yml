@@ -33,6 +33,11 @@ patroni_ttl: 30
 patroni_loop_wait: 10
 patroni_retry_timeout: 10
 patroni_max_lag_bytes: 1048576
+# 동기 복제 + 강등 허용(9단계 실험 뒤, 2026-12-04). 비동기는 주 서버가 고립되면 응답한 주문을 잃었다(T4, 83건).
+# 같은 호스트의 DB끼리라 커밋 비용은 p50 1.6 → 2.4ms(T1). 대기 서버가 죽으면 Patroni가 비동기로 내릴 때까지 쓰기가
+# 멈춘다(T3, 43.5초). 엄격 모드(강등 없음)는 대기 서버가 한 대뿐이라 쓰지 않는다(T3, 88초).
+patroni_synchronous_mode: true
+patroni_synchronous_mode_strict: false
 pg_replication_user: replicator
 pg_replication_password: >-
   {{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/pg_replication_password', length=32, chars=['ascii_letters', 'digits']) }}

@@ -181,3 +181,28 @@
 - name: 역할 정리
   ansible.builtin.set_fact:
     pg_is_primary: "{{ patroni_primary_probe.status == 200 }}"
+
+# 클러스터 공통 설정은 etcd에 있어 config.yml을 바꿔도 이미 만든 클러스터에는 반영되지 않는다(bootstrap.dcs는 처음에만).
+# 실제 값을 조회해 다르면 맞춘다. 실험 스크립트가 바꾼 채 남은 경우도 여기서 되돌린다.
+- name: 동기 복제 설정 조회
+  ansible.builtin.command: patronictl -c /etc/patroni/config.yml show-config
+  become_user: postgres
+  register: patroni_dcs
+  changed_when: false
+  check_mode: false
+  when: pg_is_primary
+
+- name: 동기 복제 설정 맞추기
+  ansible.builtin.command: >-
+    patronictl -c /etc/patroni/config.yml edit-config --force
+    -s synchronous_mode={{ patroni_synchronous_mode | lower }}
+    -s synchronous_mode_strict={{ patroni_synchronous_mode_strict | lower }}
+    -s ttl={{ patroni_ttl }} -s loop_wait={{ patroni_loop_wait }} -s retry_timeout={{ patroni_retry_timeout }}
+  become_user: postgres
+  changed_when: true
+  when:
+    - pg_is_primary
+    - >-
+      (patroni_dcs.stdout | from_yaml).get('synchronous_mode', false) != patroni_synchronous_mode
+      or (patroni_dcs.stdout | from_yaml).get('synchronous_mode_strict', false) != patroni_synchronous_mode_strict
+      or (patroni_dcs.stdout | from_yaml).get('ttl') != patroni_ttl

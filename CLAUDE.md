@@ -135,7 +135,7 @@ make down      # VM 전체 삭제
 - 넘겨받을 때 타임라인이 15 → 16으로 올랐다(트러블슈팅 016).
 - `pitr-restore.yml`은 Patroni용이다(대기 서버부터 멈춤 → etcd 기록 삭제 → 복원 → 넘겨받기 → 재복제). 복구 한 번에 타임라인이 둘 오른다.
 - 대기 서버도 `restore_command`(`ti-wal-restore ... standby`)로 저장소 WAL을 받는다. 없으면 장애 전환 뒤 옛 주 서버가 되붙지 못한다(트러블슈팅 018).
-- 장애 실험: `chaos/failover-drill.sh`(끝나면 비동기 · TTL 30으로 되돌림), 전체 묶음 `chaos/replication-batch.sh`. 운영은 비동기 · TTL 30이다.
+- 장애 실험: `chaos/failover-drill.sh`(끝나면 운영값으로 되돌림), 전체 묶음 `chaos/replication-batch.sh`. **운영은 동기 복제 + 강등 허용, TTL 30**이다(group_vars `patroni_synchronous_mode`, 12/4 실험 뒤 적용).
 - `chaos/run-scenario.sh disk-loss`와 `chaos/etc-config-restore.sh db`는 DB 한 대용이라 막혀 있다.
 - DB·백업 VM 디스크는 discard가 켜져 있다(Terraform `discard_vms`). 도메인 교체에는 호스트의 `xsltproc`가 필요하다(트러블슈팅 017).
 - 운영 DB는 시드 데이터로 약 5GB(2,600만 행, `created_by = 'seed'`)다.

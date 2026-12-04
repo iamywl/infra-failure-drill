@@ -26,7 +26,8 @@ bootstrap:
     retry_timeout: {{ patroni_retry_timeout }}
     # 이보다 많이 뒤처진 대기 서버는 승격하지 않는다(바이트). 손실을 키우는 승격을 막는다.
     maximum_lag_on_failover: {{ patroni_max_lag_bytes }}
-    synchronous_mode: false
+    synchronous_mode: {{ patroni_synchronous_mode | lower }}
+    synchronous_mode_strict: {{ patroni_synchronous_mode_strict | lower }}
     postgresql:
       use_pg_rewind: true
       use_slots: true

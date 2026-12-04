@@ -12,7 +12,7 @@
 #   TTL    주 서버 임대 시간(초). 10이면 loop_wait 3, retry_timeout 3. 비우면 30(10, 10)
 #   DOWN   장애를 유지하는 시간(초, 기본 60). RATE(초당 주문, 기본 20). WARMUP(30). COOLDOWN(장애를 푼 뒤 부하 유지, 60)
 # 결과: docs/reports/replication/<실행 ID>-<모드>/ (loadgen.jsonl, probe.tsv, events.json, result.json, report.md)
-# 끝나면(실패해도) 장애를 풀고 비동기·TTL 30으로 되돌린다.
+# 끝나면(실패해도) 장애를 풀고 운영값(동기 + 강등 허용, TTL 30)으로 되돌린다.
 set -euo pipefail
 
 mode="${1:-}"
@@ -24,7 +24,7 @@ esac
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/lib/pg-primary.sh disable=SC1091
 . "${ROOT}/scripts/lib/pg-primary.sh"
-SYNC="${SYNC:-async}"
+SYNC="${SYNC:-sync}"
 TTL="${TTL:-}"
 DOWN="${DOWN:-60}"
 RATE="${RATE:-20}"
@@ -82,7 +82,8 @@ cleanup() {
   heal
   # 노드가 다 돌아올 때까지 기다린 뒤 설정을 되돌린다
   for _ in $(seq 1 60); do pg_primary_ip >/dev/null 2>&1 && break; sleep 5; done
-  apply_settings 30 async || true
+  # 운영값(동기 + 강등 허용, TTL 30, group_vars의 patroni_*)으로 되돌린다
+  apply_settings 30 sync || true
 }
 trap cleanup EXIT
 
