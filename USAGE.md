@@ -1,5 +1,7 @@
 # 사용 설명서: 직접 돌려 보고 고장 내 보기
 
+> 각 실험을 **왜** 했고 무엇과 맞바꿨는지는 [docs/decisions/09-replication.md](docs/decisions/09-replication.md)에 있다.
+
 이 문서는 이 환경을 손으로 따라 하며 재현하는 순서다. 결과의 해설은 [docs/paper.md](docs/paper.md)와 [단계 문서](docs/stages/README.md)에 있고, 여기에는 **무엇을 치면, 얼마나 걸리고, 무엇이 보이면 정상인지**만 적는다.
 
 처음이면 아래 순서(처음 한 시간 코스)대로 1부터 8까지 따라 한다. 상자마다 절 번호가 있다.
