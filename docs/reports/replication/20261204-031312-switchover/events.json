@@ -1,0 +1,13 @@
+{
+  "mode": "switchover",
+  "run_id": "20261204-031312",
+  "t_fault": 1796354017.559009047,
+  "t_action_done": 1796354021.764677223,
+  "t_new_primary": 1796354022.538858242,
+  "conditions": {
+    "old_primary": "ti-db-2",
+    "candidate": "ti-db-1",
+    "synchronous_mode": "false",
+    "rate": 20
+  }
+}

@@ -36,7 +36,10 @@ case "${phase}" in
 esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DB_IP="192.168.80.21"
+# 9단계부터 DB는 두 대다. 지금의 주 서버를 찾는다(scripts/lib/pg-primary.sh).
+# shellcheck source=scripts/lib/pg-primary.sh disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/pg-primary.sh"
+DB_IP="$(pg_primary_ip)"
 S3_IP="192.168.80.31"
 LB="192.168.80.51"
 RATE="${RATE:-5}"

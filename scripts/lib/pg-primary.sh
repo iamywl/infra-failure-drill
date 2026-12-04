@@ -24,6 +24,10 @@ pg_replica_ips() {
   local primary ip
   primary="$(pg_primary_ip)" || return 1
   for ip in "${PG_NODES[@]}"; do
-    [[ "${ip}" != "${primary}" ]] && echo "${ip}"
+    # `[[ ]] && echo`로 쓰면 마지막 노드가 주 서버일 때 함수가 1로 끝나 set -e 스크립트가 말없이 멈춘다(9단계에서 겪음).
+    if [[ "${ip}" != "${primary}" ]]; then
+      echo "${ip}"
+    fi
   done
+  return 0
 }

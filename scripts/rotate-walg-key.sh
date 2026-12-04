@@ -35,7 +35,10 @@ SECRETS="${ROOT}/ansible/.secrets"
 KEY="${SECRETS}/walg_encryption_key"
 # Ansible 실행 기록. ansible/.ansible/은 레포에 올리지 않는다(gitignore).
 LOG="${ROOT}/ansible/.ansible/rotate-walg-key.log"
-DB_IP="192.168.80.21"
+# 9단계부터 DB는 두 대다. 지금의 주 서버를 찾는다(scripts/lib/pg-primary.sh).
+# shellcheck source=scripts/lib/pg-primary.sh disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/lib/pg-primary.sh"
+DB_IP="$(pg_primary_ip)"
 SSH=(ssh -i "${HOME}/.ssh/ti_ed25519" -o "UserKnownHostsFile=${HOME}/.ssh/ti_known_hosts"
   -o ConnectTimeout=5 -o BatchMode=yes -o LogLevel=ERROR "ops@${DB_IP}")
 # shellcheck disable=SC2029

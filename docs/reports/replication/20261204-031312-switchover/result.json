@@ -1,0 +1,38 @@
+{
+  "mode": "switchover",
+  "run_id": "20261204-031312",
+  "conditions": {
+    "old_primary": "ti-db-2",
+    "candidate": "ti-db-1",
+    "synchronous_mode": "false",
+    "rate": 20
+  },
+  "requests": 1098,
+  "acked": 1005,
+  "failed": 93,
+  "lost": 0,
+  "lost_items": [],
+  "lost_window_seconds": 0,
+  "write_outage_seconds": 4.651,
+  "first_failure_offset": 2.337,
+  "recovered_offset": 6.988,
+  "latency_ms_before": {
+    "n": 399,
+    "p50": 43.0,
+    "p99": 89.0,
+    "mean": 45.91
+  },
+  "events": {
+    "mode": "switchover",
+    "run_id": "20261204-031312",
+    "t_fault": 1796354017.559009,
+    "t_action_done": 1796354021.7646773,
+    "t_new_primary": 1796354022.5388582,
+    "conditions": {
+      "old_primary": "ti-db-2",
+      "candidate": "ti-db-1",
+      "synchronous_mode": "false",
+      "rate": 20
+    }
+  }
+}

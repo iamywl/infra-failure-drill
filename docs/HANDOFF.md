@@ -36,7 +36,7 @@
 3. [완료] HAProxy :5432(`/primary` 점검), 앱 DATABASE_URL을 lb로, 방화벽(5432 lb·db 상호, 8008, etcd 2379/2380).
    - 2·3 결과: db-1 Leader TL16, db-2 streaming. 두 번째 실행 changed=0, `make smoke` 전부 통과(복제 점검 추가),
      `make restore-verify` 통과(20261204-023337). 알림 규칙을 클러스터 기준으로 바꿈(PostgresNoPrimary, MultiplePrimaries 등). 트러블슈팅 016.
-4. [일부: smoke만 고침] 스크립트의 `DB_IP=192.168.80.21` 하드코딩 → 주 서버 찾기 함수. 감시 지표·알림·smoke·drift·restore-verify·pitr-restore 수정.
+4. [대부분] (smoke, 옛 chaos 스크립트 DB_IP → pg_primary_ip, pitr-restore.yml Patroni용 재작성(미시험), etc-config-restore db 대상은 막음) 스크립트의 `DB_IP=192.168.80.21` 하드코딩 → 주 서버 찾기 함수. 감시 지표·알림·smoke·drift·restore-verify·pitr-restore 수정.
 5. [완료] 계획된 전환 db-1 → db-2, db-1 데이터 디스크 60GB 재생성(Terraform), 다시 복제.
    - 5 결과: `chaos/replication-drill.sh switchover` 첫 실행 20261204-023804: 손실 0, 쓰기 중단 2.7초(초당 20건, 비동기).
      지금 주 서버는 ti-db-2(TL17). db-1 데이터 디스크 60GB로 재생성 후 streaming. fstab nofail + Patroni RequiresMountsFor.
@@ -44,6 +44,8 @@
    보관 정리로 V1 백업 삭제됨(목록은 docs/reports/replication/20261204-backup-policy/). 복원 검증 요약값을 행별 md5 합으로(string_agg는 1GB 한도),
    기준값 계산을 잠금 밖으로(20GB에서 쓰기 정지 방지), 복원 검증이 주 서버를 찾게(find-primary.yml). tamper_row 시험으로 요약값이 훼손을 잡는 것 확인.
    데이터 1 → 5 → (외삽) → 10/20GB, 크기별 RTO 곡선.
+   - 도구: scripts/seed-orders.sh <GB>(보관 대기 상한으로 속도 조절), chaos/size-point.sh <이름>(백업·복원 검증·reinit·전환·디스크),
+     chaos/write-cost.sh(T1, pgbench + netem). 1GB 시드 끝(초당 약 8MB). pg_replica_ips가 마지막 노드가 주 서버일 때 1로 끝나던 문제 고침.
 7. 실험 T1~T6, 9단계 문서·그림·보고서·발표 자료, 페르소나 검토.
 
 ## 지금 상태 (2026-12-03 15:00 KST)

@@ -341,7 +341,7 @@
             expected: "{{ reference.count | string }}"
             actual: "{{ restored_agg.count | string }}"
           - name: 내용 일치
-            detail: 같은 범위의 id, 품목, 수량, 체크섬을 이어 붙인 요약값(MD5)이 운영 DB와 같다
+            detail: 같은 범위의 행마다 id, 품목, 수량, 체크섬의 MD5 앞 60비트를 더한 요약값이 운영 DB와 같다
             expected: "{{ reference.digest }}"
             actual: "{{ restored_agg.digest }}"
           - name: 행 무결성

@@ -1,0 +1,6 @@
+{"batch": 0, "t": 1796353059.764, "seconds": 16.476, "size_before": 2146304, "ready_before": 0}
+{"batch": 1, "t": 1796353080.855, "seconds": 20.029, "size_before": 211460096, "ready_before": 0}
+{"batch": 2, "t": 1796353100.113, "seconds": 18.290, "size_before": 420667392, "ready_before": 0}
+{"batch": 3, "t": 1796353125.539, "seconds": 24.211, "size_before": 621641728, "ready_before": 0}
+{"batch": 4, "t": 1796353156.970, "seconds": 29.884, "size_before": 839057408, "ready_before": 0}
+{"batch": 5, "t": 1796353186.548, "seconds": 27.588, "size_before": 1049411584, "ready_before": 13}

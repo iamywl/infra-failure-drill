@@ -33,6 +33,12 @@ case "${target}" in
     BREAK_CMD="sudo rm -f ${FILE}"
     ;;
   db)
+    # 9단계(2026-12-04)부터 PostgreSQL은 Patroni가 띄우고 데비안 유닛(postgresql@16-main)은 막혀 있다.
+    # 이 시나리오는 그 유닛을 직접 재시작해 측정하므로 지금 구성에서는 다른 것을 잰다. 재설계 전까지 막는다.
+    if [[ "${ALLOW_LEGACY_DB:-0}" != "1" ]]; then
+      echo "db 대상은 9단계 이전(DB 한 대, 데비안 유닛) 구성용이다. 지금 구성에서는 실행하지 않는다." >&2
+      exit 2
+    fi
     VM_IP="192.168.80.21"
     VM_HOST="ti-db-1"
     FILE="/etc/postgresql/16/main/pg_hba.conf"
