@@ -8,7 +8,7 @@
 - s9-cluster       구성(ansible/roles/patroni, etcd, haproxy). 읽는 값 없음
 - s9-write-cost    docs/reports/replication/20261204-042934-write-cost/results.jsonl (조건마다 30초 1회)
 - s9-size-curve    docs/reports/replication/size-curve/{1gb,5gb}.json
-- s9-disk          호스트 df(시드 전 90G = size-curve 전 기록, 1gb.json, 5gb.json, 정리 전 208G, 정리 뒤 152G). 트러블슈팅 017
+- s9-disk          호스트 사용량(GiB, 비율 = 사용량 ÷ 286GiB). 시드 전 90G·삭제 실험 뒤 208G·정리 뒤 152G는 df -h, 1·5GB는 size-curve. 트러블슈팅 017
 - s9-failover      docs/reports/replication/20261204-0{50827,51148,51458,51806,52117,52428,52731,54557,54854,60535}-*/result.json
                    (T2~T5 각 1회, chaos/replication-batch.sh). 043524는 018 때문에 사람이 개입해 빼고 † 참고로만
 - s9-policy        측정 → 결정(2026-12-04 운영 적용, group_vars patroni_synchronous_mode). 검증은 060535-partition
@@ -141,12 +141,20 @@ def size_curve():
 
 # ---------------------------------------------------------------------------
 def disk():
-    steps = [("시드 전", 90), ("1GB", 109.6), ("5GB", 182.6), ("삭제 실험 뒤", 208), ("정리 뒤", 152)]
+    # 단위: GiB(2^30). 비율 = 사용량 ÷ 파티션 크기(286.0GiB, size-curve의 host_used_ratio와 같은 정의).
+    # df -h의 Use%는 예약 공간을 빼고 계산해 몇 %p 높다(삭제 실험 뒤 77%, 정리 뒤 56%).
+    # 출처: 시드 전·삭제 실험 뒤·정리 뒤는 그때의 df -h(90G, 208G, 152G), 1GB·5GB는 size-curve/*.json의 host_used_bytes.
+    size = 286.0
+    pts = {}
+    for l in ("1gb", "5gb"):
+        d = json.loads((REP / "size-curve" / f"{l}.json").read_text(encoding="utf-8"))["disk"]
+        pts[l] = d["host_used_bytes"] / 2 ** 30
+    steps = [("시드 전", 90), ("1GB", pts["1gb"]), ("5GB", pts["5gb"]), ("삭제 실험 뒤", 208), ("정리 뒤", 152)]
     f = Fig(W, 330)
-    x0, x1, y0, y1, vmax = 90, 760, 260, 40, 287
-    _yaxis(f, x0, y0, y1, 280, 70, "GB")
+    x0, x1, y0, y1, vmax = 90, 760, 260, 40, size
+    _yaxis(f, x0, y0, y1, 280, 70, "GiB")
     f.line(x0, y0, x1, y0, sw=1.0)
-    lim = y0 - 0.85 * 287 * (y0 - y1) / vmax
+    lim = y0 - 0.85 * size * (y0 - y1) / vmax
     f.line(x0, lim, x1, lim, dashed=True, sw=1.0, stroke=ORANGE)
     f.text(x1 - 4 - tw("중단 기준 85%", 12), lim - 6, "중단 기준 85%", size=12, anchor="start", fill=ORANGE)
     gw = (x1 - x0) / len(steps)
@@ -155,9 +163,9 @@ def disk():
         h = v * (y0 - y1) / vmax
         stroke = TEAL if name == "정리 뒤" else INK
         f.rect(cx - 30, y0 - h, 60, h, rx=0, sw=1.6 if stroke != INK else 1.0, stroke=stroke, fill=FILL)
-        f.text(cx, y0 - h - 6, f"{v:.0f} ({v / 287 * 100:.0f}%)", size=12)
+        f.text(cx, y0 - h - 6, f"{v:.0f} ({v / size * 100:.0f}%)", size=12)
         f.text(cx, y0 + 18, name, size=12)
-    f.text(x0, y0 + 46, "호스트 / 파티션 287GB 중 사용량. 정리: VM 디스크 discard + fstrim, 옮겨 둔 데이터 디렉터리 삭제",
+    f.text(x0, y0 + 46, "호스트 / 파티션 286GiB 중 사용량(비율 = 사용량 ÷ 크기). 정리: VM 디스크 discard + fstrim, 옮겨 둔 데이터 디렉터리 삭제",
            size=12, anchor="start", fill=GREY)
     f.save("s9-disk")
 

@@ -1,12 +1,12 @@
 # 017. 디스크 공간을 돌려받으려다 백업 VM이 사라짐(xsltproc 없음), 얇은 볼륨의 부풀음
 
 - 날짜: 2026-12-04
-- 단계: 9단계(데이터 5GB 시드와 복구 실험 뒤 호스트 디스크 77%)
+- 단계: 9단계(데이터 5GB 시드와 복구 실험 뒤 호스트 디스크 73%, df 표시 77%)
 - 환경: `dmacvicar/libvirt` 0.8.3, qcow2 얇은 볼륨, MicroCeph BlueStore
 
 ## 현상
 
-1. 5GB 시드, 재복제, 시점 복구를 몇 번 되풀이하자 호스트 디스크가 35.7%에서 77%(287G 중 208G)가 됐다. DB 데이터는 노드마다 약 5.5GB였는데 데이터 볼륨은 23GB, 39GB였다.
+1. 5GB 시드, 재복제, 시점 복구를 몇 번 되풀이하자 호스트 디스크가 35.7%에서 73%(286GiB 중 208GiB, `df` 표시 77%)가 됐다. DB 데이터는 노드마다 약 5.5GB였는데 데이터 볼륨은 23GB, 39GB였다.
 2. 지운 공간을 돌려받으려고 `ti-backup-1` 도메인에 디스크 discard를 넣는 Terraform을 적용하자, 옛 도메인은 지워지고 새 도메인은 `exec: "xsltproc": executable file not found`로 만들어지지 않았다. VM 정의가 사라져 백업 저장소가 몇 분 멈췄다.
 
 ## 확인한 것
@@ -27,7 +27,7 @@
 - Terraform `discard_vms`(db-1, db-2, backup-1)에 `templates/disk-discard.xsl`로 `discard='unmap'`. Ceph 역할에 `bdev_enable_discard`, `bdev_async_discard`.
 - DB는 대기 서버부터 한 대씩: 정상 종료 → 도메인 교체 → streaming 확인 → `fstrim`. 사이에 계획된 전환으로 주 서버를 옮겼다(손실 없음).
 - 옮겨 둔 데이터 디렉터리(`main.before-restore-*`, 각 6.1GB)를 지웠다(사용자 지시).
-- 결과: 데이터 볼륨 23.0 → 5.5GiB, 39.3 → 5.8GiB, 호스트 디스크 77% → 56%.
+- 결과: 데이터 볼륨 23.0 → 5.5GiB, 39.3 → 5.8GiB, 호스트 디스크 73% → 53%(`df` 표시 77% → 56%). 비율은 사용량 ÷ 파티션 크기다.
 
 ## 남은 한계
 
