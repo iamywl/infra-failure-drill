@@ -78,3 +78,9 @@ variable "apt_mirror" {
   type        = string
   default     = "http://kr.archive.ubuntu.com/ubuntu"
 }
+
+variable "discard_vms" {
+  description = "디스크에 discard(unmap)를 켤 VM. 게스트가 지운 공간을 호스트에 돌려준다(9단계)"
+  type        = list(string)
+  default     = ["db-1", "db-2", "backup-1"]
+}

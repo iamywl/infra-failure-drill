@@ -190,6 +190,14 @@ resource "libvirt_domain" "vm" {
     }
   }
 
+  # 쓰고 지우기를 되풀이하는 VM(DB, 백업 저장소)만 디스크 discard를 켠다(9단계, templates/disk-discard.xsl).
+  dynamic "xml" {
+    for_each = contains(var.discard_vms, each.key) ? [1] : []
+    content {
+      xslt = file("${path.module}/templates/disk-discard.xsl")
+    }
+  }
+
   # 그래픽 카드 없이 시리얼 콘솔만 둔다. `virsh console <이름>`으로 접속한다.
   console {
     type        = "pty"

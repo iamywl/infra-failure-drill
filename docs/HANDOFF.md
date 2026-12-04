@@ -46,6 +46,9 @@
    데이터 1 → 5 → (외삽) → 10/20GB, 크기별 RTO 곡선.
    - 도구: scripts/seed-orders.sh <GB>(보관 대기 상한으로 속도 조절), chaos/size-point.sh <이름>(백업·복원 검증·reinit·전환·디스크),
      chaos/write-cost.sh(T1, pgbench + netem). 1GB 시드 끝(초당 약 8MB). pg_replica_ips가 마지막 노드가 주 서버일 때 1로 끝나던 문제 고침.
+   - 12/4 사용자 결정: 데이터는 5GB에서 멈춤(5GB 지점 측정 완료, size-curve/5gb.json), 실험만 진행, 필요 없는 데이터 삭제.
+     삭제 실험(accidental-delete, 사용자 승인) 5GB: 대기 서버에도 삭제 번짐, 시점 복구로 손실 0, 서비스 중단 32.6초.
+     디스크 정리: discard(db-1, db-2, backup-1) + fstrim, 옮겨 둔 디렉터리 삭제 → 호스트 77% → 56%(트러블슈팅 017).
 7. 실험 T1~T6, 9단계 문서·그림·보고서·발표 자료, 페르소나 검토.
 
 ## 지금 상태 (2026-12-03 15:00 KST)

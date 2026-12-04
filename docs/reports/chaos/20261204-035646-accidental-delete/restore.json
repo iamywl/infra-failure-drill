@@ -1,0 +1,25 @@
+{
+  "after": {
+    "current_walfile": "00000016000000080000009E",
+    "last_order_at": "2026-12-04T12:57:18.247553+09:00",
+    "orders": 26012907,
+    "timeline": 22
+  },
+  "backup_started_at": "2026-12-04T03:31:27.220696Z",
+  "backup_used": "base_00000014000000080000008C",
+  "expected_last_wal": "확인 안 함(목표 시각 또는 current)",
+  "previous_data_kept": true,
+  "restored_on": "ti-db-2",
+  "target_time": "2026-12-04T03:57:18.370816Z",
+  "target_timeline": "지정 안 함(latest)",
+  "timings_seconds": {
+    "backup_fetch": "18.3",
+    "follow_up_full_backup": "51.1",
+    "patroni_handover_until_service": "7.3",
+    "replica_rebuild": "21.9",
+    "stop_and_prepare": "7.3",
+    "total_until_service": "36.9",
+    "total_until_writable": "29.6",
+    "wal_replay_until_writable": "4.0"
+  }
+}

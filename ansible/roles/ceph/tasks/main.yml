@@ -69,6 +69,23 @@
   when: ceph_mem_target.stdout | trim != ceph_osd_memory_target | string
   changed_when: true
 
+# OSD가 지운 공간을 디스크에 알린다(discard). VM 디스크에도 discard가 켜져 있어야(terraform discard_vms)
+# qcow2가 그 공간을 호스트에 돌려준다. 백업 보관 정리로 지운 WAL이 호스트 디스크에 남지 않게 한다(9단계). OSD 재시작 때 반영된다.
+- name: OSD discard 설정 확인
+  ansible.builtin.command: "microceph.ceph config get osd {{ item }}"
+  register: ceph_discard
+  loop: [bdev_enable_discard, bdev_async_discard]
+  changed_when: false
+  check_mode: false
+
+- name: OSD discard 켜기
+  ansible.builtin.command: "microceph.ceph config set osd {{ item.item }} true"
+  loop: "{{ ceph_discard.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stdout | trim != 'true'
+  changed_when: true
+
 - name: S3 게이트웨이 실행 여부 확인
   ansible.builtin.command: microceph status
   register: ceph_status_services

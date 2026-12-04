@@ -3,7 +3,14 @@
 #   1) Ubuntu 24.04 클라우드 이미지를 내려받고 SHA256을 검증한다.
 #   2) VM 접속용 SSH 키를 만든다.
 #   3) AppArmor에 이 프로젝트의 스토리지 풀 경로를 허용한다.
+#   0) Terraform의 libvirt provider가 도메인 XML을 고칠 때(XSLT, 디스크 discard) 쓰는 xsltproc를 설치한다.
 set -euo pipefail
+
+# 없으면 provider가 옛 도메인을 지운 뒤 새 도메인을 만들지 못해 VM이 사라진 채 남는다(트러블슈팅 017).
+if ! command -v xsltproc >/dev/null; then
+  echo "[0/3] xsltproc 설치"
+  sudo apt-get install -y -q xsltproc
+fi
 
 CACHE_DIR="${HOME}/.cache/ti"
 IMAGE="noble-server-cloudimg-amd64.img"

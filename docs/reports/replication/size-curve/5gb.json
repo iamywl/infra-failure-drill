@@ -1,0 +1,52 @@
+{
+  "label": "5gb",
+  "measured_at": "2026-12-04T03:36:53Z",
+  "size": {
+    "orders_bytes": 5384503296,
+    "db_bytes": 5392473111,
+    "rows": 26011720
+  },
+  "backup": {
+    "duration_seconds": 42,
+    "exit_code": 0,
+    "wall_seconds": 43.113388590,
+    "name": "base_00000014000000080000008C",
+    "compressed_size": 1853718468,
+    "uncompressed_size": 5416236660
+  },
+  "restore_verify": {
+    "run_id": "20261204-033210",
+    "passed": true,
+    "timings_seconds": {
+      "backup_fetch": "26.4",
+      "restore_start_to_writable": "31.0",
+      "verification": "100.0",
+      "vm_boot_until_ssh": "49.8",
+      "vm_create": "1.3",
+      "wal_archive_wait": "2.9",
+      "wal_replay_until_writable": "4.6"
+    }
+  },
+  "reinit": {
+    "seconds": 28.484338470,
+    "final_state": "streaming"
+  },
+  "switchover": {
+    "run_id": "20261204-033548",
+    "lost": 0,
+    "write_outage_seconds": 2.85,
+    "latency_ms_before": {
+      "n": 399,
+      "p50": 34.0,
+      "p99": 101.0,
+      "mean": 38.79
+    }
+  },
+  "disk": {
+    "host_used_bytes": 194722140160,
+    "host_size_bytes": 307108397056,
+    "host_used_ratio": 0.6340501986485677,
+    "ceph_raw_used_bytes": 49619255296,
+    "ceph_backup_stored_bytes": 16291128320
+  }
+}
