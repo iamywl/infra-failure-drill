@@ -233,6 +233,8 @@ def partition_lane():
     ff, rec = a["first_failure_offset"], a["recovered_offset"]
     f.rect(sx(0), ya - 12, sx(lo) - sx(0), 24, rx=0, sw=1.0, fill="#ffffff")
     f.text((sx(0) + sx(lo)) / 2, ya + 5, f"응답 · 대기 서버에 남음 {n_ack - n_lost}건", size=12)
+    seq(f, sx(0) + 16, ya + 30, 1)
+    seq(f, sx(lo), ya + 30, 2)
     f.rect(sx(lo), ya - 12, sx(ff) - sx(lo), 24, rx=0, sw=1.8, stroke=ORANGE, fill="#ffffff")
     f.text((sx(lo) + sx(ff)) / 2, ya + 5, f"{n_lost}건", size=12)
     dim(f, sx(0), sx(ff), ya - 26, f"응답 구간 {v1(ff)}초 · 응답받은 {n_ack}건")
@@ -241,6 +243,7 @@ def partition_lane():
     for t, l1, l2 in ((td["async"], f"+{v1(td['async'])} 물러나기 시작", "(etcd에 못 닿음)"),
                       (ta_new, f"+{v1(ta_new)} 승격", ""), (rec, f"+{v1(rec)} 다시 성공", "")):
         tick(f, sx(t), ya + 54, h=7)
+        seq(f, sx(t) - 22, ya + 58, {td["async"]: 3, ta_new: 4, rec: 5}[t])
         if "다시" in l1:
             f.text(sx(t) + 4, ya + 78, l1, size=12, anchor="start")
             continue
@@ -253,12 +256,14 @@ def partition_lane():
     yb = 392
     two(f, 70, yb + 4, "동기", "실행 060535")
     srec = s["recovered_offset"]
+    seq(f, sx(0) + 16, yb + 30, 6)
     f.rect(sx(0), yb - 12, sx(srec) - sx(0), 24, rx=0, sw=1.0, fill=FILL)
     f.text((sx(0) + sx(srec)) / 2, yb + 5,
            f"0초부터 응답 없음 · 쓰기 중단 {v1(s['write_outage_seconds'])}초 (첫 실패 → 다시 성공)", size=12)
     for t, l1, l2 in ((td["sync"], f"+{v1(td['sync'])} 물러나기 시작", "(etcd에 못 닿음)"),
                       (ts_new, f"+{v1(ts_new)} 승격", ""), (srec, f"+{v1(srec)} 다시 성공", "")):
         tick(f, sx(t), yb + 28, h=7)
+        seq(f, sx(t) - 22, yb + 32, {td["sync"]: 7, ts_new: 8, srec: 9}[t])
         if "다시" in l1:
             f.text(sx(t) + 4, yb + 68, l1, size=12, anchor="start")
             continue
@@ -369,6 +374,7 @@ def demote_clock():
         f.rect(sx(0), y + 8, sx(t_dem) - sx(0), 22, rx=0, sw=1.0, fill="#ffffff")
         f.text((sx(0) + sx(t_dem)) / 2, y + 24, "주 서버 · etcd에 닿지 않음", size=12)
         tick(f, sx(t_dem), y + 19, h=14)
+        seq(f, sx(t_dem) - 18, y - 4, 3 if rid.startswith("0524") else 7)
         f.text(sx(t_dem) + 6, y + 24, f"+{v1(t_dem)} 물러나기 시작", size=12, anchor="start")
         t5 = t503[rid]
         tick(f, sx(t5), y + 19, h=14)
@@ -380,6 +386,7 @@ def demote_clock():
         tick(f, sx(t_new), y + 67, h=14)
         f.rect(sx(t_new), y + 56, sx(tmax) - sx(t_new), 22, rx=0, sw=1.6, stroke=TEAL)
         f.text(sx(t_new) + 6, y + 72, f"+{v1(t_new)} 승격", size=12, anchor="start")
+        seq(f, sx(t_new) - 16, y + 67, 4 if rid.startswith("0524") else 8)
         # 아무도 쓰지 않는 틈
         gline(f, sx(t5), y + 34, sx(t5), y + 98)
         gline(f, sx(t_new), y + 82, sx(t_new), y + 98)
@@ -595,21 +602,20 @@ def rewind_gap():
     f._path([(xOff, yA - 12), (xOff, yA - 40), (xD5, yA - 40), (xD5, yA - 13)], False, 1.0, INK, arrow=True)
     seq(f, (xD5 + xOff) / 2 - 80, yA - 40, 1)
     f.text((xD5 + xOff) / 2 - 66, yA - 48, "8/D5까지 되감음", size=12, anchor="start")
-    # 2 8/BC 조각을 요청
+    # 요청(번호 없음: 발표 69장과 같게 1 되감음 · 2 없음 · 3 받음)
     f._path([(xD5, yA - 13), (xD5, yA - 64), (xBC, yA - 64), (xBC, yA - 13)], False, 1.0, INK, arrow=True)
-    seq(f, (xBC + xD5) / 2 - 70, yA - 64, 2)
-    f.text((xBC + xD5) / 2 - 56, yA - 72, "다시 켤 때 8/BC부터 요청", size=12, anchor="start")
-    # 3, 4 어디서 받나
+    f.text((xBC + xD5) / 2 - 90, yA - 72, "다시 켤 때 8/BC부터 요청", size=12, anchor="start")
+    # 2, 3 어디서 받나
     yb = 300
     f.rect(40, yb, 230, 52, rx=0, sw=1.6, stroke=ORANGE, fill="#ffffff")
     two(f, 155, yb + 26, "새 주 서버의 pg_wal", "8/BC 이미 지워짐")
     f.rect(330, yb, 230, 52, rx=0, sw=1.6, stroke=TEAL, fill="#ffffff")
     two(f, 445, yb + 26, "WAL-G 저장소", "8/BC 있음(db-1이 올림)")
     blocked(f, [(xBC, yA + 40), (xBC, yb)])
-    seq(f, xBC + 18, 250, 3)
+    seq(f, xBC + 18, 250, 2)
     f.text(xBC + 32, 254, "고치기 전: 없음", size=12, anchor="start")
     flow(f, [(445, yb), (xBC + 24, yA + 40)])
-    seq(f, 400, 262, 4)
+    seq(f, 400, 262, 3)
     f.text(414, 266, "고친 뒤: 받음", size=12, anchor="start")
     f.text(590, yb + 14, "고친 것: 대기 서버에도", size=12, anchor="start")
     f.text(590, yb + 32, "저장소를 읽는 길(restore_command)", size=12, anchor="start")
