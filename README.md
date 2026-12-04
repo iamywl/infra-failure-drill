@@ -9,7 +9,7 @@
 
 ![전체 구조](deliverables/figures/architecture.png)
 
-*전체 구조. 호스트 한 대 위의 VM 7대와 네트워크 둘. DB는 두 대(Patroni, 동기 복제)이고 앱은 로드밸런서의 5432를 거쳐 주 서버에 붙는다. 실선은 사용자 요청과 데이터, 점선은 제어·백업·수집이다. ① Terraform이 만들고 ② Ansible이 구성한다.*
+*전체 구조. 호스트 한 대 위의 VM 7대와 네트워크 둘. DB는 두 대(Patroni가 etcd 3대의 임대로 주 서버를 정함, 동기 복제 + 강등 허용)이고 앱은 로드밸런서의 5432를 거쳐 그때의 주 서버에 붙는다. 실선은 요청·데이터·명령이 가는 방향(지표·로그·백업 포함), 점선 끝의 ✕는 막힌 길이다. ① Terraform이 만들고 ② Ansible이 구성한다.*
 
 ## 무엇을 확인했나
 
@@ -23,7 +23,7 @@
 | 알림이 과하지 않은가 | 같은 장애에서 발생 통지 12건 → 6건, 원인 알림 누락 0건 | [5단계](docs/stages/05-alert-tuning.md) |
 | 설정이 몰래 바뀌면 아는가 | 손으로 바꾼 6건 중 5건을 드리프트 점검이 탐지. 놓친 1건의 이유를 확인 | [6단계](docs/stages/06-hardening.md) |
 | 패치할 때 서비스가 끊기는가 | 실제 보안 패치를 미리 비우고 올리면 2,409건 중 실패 0건. 재현 실행에서 그냥 재부팅하면 945건 중 58건 실패 | [7단계](docs/stages/07-rolling-patch.md) |
-| DB가 죽으면 넘어가는가, 그 대가는 | 주 서버를 끄면 손실 없이 34~36초에 대기 서버가 넘겨받음. 비동기는 고립 때 응답한 주문 83건을 잃어 동기 복제로 바꾸고 0건 확인(쓰기 중단 16.4 → 34.8초). 왕복 40ms면 동기 커밋 42ms. 각 1회 | [9단계](docs/stages/09-replication-failover.md) |
+| DB가 죽으면 넘어가는가, 그 대가는 | 주 서버를 끄면 손실 없이 대기 서버가 넘겨받음(쓰기 중단 34.3 · 36.2초, 첫 실패 → 다시 성공). 비동기는 주 서버 고립 때 응답한 주문 83건(352건 중)을 잃어 동기 복제 + 강등 허용으로 바꾸고 0건 확인(쓰기 중단 16.4 → 34.8초). 왕복 40ms면 동기 커밋 42ms. 각 1회 | [9단계](docs/stages/09-replication-failover.md) |
 
 ## 하다가 틀렸던 것
 
@@ -72,12 +72,12 @@ make alerts           # 울린 알림을 받은 시각과 함께 보기
 make down             # 전부 삭제
 ```
 
-장애를 내 보는 스크립트는 `chaos/`에 있다. **직접 따라 하며 재현하는 순서는 [USAGE.md](USAGE.md)**에 있다(명령, 걸리는 시간, 정상이면 보이는 것, 되돌리는 법).
+장애를 내 보는 스크립트는 `chaos/`에 있다. **직접 따라 하며 재현하는 순서는 [USAGE.md](USAGE.md)**에 있다(처음 한 시간 코스 그림, 명령, 걸리는 시간, 정상 출력 예시, 되돌리는 법).
 
 ## 문서
 
-- **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (초록, 배경 개념, 배경 지식 → 문제 인식 → 솔루션 → 평가의 순서, 참고 문헌, 부록. 도해 위주로 쓴 본문에 그림 116개, 세부 표와 설명은 부록 E)
-- 발표 자료: [deliverables/infra-failure-drill-slides.pptx](deliverables/infra-failure-drill-slides.pptx) (71장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
+- **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (초록, 배경 개념, 배경 지식 → 문제 인식 → 솔루션 → 평가의 순서, 참고 문헌, 부록. 도해 위주로 쓴 본문에 그림 126개, 세부 표와 설명은 부록 E)
+- 발표 자료: [deliverables/infra-failure-drill-slides.pptx](deliverables/infra-failure-drill-slides.pptx) (76장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
 - 단계별 기록: [docs/stages/](docs/stages/README.md)
 - 트러블슈팅: `docs/troubleshooting/`
 - 그림(생성 코드 포함): [docs/figures/](docs/figures/README.md)
@@ -88,8 +88,8 @@ make down             # 전부 삭제
 단계 문서마다 "한계와 확인하지 않은 것"이 있다. 큰 것만 적는다.
 
 - 호스트가 한 대다. 호스트가 죽으면 서비스, 백업, 관측이 함께 죽는다. DB는 두 대(12/4~)지만 저장소, 관측 서버, 로드밸런서는 각 한 대다.
-- 백업 사본은 Ceph 한 곳뿐이다. S3와 OpenSearch 통신에 TLS가 없다.
+- 백업 사본은 Ceph 한 곳뿐이다. S3와 OpenSearch 통신에 TLS가 없다. etcd와 Patroni REST(:8008)도 인증과 TLS가 없다(서비스 대역 안에서만 열림).
 - 알림은 파일에 기록될 뿐 사람에게 가지 않는다(`ti-obs-1`의 `/var/log/ti-alerts/alerts.log`, `make alerts`로 본다).
-- 빈 상태에서의 재현은 한 번 확인했다(12/2). `make down` 뒤 `make up`이 약 10분에 끝났고, 이어서 `make check`, `make drift`, `make restore-verify`, `make smoke`가 통과했다. 다만 첫 `make up`의 마지막 동작 확인은 한 항목이 실패했다. 수집기가 맨 마지막에 설치돼 첫 수집 전에 확인이 돌았기 때문이고, 그 항목이 최대 60초 기다리게 고쳤다. 고친 뒤의 빈 상태 재실행은 하지 않았다.
+- 빈 상태에서의 재현은 한 번 확인했다(12/2). `make down` 뒤 `make up`이 약 10분에 끝났고, 이어서 `make check`, `make drift`, `make restore-verify`, `make smoke`가 통과했다. 다만 첫 `make up`의 마지막 동작 확인은 한 항목이 실패했다. 수집기가 맨 마지막에 설치돼 첫 수집 전에 확인이 돌았기 때문이고, 그 항목이 최대 60초 기다리게 고쳤다. 고친 뒤의 빈 상태 재실행은 하지 않았다. DB 두 대(Patroni) 구성을 빈 상태에서 처음부터 만든 적도 아직 없다.
 - 구성하는 동안 수집기가 아직 없어 `TargetDown` 알림이 울린다(관측 서버가 수집기보다 먼저 올라온다).
 - 야간 자동 실행(복구 검증 04:30, 드리프트 점검 05:30 KST)은 12/2에 켰고 유닛을 손으로 한 번씩 돌려 성공을 확인했다. 예정 시각에 스스로 도는 것은 아직 보지 못했다.

@@ -164,7 +164,7 @@ DB 서버 자체가 죽으면 `PostgresDown`이 울리지 않았다. `ti_pg_up`�
 | Fluent Bit 5.2.1 | 5대 | systemd 저널, 감사 로그, Nginx 접근 로그(web), PostgreSQL 로그(db) → OpenSearch |
 | `backup/restore-verify.sh` | 호스트 | 복구 검증의 판정과 소요 시간을 VictoriaMetrics에 밀어 넣음 |
 
-12/1 시점의 값이다. 지금은 VM이 6대다(7단계에서 로드밸런서 추가).
+12/1 시점의 값이다. 지금은 VM이 7대다(7단계에서 로드밸런서, 12/4 9단계에서 ti-db-2 추가).
 
 **표. 12/1의 알림 규칙과 대기 시간(`for`)**
 
@@ -260,7 +260,7 @@ DB 서버 자체가 죽으면 `PostgresDown`이 울리지 않았다. `ti_pg_up`�
 
 ### A.6 12/2 감사 뒤 정정의 세부
 
-- 2절의 구성 표(A.1)는 12/1에 이 단계를 마친 시점의 값이다. 지금은 VM이 6대이고(로드밸런서 추가), 알림 규칙은 17개다.
+- 2절의 구성 표(A.1)는 12/1에 이 단계를 마친 시점의 값이다. 지금은 VM이 7대이고(로드밸런서, 12/4 ti-db-2 추가), 알림 규칙은 12/2에 17개였고 지금은 23개다(`observability/rules/ti.yml`의 `alert:` 수).
 - DB 서버 자체가 죽으면 `PostgresDown`이 울리지 않았다. `ti_pg_up`은 DB 서버 안의 수집기가 내므로 서버가 죽으면 0이 되지 않고 사라진다. 규칙이 DB 서버의 수집 상태(`up`)도 보게 고쳤다. DB VM의 전원을 끊는 훈련(`chaos/alert-drill.sh db-vm-down`)에서 고치기 전에는 `PostgresDown`이 오지 않고 발생 통지 3건, 고친 뒤에는 57.6초에 도착하고 발생 통지 2건이었다(`reports/alerts/20261202-014259-dbvm-before`, `-020041-dbvm-after-2`).
 - 백업 결과 지표가 없는 서버, 돌지 않거나 오류로 끝난 드리프트 점검을 알리는 규칙 셋을 넣었다(`BackupMetricMissing`, `DriftCheckStale`, `DriftCheckFailed`). 적재만 확인했고 실제로 울려 보지는 않았다.
 - Fluent Bit이 큰 묶음 응답을 실패로 처리해 같은 로그를 다시 보내고 있었다. 문서 ID를 내용에서 만들고 응답 버퍼를 키웠다. 적용 뒤 6대에서 해당 경고는 0건이다. 중복 문서 수를 전후로 세지는 않았다.

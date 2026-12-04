@@ -4,7 +4,7 @@
 
 | 구분 | 위치 | 쓰는 문서 | 수 |
 |---|---|---|---|
-| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md`), 레포 첫 화면(`README.md`) | 117 |
+| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md`), 레포 첫 화면(`README.md`), 사용 설명서(`USAGE.md`) | 130 |
 | 내부 문서용 | `docs/figures/internal/` | 단계 문서(`docs/stages/`), 트러블슈팅 기록(`docs/troubleshooting/`), 이 문서 | 105 |
 
 `gen_paper_figures.py`가 `paper_parts/part_*.py`의 함수로 배치를 정하고 [FigCraft](https://github.com/storytold/figcraft) CLI가 그린다.
@@ -34,7 +34,7 @@
 
 | 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
 |---|---|---|---|
-| [그림 1](internal/architecture.svg) | 구조도 | 호스트 1대 위의 VM 6대, 네트워크 2개, 운영 도구. 단계가 끝날 때마다 갱신한다 | 직접 다룬 환경과 본인의 역할 |
+| [그림 1](internal/architecture.svg) | 구조도 | 호스트 1대 위의 VM 7대(12/4 ti-db-2 추가), 네트워크 2개, 운영 도구. 단계가 끝날 때마다 갱신한다 | 직접 다룬 환경과 본인의 역할 |
 
 ## 1단계: 프로비저닝과 기본 구성
 
@@ -55,10 +55,10 @@
 | 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
 |---|---|---|---|
 | [그림 8](internal/backup-flow.svg) | 데이터 흐름 | DB와 설정 파일이 암호화돼 Ceph S3에 3중 복제로 저장되는 경로 | 직접 다룬 환경, 각 도구로 무엇을 해결했는지 |
-| [그림 9](internal/backup-schedule.svg) | 일정표 | 하루 백업 일정과 보관 정책 | 반복 업무를 발견하고 개선한 사례 |
+| [그림 9](internal/backup-schedule.svg) | 일정표 | 하루 백업 일정과 보관 정책(12/1~12/3 정책. 12/4 변경은 그림 39) | 반복 업무를 발견하고 개선한 사례 |
 | [그림 10](internal/backup-sequence.svg) | 순서도(시퀀스) | DB 백업 한 번의 실행 순서와 실패 흐름 | 어느 수준까지 직접 다뤘는지 |
 | [그림 11](internal/storage-decision.svg) | 의사결정 흐름 | MinIO 중단을 발견하고 Ceph로 교체한 과정 | 처음 접한 기술을 학습하고 적용한 과정 |
-| [그림 39](internal/pr-backup-events.svg) | 도해 | 백업의 이벤트 → 처리 → 저장(현재 값) | — |
+| [그림 39](internal/r5b-backup-events.svg) | 도해 | 백업의 이벤트 → 처리 → 저장(12/4 정책: 일요일 전체, 월~토 변경분, 2개 보관) | — |
 | [그림 40](internal/ev-bucket-isolation.svg) | 도해 | 계정별 버킷 접근 | — |
 | [그림 41](internal/st12-backup-decisions.svg) | 도해 | 2단계의 설계 결정 | — |
 | [그림 42](internal/st12-backup-checks.svg) | 도해 | 2단계 검증이 닿은 곳(12/1, VM 5대) | — |
@@ -170,6 +170,25 @@ h~k는 흐름 글자다. 작업 이름(스크립트 · 결과 파일의 제목)�
 | [그림 93](internal/s8-a-result.svg) | 측정값(구역별 막대) | i: 응답받은 주문이 1차·2차 복구 뒤 남은 수(지정 · 대조 실행) | 어느 수준까지 직접 다뤘는지 |
 | [그림 94](internal/s8-b-result.svg) | 측정값(실행별 구간) | j: 1차 복구 시작부터 최종 쓰기 가능까지(자동 6회, 멈춤 기준 = 차단 → PG 내려감) | 장애나 기술적 문제를 해결한 경험 |
 | [그림 95](internal/s8-c-result.svg) | 측정값(경우별 막대) | k: 경우 8개(k1~k6 = 결과 파일 c1~c6, r1·r2)의 복원 시간과 결과 | 시행착오에서 배운 것 |
+
+## 9단계: 복제와 자동 전환, 데이터 규모
+
+9단계 실험은 낱말 이름(쓰기 비용, 주 서버 꺼짐, 대기 서버 꺼짐, 주 서버 고립, Patroni 멈춤, 패킷 손실 40%)으로 쓴다. 스크립트 안의 코드 T1~T5와의 대응은 9단계 문서 부록 표의 "스크립트 코드" 열에만 있다. 96~102는 `paper_parts/part_s9.py`가 처음 그렸고, 5회차에 `part_r5b.py`가 s9-cluster·s9-failover·s9-write-cost·s9-policy·s9-rewind-gap을 같은 이름으로 바꿔 그린다(검은 원 차례, 낱말 이름, 주황 글씨 정리). 103~106은 `part_r5b.py`, 107은 `part_r5c.py`다.
+
+| 그림 | 종류 | 보여주는 것 | 공고의 이력서 가이드 항목 |
+|---|---|---|---|
+| [그림 96](internal/s9-cluster.svg) | 구조도 | DB 두 대, Patroni, etcd 3대, HAProxy :5432와 주고받는 차례(검은 원 1~7) | 직접 다룬 환경과 본인의 역할 |
+| [그림 97](internal/s9-policy.svg) | 의사결정 흐름 | 측정 → 판단 → 정한 것(동기 + 강등 허용, TTL 30) | 기술을 선택한 이유 |
+| [그림 98](internal/s9-size-curve.svg) | 측정값(막대) | 데이터 크기(1.2 · 5.4GB)별 백업 · 복원 · 재복제 · 전환 시간 | 어느 수준까지 직접 다뤘는지 |
+| [그림 99](internal/s9-disk.svg) | 측정값 | 호스트 디스크 사용량과 정리 | 장애나 기술적 문제를 해결한 경험 |
+| [그림 100](internal/s9-write-cost.svg) | 측정값(막대) | 쓰기 비용: 복제 방식 × 왕복 지연의 커밋 지연과 처리량 | 기술을 선택한 이유 |
+| [그림 101](internal/s9-failover.svg) | 측정값(막대) | 장애 실험 10회의 쓰기 중단(첫 실패 → 다시 성공)과 손실 | 어느 수준까지 직접 다뤘는지 |
+| [그림 102](internal/s9-rewind-gap.svg) | 도해 | 트러블슈팅 018: 되감은 지점의 WAL이 저장소에만 있음 | 장애나 기술적 문제를 해결한 경험 |
+| [그림 103](internal/r5b-lease.svg) | 개념도 | 임대 = 주 서버 열쇠(10초마다 연장, TTL 30), etcd 3대 과반수 | 직접 다룬 환경과 본인의 역할 |
+| [그림 104](internal/r5b-sync-degrade.svg) | 도해 | 동기의 강등 허용과 엄격(대기 서버 꺼짐 43.5 · 88.0초, 고립 34.8초) | 기술을 선택한 이유 |
+| [그림 105](internal/r5b-failover-lane.svg) | 흐름도(스윔레인) | 주 서버 꺼짐: 열쇠 만료 → 승격 → 로드밸런서 전환(`050827`) | 장애나 기술적 문제를 해결한 경험 |
+| [그림 106](internal/r5b-partition-lane.svg) | 흐름도(스윔레인) | 주 서버 고립: 비동기(응답 17.6초, 352건 중 83건 손실, 쓰기 중단 16.4초)와 동기(손실 0, 34.8초) | 장애나 기술적 문제를 해결한 경험 |
+| [그림 107](internal/r5c-drill-cuts.svg) | 도해 | 실험마다 끊는 곳(전원, 방화벽, Patroni 멈춤, 패킷 손실) | 어느 수준까지 직접 다뤘는지 |
 
 ## 트러블슈팅 기록
 
@@ -342,7 +361,26 @@ h~k는 흐름 글자다. 작업 이름(스크립트 · 결과 파일의 제목)�
 - **그림 94** 읽는 값: 자동 여섯 실행의 `events.jsonl`(`attempt1_start`, `cut`, `attempt1_end`, `attempt2_start`)과 `result.json`(`seconds_cut_to_postmaster_gone`, `seconds_cut_to_attempt_end`, `seconds_cut_to_writable`, `seconds_start_to_writable`, `seconds_attempt1_start_to_final_writable`, 손실). 멈춤의 기준점은 차단 → PG 내려감이고, 플레이북 끝은 "플레이북 끝 기준" 꼬리표를 단다. 수동 실행 `032636`은 시각을 자동으로 기록하지 않아 막대에 넣지 않고 그래프 아래 † 상자에 둔다. 고치기 전 SIGTERM 실행의 합계는 결과 파일의 446.5초다.
 - **그림 95** 읽는 값: `key-rotation/*/case-*.json`의 `restore_seconds`, `matches_expected`, `writable`, `fetch.exit_code`, `restored.total_rows`. 경우 설명 문구는 적어 둔 값이다. 경우 이름 k1~k6은 결과 파일 c1~c6이다.
 
+### 9단계
+
+- **그림 96~102** 근거는 `paper_parts/part_s9.py`와 `part_r5b.py` 머리말에 있다. 장애 실험 값은 `docs/reports/replication/<실행 ID>-<모드>/result.json`을 소수 첫째 자리(`f"{x:.1f}"`)로 적는다(24.25 → 24.2, 88.05 → 88.0, 34.75 → 34.8).
+- **그림 103~106** 근거는 `part_r5b.py` 머리말. 비동기 고립의 352건 · 83건은 `20261204-052428-partition`의 `loadgen.jsonl`과 `present-items.txt` 대조, +17.6초는 옛 주 서버 Patroni 로그("demoting self because DCS is not accessible")다. "강등은 etcd 기록이 필요"는 Patroni 동작 설명 기준이고 로그로 확인하지 않았다.
+- **그림 107** 읽는 값 없음. `chaos/failover-drill.sh` 125~141행에서 모드마다 거는 장애를 옮겼다(고립 = 131~135행의 iptables: 대기 서버 전체와 관측 서버 etcd 2379·2380만 막음).
+
+## 사용 설명서(USAGE.md)의 그림
+
+공개 문서용으로 그린다(`deliverables/figures/`). `part_r5c.py`가 그린다. 읽는 값이 없다.
+
+| 그림 | 보여주는 것 |
+|---|---|
+| `r5c-usage-route` | 처음 한 시간 코스: 준비 → 5분 점검 → 복원 검증 → 계획된 전환 → ⚠ 고립(비동기) → ⚠ 고립(동기) → 되돌리기 → 끝 확인. 검은 원 차례, 시간은 어림값 |
+| `r5c-drill-cuts` | 실험마다 끊는 곳(9단계 그림 107과 같음) |
+| `r5c-grafana-tunnel` | Grafana를 보는 길: 브라우저가 있는 기계 → `ssh -L` → 서버 → ti-obs-1:3000 |
+| `s9-cluster` | 9단계 클러스터(그림 96과 같음) |
+
 ## 보고서에만 있는 그림과 양식
+
+- 5회차(12/4)에 보고서 그림을 `part_r5a.py`(r5a-, 초록~2.3절: 개념 지도, 동기와 비동기, 도구 범위, SSH 역방향, 역할 이름, 도구 지도, 실험 환경)와 `part_r5b.py`(r5b-, 3장~부록: 임대, 장애 전환 흐름, 고립 흐름, 강등, 복구 범위, 복원 격리, 백업 이벤트)로 다시 그렸다. 목록과 근거는 두 파일의 머리말에 있다.
 
 - `part_g.py`의 두 장(`network-topology`, `traffic-flows`)은 단계 문서에 없던 그림이다(paper.md 4.1절). 주소, 스위치 이름, 포트는 12/2에 호스트(`virsh net-dumpxml`, `ip addr`, `nft list ruleset`)와 각 VM(`ufw status`, `ss -ltn`)에서 조회한 값이다.
 - `part_h.py`는 전체 구조, `part_i.py`는 배경 개념 7장을 그린다(한 단 폭 400인 그림이 있다).
