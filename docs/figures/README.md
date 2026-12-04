@@ -4,7 +4,7 @@
 
 | 구분 | 위치 | 쓰는 문서 | 수 |
 |---|---|---|---|
-| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md`), 레포 첫 화면(`README.md`), 사용 설명서(`USAGE.md`) | 133 |
+| 공개 문서용 | `deliverables/figures/` | 보고서(`docs/paper.md`), 레포 첫 화면(`README.md`), 사용 설명서(`USAGE.md`) | 130 |
 | 내부 문서용 | `docs/figures/internal/` | 단계 문서(`docs/stages/`), 트러블슈팅 기록(`docs/troubleshooting/`), 이 문서 | 105 |
 
 `gen_paper_figures.py`가 `paper_parts/part_*.py`의 함수로 배치를 정하고 [FigCraft](https://github.com/storytold/figcraft) CLI가 그린다.

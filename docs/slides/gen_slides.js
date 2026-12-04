@@ -1194,9 +1194,9 @@ const LANES = ["사용자", "로드밸런서", "웹", "DB", "백업 도구", "�
 const SW = { lw: 1.25, hy: 2.0, hh: 0.3, ly: 2.33, ty: 5.78, gc: 0.18, ch: 0.32, opx: 0.12, ky1: 6.32, ky2: 6.56 }; // 4회차: 미니 지도에 차례 숫자 줄을 넣어 아래로 내렸다
 SW.cx0 = M + SW.lw + 0.1; SW.p = (SW.ty - 0.04 - SW.opx - SW.ly) / LANES.length;
 // 차례 번호: 진회색 원 안의 숫자(14pt)
-function orderBadge(cx, cy, n) {
+function orderBadge(cx, cy, n, fill) {
   const d = 0.3;
-  cur.addShape(pres.ShapeType.ellipse, { x: cx - d / 2, y: cy - d / 2, w: d, h: d, fill: { color: THEME.colors.dk2 }, line: { type: "none" }, objectName: `order-${++seq}` });
+  cur.addShape(pres.ShapeType.ellipse, { x: cx - d / 2, y: cy - d / 2, w: d, h: d, fill: { color: fill || THEME.colors.dk2 }, line: { type: "none" }, objectName: `order-${++seq}` });
   cur.addText(String(n), { isTextBox: true, x: cx - d / 2 - 0.05, y: cy - d / 2, w: d + 0.1, h: d, margin: 0, align: "center", valign: "middle", fontSize: 14, bold: true, color: C.background1, objectName: `order-text-${seq}` });
 }
 // 오른쪽 위 범례: 칸 색과 차례 번호. order: false면 차례 번호를 뺀다(차례가 없는 장).
@@ -2812,6 +2812,14 @@ const del9 = readJson("chaos/20261204-035646-accidental-delete/result.json");
 const del9Replica = Number(fs.readFileSync(path.join(REPORTS, "chaos/20261204-035646-accidental-delete/replica-after-delete.txt"), "utf8").trim().split(/\s+/).pop());
 if (del9Replica !== 322 || del9.lost_acked_orders !== 0) throw new Error("9단계 삭제 실험 결과가 예상과 다르다");
 // 고립(비동기)에서 0 ~ 강등 사이에 응답받은 주문 수(loadgen.jsonl, 장애 시각 기준). 사라진 83건은 그 끝부분이다.
+// 7회차: 새 주 서버가 DB 입구(HAProxy)에서 무게 2가 된 시각(probe.tsv) − 장애 시각. 비동기 +30.6, 동기 +32.5.
+const inletAt = (id, r) => {
+  const rows = fs.readFileSync(path.join(REPORTS, `replication/20261204-${id}/probe.tsv`), "utf8").split("\n").filter(Boolean).map((l) => l.split("\t"));
+  const re = new RegExp(`${r.conditions.final_primary}=2`);
+  return Number(rows.find((q) => Number(q[0]) >= r.events.t_fault && re.test(q[3]))[0]) - r.events.t_fault;
+};
+const inA = inletAt("052428-partition", f9.partA), inS = inletAt("060535-partition", f9.partS);
+if (f1(inA) !== "30.6" || f1(inS) !== "32.5") throw new Error(`고립 실험의 입구 반영 시각이 예상과 다르다: ${inA}, ${inS}`);
 const part9 = (() => {
   const d = "replication/20261204-052428-partition", tf = f9.partA.events.t_fault, cut = tf + f9.partA.first_failure_offset;
   const present = new Set(fs.readFileSync(path.join(REPORTS, d, "present-items.txt"), "utf8").split(/\s+/).filter(Boolean));
@@ -2888,7 +2896,9 @@ content("DB 두 대: 구성",
   + "두 DB의 Patroni는 etcd 3대 모두와 이야기한다(묶음 테두리로 그렸다). 주 서버 Patroni는 열쇠를 10초마다 연장하고, 대기 서버 Patroni는 지켜보다가 30초(TTL) 동안 연장이 없으면 자기 DB를 승격시킨다(대기 서버 안의 '승격' 화살표, 회색 꼬리표가 규칙). "
   + "복제는 12/4부터 동기(대기 서버가 받아 적은 뒤 응답) + 강등 허용이다(→ 고립 · 상태도 장). WAL 보관은 주 서버가 WAL-G 저장소로 하고, 보관 위치가 하나라 어느 쪽이 주 서버여도 백업 이력이 이어진다. 대기 서버도 스트리밍으로 못 받은 WAL을 그 저장소에서 받는다(→ 되붙기 장. 보고서 그림 115의 7번이고 이 장에는 그리지 않았다). 검은 원의 번호는 보고서 그림 115와 같다: 1 앱의 쓰기, 2 HAProxy의 /primary 점검, 3 주 서버로만 쓰기, 4 열쇠 연장, 5 복제, 6 WAL 보관. "
   + `기존 DB는 지우지 않고 Patroni가 넘겨받았다(타임라인 TL 15 → 16(12/4 넘겨받기, 근거 023804-switchover/patroni-before.json TL 16 · 트러블슈팅 016). 25장의 TL 16(12/1)과는 다른 일이다. ${TL_TAG}). 데이터는 9.5MB에서 5GB(2,600만 행)로 키웠다. `
-  + "한계 상자: etcd와 Patroni REST에는 인증도 TLS도 없다. DB 5432는 SCRAM 비밀번호 인증이고 서버 인증서는 자체 서명이다(ansible/roles/postgresql/templates/pg_hba.conf.j2, postgresql.base.conf.j2 ssl = on · snakeoil). 앱 접속 문자열에 인증서 검증 설정이 없고 TLS가 실제로 쓰이는지는 확인하지 않았다(ansible/roles/etcd/tasks/main.yml 2~3행, ansible/roles/patroni/templates/config.yml.j2 9행 listen 0.0.0.0:8008). 서비스망 안에서만 열고, ufw로 etcd(2379~2380)는 구성원끼리만, :8008은 로드밸런서·관측·DB 서버에서만 받는다(etcd tasks 32~38행, patroni tasks 63~70행). 관측 서버가 과반수의 한 표라 관측 서버가 뚫리면 장부도 흔들린다. 상세: docs/stages/09-replication-failover.md, 보고서 5.13절.");
+  + "한계 상자: etcd와 Patroni REST에는 인증도 TLS도 없다. DB 5432는 SCRAM 비밀번호 인증이고 서버 인증서는 자체 서명이다(ansible/roles/postgresql/templates/pg_hba.conf.j2, postgresql.base.conf.j2 ssl = on · snakeoil). 앱 접속 문자열에 인증서 검증 설정이 없고 TLS가 실제로 쓰이는지는 확인하지 않았다(ansible/roles/etcd/tasks/main.yml 2~3행, ansible/roles/patroni/templates/config.yml.j2 9행 listen 0.0.0.0:8008). 서비스망 안에서만 열고, ufw로 etcd(2379~2380)는 구성원끼리만, :8008은 로드밸런서·관측·DB 서버에서만 받는다(etcd tasks 32~38행, patroni tasks 63~70행). 관측 서버가 과반수의 한 표라 관측 서버가 뚫리면 장부도 흔들린다. "
+  + "7회차 풀이: 503·200은 웹의 응답 번호로, /primary에 대기 서버는 503(주 서버 아님), 주 서버는 200(주 서버임)으로 답한다. SCRAM은 비밀번호를 그대로 보내지 않고 알고 있음을 증명하는 로그인 방식이다. 자체 서명 인증서는 공인 기관이 아니라 서버가 스스로 서명한 인증서라 상대가 진짜인지 검증하기 어렵다. 평문은 암호화 없이 그대로 오가는 통신이라 길목에서 가로채면 읽힌다. 과반수는 3대 중 2대다. "
+  + "한계 상자는 둘로 갈린다: DB 5432는 인증이 있고 암호화는 확인하지 않았다(주황), etcd 2379·2380과 REST 8008은 인증도 암호화도 없다. 둘을 한 덩어리로 읽지 않는다. 검은 원 1~3은 쓰기 요청 하나가 거치는 차례이고, 회색 원 4~6(열쇠 연장·복제·WAL 보관)은 요청과 상관없이 늘 도는 일이라 순서가 아니다. 보고서 그림 115에는 7번(대기 서버가 저장소에서 WAL 받기)이 더 있다. 신뢰 경계를 공격자 위치 × 포트 표 그림으로 보이는 일은 남은 것이다. 상세: docs/stages/09-replication-failover.md, 보고서 5.13절.");
 {
   const ry = Y0, rh = 0.8, zx2 = M + 2.2, zw = 3.3, zx1 = zx2 + zw + 0.55, zy = ry + rh + 0.6, zh = 2.15;
   node(M, ry, 1.75, rh, "웹 서버 2대", "앱", { titlePt: 15, subPt: 13 });
@@ -2905,8 +2915,8 @@ content("DB 두 대: 구성",
   node(zx1 + 0.15, ay, bw, ph, "열쇠 연장", "Patroni :8008", { titlePt: 14, subPt: 12 });
   arrow(zx2 + 0.75, ay, zx2 + 0.75, py + ph, "승격 · 30초 연장 없으면", { labelW: 2.45 });
   // DB 입구 → 두 DB(/primary 점검), 쓰기는 주 서버만
-  arrow(zx2 + zw - 0.5, ry + rh, zx2 + zw - 0.5, zy, "503 = 대기", { conn: true, left: true, labelW: 1.1 });
-  arrow(zx1 + zw - 1.0, ry + rh, zx1 + zw - 1.0, zy, "200 = 주 서버", { conn: true, left: true, labelW: 1.3 });
+  arrow(zx2 + zw - 0.5, ry + rh, zx2 + zw - 0.5, zy, "대기 서버 답 503", { conn: true, left: true, labelW: 1.6 });
+  arrow(zx1 + zw - 1.0, ry + rh, zx1 + zw - 1.0, zy, "주 서버 답 200", { conn: true, left: true, labelW: 1.4 });
   arrow(zx1 + zw - 0.3, ry + rh, zx1 + zw - 0.3, py, "쓰기", { labelW: 0.55 });
   arrow(zx1 + 0.15, py + ph / 2, zx2 + 0.15 + bw, py + ph / 2, "복제");
   // WAL 보관
@@ -2915,21 +2925,37 @@ content("DB 두 대: 구성",
   arrow(zx1 + 0.15 + bw, py + ph / 2, sx, py + ph / 2, "보관", { below: true, lx: zx1 + zw, lw: sx - zx1 - zw });
   // etcd 3대(묶음)
   const ey = zy + zh + 0.55, eh = YB - ey;
-  zone(zx2, ey, zx1 + zw - zx2, eh, "열쇠 장부 · etcd 3대 · 2대가 같으면 확정", { pt: 13 });
+  zone(zx2, ey, zx1 + zw - zx2, eh, "열쇠 장부 · etcd 3대 · 3대 중 2대가 같으면 확정", { pt: 13 });
   const ew = (zx1 + zw - zx2 - 0.3 - 0.3) / 3;
   ["db-1", "db-2", "obs"].forEach((n, i) => node(zx2 + 0.15 + i * (ew + 0.15), ey + 0.4, ew, eh - 0.5, `etcd · ${n}`, null, { titlePt: 13 }));
   arrow(zx2 + 1.9, ay + ph, zx2 + 1.9, ey, "지켜봄", { conn: true, labelW: 0.8 });
   arrow(zx1 + 1.6, ay + ph, zx1 + 1.6, ey, "연장 10초", { labelW: 1.0 });
-  limBox(sx, ay, swd, YB - ay, "한계\netcd 2379·2380\nREST 8008\n인증 없음 · 평문\nDB 5432: SCRAM 비밀번호\n자체 서명 인증서\n관측 서버 = 과반수 한 표\nufw: 구성원 · LB · 관측만", 12);
+  // 7회차: 한계 상자를 5432(인증 있음 · 암호화 확인 안 함)와 etcd·REST(인증 없음 · 평문)로 갈라 쓴다.
+  {
+    const ly = ay - 0.12, lh = YB - ly;
+    box(sx, ly, swd, lh, C.background1, { line: THEME.colors.accent1, lineW: 1.5 });
+    const B = (t, o = {}) => ({ text: t, options: { bold: true, fontSize: 13, color: C.text1, ...o } });
+    cur.addText([B("한계", { breakLine: true, color: C.accent3 }),
+      B("DB 5432", { breakLine: true }), B("인증 있음 (SCRAM)", { breakLine: true }), B("암호화 확인 안 함", { breakLine: true, color: THEME.colors.accent1 }),
+      B("etcd 2379·2380", { breakLine: true }), B("REST 8008", { breakLine: true }), B("인증 없음 · 평문", { breakLine: true }), B("(가로채면 읽힘)", { breakLine: true, bold: false }),
+      B("관측 서버 = 한 표", { breakLine: true }), B("ufw: 구성원 · LB만")],
+      { isTextBox: true, x: sx + 0.1, y: ly, w: swd - 0.2, h: lh, margin: 0, valign: "middle", align: "left", objectName: `lim-${++seq}` });
+    if (need("인증 없음 · 평문(가로채면 읽힘)", swd - 0.2, 13) > 2 * em(13) * 1.3 + 0.01) fail("한계 상자 줄바꿈");
+    if (10 * em(13) * 1.3 > lh) fail(`62장 한계 상자가 넘친다: ${(10 * em(13) * 1.3).toFixed(2)} > ${lh.toFixed(2)}`);
+  }
   arrowKey(M, zy + 0.2, true);
+  orderBadge(M + 0.2, zy + 1.3, 1);
+  txt("1~3 요청 차례", { x: M + 0.45, y: zy + 1.15, w: 1.5, h: 0.3, fontSize: 12, valign: "middle", color: C.accent3 });
+  orderBadge(M + 0.2, zy + 1.7, 4, THEME.colors.accent3);
+  txt("4~6 늘 도는 일", { x: M + 0.45, y: zy + 1.55, w: 2.0, h: 0.3, fontSize: 12, valign: "middle", color: C.accent3 });
   // 7회차: 차례는 보고서 그림 115와 같은 번호(1 쓰기 2 점검 3 쓰기 보냄 4 열쇠 연장 5 복제 6 WAL 보관). 7(대기 서버가 저장소에서 WAL 받기)은 이 장에 그리지 않고 노트에만 둔다.
   const mid = (ry + rh + zy) / 2;
   orderBadge(M + 2.0, ry + rh / 2 + 0.32, 1);
   orderBadge(6.5, mid, 2);
   orderBadge(zx1 + zw - 0.3 - 0.3, mid, 3);
-  orderBadge(zx1 + 1.6 - 0.3, ay + ph + 0.4, 4);
-  orderBadge((zx1 + zx2 + zw) / 2, py + ph / 2 + 0.3, 5);
-  orderBadge(zx1 + zw + 0.2, py + ph / 2 - 0.38, 6);
+  orderBadge(zx1 + 1.6 - 0.3, ay + ph + 0.4, 4, THEME.colors.accent3);
+  orderBadge((zx1 + zx2 + zw) / 2, py + ph / 2 + 0.3, 5, THEME.colors.accent3);
+  orderBadge(zx1 + zw + 0.2, py + ph / 2 - 0.38, 6, THEME.colors.accent3);
 }
 
 // 6회차 약속 3: 주 서버 꺼짐(050827)의 차례는 보고서 r5b-failover-lane과 같은 1~5. etcd 기다림은 번호 없는 회색 띠.
@@ -3040,19 +3066,19 @@ function tradeDots(x, y, w, h) {
   box(x, y, w, h, C.background1, { line: "E5E7EB", lineW: 0.75 });
   txt("주 서버 고립 · 맞바꿈", { x: x + 0.12, y: y + 0.06, w: w - 0.24, h: 0.3, fontSize: 13, bold: true, color: C.text1 });
   txt("잃은 주문 (건) ↑", { x: x + 0.12, y: y + 0.4, w: w - 0.24, h: 0.26, fontSize: 12, color: C.accent3 });
-  const px0 = x + 0.55, px1 = x + w - 0.25, py0 = y + 0.85, py1 = y + h - 1.75, xmax = 40, ymax = 100;
+  const px0 = x + 0.55, px1 = x + w - 0.25, py0 = y + 0.85, py1 = y + h - 1.95, xmax = 40, ymax = 100;
   const PX = (v) => px0 + (v / xmax) * (px1 - px0), PY = (v) => py1 - (v / ymax) * (py1 - py0);
   seg(px0, py0 - 0.05, px0, py1, { width: 1 }); seg(px0, py1, px1, py1, { width: 1 });
   [0, 20, 40].forEach((t) => { seg(PX(t), py1, PX(t), py1 + 0.06, { width: 1 }); txt(String(t), { x: PX(t) - 0.25, y: py1 + 0.06, w: 0.5, h: 0.22, fontSize: 12, align: "center", color: C.accent3 }); });
   [0, 50, 100].forEach((v) => { seg(px0 - 0.06, PY(v), px0, PY(v), { width: 1 }); txt(String(v), { x: px0 - 0.5, y: PY(v) - 0.11, w: 0.4, h: 0.22, fontSize: 12, align: "right", color: C.accent3 }); });
-  txt("쓰기 중단 (초) →", { x: px0, y: py1 + 0.3, w: px1 - px0, h: 0.26, fontSize: 12, align: "right", color: C.accent3 });
+  txt("쓰기 중단(초) = 첫 실패 → 다시 성공 · 장애 0초 기준 아님 →", { x: x + 0.12, y: py1 + 0.3, w: w - 0.24, h: 0.46, fontSize: 12, align: "right", color: C.accent3 });
   const A = f9.partA, S = f9.partS, d = 0.24;
   dotAt(PX(A.write_outage_seconds), PY(A.lost), d, THEME.colors.lt1, THEME.colors.accent1);
   cur.addShape(pres.ShapeType.ellipse, { x: PX(A.write_outage_seconds) - d / 2, y: PY(A.lost) - d / 2, w: d, h: d, fill: { type: "none" }, line: { color: THEME.colors.accent1, width: 2.5 }, objectName: `dot-${++seq}` });
   txt(`비동기 ${f1(A.write_outage_seconds)}초 · ${A.lost}건`, { x: px0 + 0.1, y: PY(A.lost) + 0.16, w: px1 - px0 - 0.1, h: 0.28, fontSize: 12, bold: true, color: C.text1 });
   dotAt(PX(S.write_outage_seconds), PY(S.lost), d, THEME.colors.accent2, THEME.colors.accent2);
   txt(`동기 ${f1(S.write_outage_seconds)}초 · ${S.lost}건`, { x: px0 + 0.1, y: PY(S.lost) - 0.42, w: px1 - px0 - 0.1, h: 0.28, fontSize: 12, bold: true, align: "right", color: C.text1 });
-  const ty = py1 + 0.62;
+  const ty = py1 + 0.82;
   txt(`짧은 중단 + 손실 ${A.lost}\n↔ 긴 중단 + 손실 ${S.lost}`, { x: x + 0.12, y: ty, w: w - 0.24, h: 0.5, fontSize: 12, bold: true, align: "center", valign: "middle", color: C.text1 });
   chip(x + 0.12, ty + 0.55, w - 0.24, y + h - ty - 0.67, "운영은 동기", "ok", { pt: 13 });
 }
@@ -3101,7 +3127,7 @@ content("장애 아홉 가지 + 정책 적용 뒤 재실험 1",
   txt("TTL 30초", { x: X(30) - 0.5, y: top - 0.3, w: 1.0, h: 0.26, fontSize: 12, align: "center", color: C.accent3 });
   [0, 15, 30, 45, 60, 75, 90].forEach((v) => { seg(X(v), yEnd, X(v), yEnd + 0.07, { width: 1 }); txt(String(v), { x: X(v) - 0.3, y: yEnd + 0.07, w: 0.6, h: 0.24, fontSize: 12, align: "center", color: C.accent3 }); });
   txt("쓰기 중단 (초) = 첫 실패 → 다시 성공 · 초당 20건 · 각 1회", { x: x0 - 1.2, y: yEnd + 0.33, w: 6.3, h: 0.28, fontSize: 13, bold: true, color: C.text1 });
-  refBox(DOT_X, yEnd + 0.08, W - M - DOT_X, 0.62, `† DB 한 대 때 디스크 손실 복구\n${range([...chaos.s60, ...chaos.s10].map((r) => r.measured_rto_seconds))}초 (사람이 바로 시작)`, 12);
+  refBox(DOT_X, yEnd + 0.08, W - M - DOT_X, 0.8, `† ${range([...chaos.s60, ...chaos.s10].map((r) => r.measured_rto_seconds))}초 = DB 한 대 때 디스크 손실 복구 값(다른 실험, 사람이 바로 시작)`, 12);
   tradeDots(DOT_X, top - 0.05, W - M - DOT_X, yEnd - 0.1 - top);
   // 범례와 † 참고
   const ky = YB - 0.48;
@@ -3142,13 +3168,14 @@ content("주 서버 고립: 비동기 대 동기",
   + `2 +${f1(part9.lostFrom)}초부터 응답받은 주문이 사라졌다. 응답받고 사라진 주문 ${f9.partA.lost}건은 모두 +${f1(part9.lostFrom)}~+${f1(part9.lostTo)}초에 응답받은 것이다(present-items.txt 대조). 그래서 사용자 줄을 ${part9.acked - f9.partA.lost} 남음 | ${f9.partA.lost} 사라짐 두 칸으로 나눴다. `
   + `3 +${f1(dmA)}초 옛 주 서버가 etcd에 닿지 못해 물러나기 시작했다(Patroni 로그 14:25:20.256 'demoting self because DCS is not accessible and I was a leader', 장애 14:25:02.67 KST). 이 시각이 첫 실패와 같다. `
   + `4 +${f1(ev9(f9.partA, "t_new_primary"))}초 대기 서버 승격, 5 +${f1(f9.partA.recovered_offset)}초 다시 성공. 그래서 쓰기 중단(첫 실패 → 다시 성공)은 ${sec1(f9.partA.write_outage_seconds)}로 짧다. `
-  + "앞쪽(0~13.5초) 주문이 살아남은 까닭은 확인하지 않았다(화면의 주황 '추정'). 추정: 주 서버가 WAL-G 저장소로 최소 10초마다 WAL을 계속 올렸고 대기 서버가 restore_command로 그것을 받았다. "
-  + `동기(060535): 6 고립 즉시 대기 서버의 확인을 못 받아 쓰기에 응답하지 않는다(첫 실패 ${f1(f9.partS.first_failure_offset)}초). 7 +${f1(dmS)}초 옛 주 서버가 물러나기 시작(Patroni 로그 15:06:28.488 'demoting self'), 8 +${f1(ev9(f9.partS, "t_new_primary"))}초 승격, 9 +${f1(f9.partS.recovered_offset)}초 다시 성공. 쓰기 중단 ${sec1(f9.partS.write_outage_seconds)}, 손실 0건. `
+  + "앞쪽(0~13.5초) 주문이 살아남은 까닭은 확인하지 않았다(화면의 주황 '추정'). 추정: 주 서버가 WAL-G 저장소로 최소 10초마다 WAL을 계속 올렸고 대기 서버가 restore_command로 그것을 받았다(WAL이 저장소로 가는 길은 'WAL의 일생' 장). 화면의 주황 추정은 269건이 남은 까닭이다. 269건이 남았다는 수는 측정이고(응답 352 − 사라짐 83), 까닭만 추정이다. "
+  + `7회차 읽는 법: 사용자 줄은 응답 0~${f1(f9.partA.first_failure_offset)}초(끝 ${f9.partA.lost}건 무효, 청록)와 실패 ${f1(f9.partA.first_failure_offset)}~${f1(f9.partA.recovered_offset)}초(회색)의 두 색이고, 괄호의 중단 ${f1(f9.partA.write_outage_seconds)}초는 뒤쪽 실패 칸의 길이일 뿐 '사용자가 16초만 불편했다'는 뜻이 아니다(앞 칸의 ${f9.partA.lost}건은 응답이 왔지만 사라졌다). 비동기 실행의 옛 주 서버는 db-1, 동기 실행은 db-2다(result.json old_primary). 실행마다 주 서버가 달라 두 줄은 같은 VM의 비교가 아니라 같은 조건(고립)·다른 복제 방식의 비교다. 승격 뒤 회색 '입구 반영'은 DB 입구가 새 주 서버를 넣은 시각(probe.tsv에서 무게가 2가 된 시각)으로 비동기 +${f1(inA)}초, 동기 +${f1(inS)}초다. 거기서 다시 성공(+${f1(f9.partA.recovered_offset)}/+${f1(f9.partS.recovered_offset)}초)까지는 무엇을 기다렸는지 확인하지 않았다(주황). 모든 시각의 기준은 장애(고립) = 0초, 눈금 단위는 초다. 결론 이름표는 65장 오른쪽 결론과 같은 말이다. `
+  + `동기(060535): 6 고립 즉시 대기 서버의 확인을 못 받아 쓰기에 응답하지 않는다(첫 실패 ${f9.partS.first_failure_offset}초 ≈ 0초, 화면은 0초로 적었다). 7 +${f1(dmS)}초 옛 주 서버가 물러나기 시작(Patroni 로그 15:06:28.488 'demoting self'), 8 +${f1(ev9(f9.partS, "t_new_primary"))}초 승격, 9 +${f1(f9.partS.recovered_offset)}초 다시 성공. 쓰기 중단 ${sec1(f9.partS.write_outage_seconds)}, 손실 0건. `
   + `옛 주 서버의 /primary는 +${f1(p5A)}/+${f1(p5S)}초에 503으로 바뀌어 대기 서버 승격(+28.4/+30.9초)보다 먼저였다(probe.tsv). 물러나기 시작은 +17.6/+17.9초, 물러남이 끝났다는 로그(demoted self)는 +${f1(dnA)}/+${f1(dnS)}초로 승격과 고립을 푼 시각(+60.0초)보다 뒤다. 두 대가 함께 주 서버로 답한 표본은 0이지만 이것은 DB 입구(로드밸런서)를 거치는 쓰기 기준이고, 그 사이 옛 주 서버 DB에 직접 쓰면 받았는지는 확인하지 않았다. 물러남 시각(+17.6/+17.9초)이 설정(ttl 30, loop_wait 10, retry_timeout 10)에서 어떻게 나오는지는 확인하지 않았다. `
   + "고립된 주 서버는 대기 서버도 etcd도 못 보지만 DB 입구와는 통한다. 그래서 비동기에서는 응답이 계속 나간다. 동기는 응답을 대기 서버 확인 뒤로 미루므로 고립되는 순간 응답이 멈춘다. 강등(동기 → 비동기)을 허용했는데 왜 강등하지 않았는지는 다음 장. 맞바꿈 점 그림은 앞 장 오른쪽.");
 {
   // 고립 그림(위 띠)
-  const gy = Y0 - 0.05, gh = 0.62;
+  const gy = Y0 - 0.05, gh = 0.56;
   node(M, gy, 1.9, gh, "DB 입구", "HAProxy :5432", { titlePt: 14, subPt: 12 });
   chip(M + 2.6, gy, 1.9, gh, "주 서버", null, { pt: 14 });
   node(M + 5.6, gy, 2.6, gh, "대기 서버 · etcd", null, { titlePt: 14 });
@@ -3157,53 +3184,74 @@ content("주 서버 고립: 비동기 대 동기",
   txt("고립 = DB 입구 쪽만 열림", { x: M + 8.4, y: gy, w: W - M - (M + 8.4), h: gh, fontSize: 13, bold: true, valign: "middle", color: C.accent3 });
   // 시간축
   const lw = 1.5, x0 = M + lw + 0.25, x1 = W - M - 0.1, tmax = 40, X = (t) => x0 + (t / tmax) * (x1 - x0);
-  const lh = 0.48, lg = 0.05, bandGap = 0.3;
+  const lh = 0.48, lg = 0.03, bandGap = 0.15;
   const band = (y0, label, r, rows) => {
     txt(label, { x: M, y: y0, w: 3.4, h: 0.3, fontSize: 14, bold: true, color: C.text1 });
-    const Ly = (i) => y0 + 0.34 + i * (lh + lg);
-    ["사용자", "옛 주 서버", "대기 서버"].forEach((n, i) => { laneLabel(M, Ly(i), lw, lh, n); seg(x0, Ly(i) + lh, x1, Ly(i) + lh, { color: "E5E7EB", width: 0.75 }); });
+    const Ly = (i) => y0 + 0.32 + i * (lh + lg);
+    // 7회차: 옛 주 서버와 대기 서버는 실행마다 다른 VM이다(비동기 db-1 → db-2, 동기 db-2 → db-1). result.json의 old_primary·final_primary.
+    [["사용자", null], ["옛 주 서버", r.conditions.old_primary.replace("ti-", "")], ["대기 서버", r.conditions.final_primary.replace("ti-", "")]].forEach(([n, sub], i) => {
+      if (!sub) laneLabel(M, Ly(i), lw, lh, n);
+      else {
+        box(M, Ly(i), lw, lh, C.text2);
+        guard(Ly(i), lh, n);
+        cur.addText([{ text: n, options: { fontSize: 14, bold: true, color: C.background1, breakLine: true } }, { text: sub, options: { fontSize: 12, color: "D1D5DB" } }],
+          { isTextBox: true, x: M, y: Ly(i), w: lw, h: lh, margin: 0, align: "center", valign: "middle", objectName: `lane-${++seq}` });
+      }
+      seg(x0, Ly(i) + lh, x1, Ly(i) + lh, { color: "E5E7EB", width: 0.75 });
+    });
     rows(Ly, y0);
     return Ly(3);
   };
   const mk = (cx, lane, Ly, n) => orderBadge(cx, Ly(lane) + 0.02, n);
   const A = f9.partA, S = f9.partS, aF = A.first_failure_offset, aN = ev9(A, "t_new_primary"), aR = A.recovered_offset;
   const lf = part9.lostFrom, lt = part9.lostTo;
-  const y1 = band(gy + gh + 0.2, `비동기 · 손실 ${A.lost}건`, A, (Ly, y0) => {
+  // 승격 → DB 입구 반영(회색 띠, probe.tsv) → 다시 성공. 입구 반영부터 다시 성공까지는 이유를 확인하지 않았다(주황).
+  const inletTag = (Ly, tN, tIn, tR) => {
+    bar(X(tN), Ly(2) + 0.12, X(tIn) - X(tN), lh - 0.24, "E5E7EB", THEME.colors.accent4);
+    cur.addText([{ text: `입구 반영 +${f1(tIn)}`, options: { color: C.accent3, breakLine: true } }, { text: `+${f1(tR)}까지 확인 안 함`, options: { color: C.accent1 } }],
+      { isTextBox: true, x: X(tIn) + 0.08, y: Ly(2), w: x1 - X(tIn) - 0.08, h: lh, margin: 0, fontSize: 12, valign: "middle", align: "left", objectName: `text-${++seq}` });
+  };
+  const y1 = band(gy + gh + 0.15, `비동기 · 손실 ${A.lost}건`, A, (Ly, y0) => {
     // 사용자: 남음(0 ~ 13.5) | 사라짐(13.5 ~ 17.6) | 쓰기 중단(17.6 ~ 34.0)
-    bar(X(0), Ly(0) + 0.08, X(lf) - X(0), lh - 0.16, C.background1, THEME.colors.dk2);
+    // 7회차: 사용자 줄 = 응답(0 ~ 17.6, 끝 83건 무효) + 실패(17.6 ~ 34.0). 응답 칸은 청록, 실패 칸은 회색.
+    bar(X(0), Ly(0) + 0.02, X(lf) - X(0), lh - 0.04, C.accent6, THEME.colors.dk2);
     guard(Ly(0), lh, "남음");
-    cur.addText([{ text: `${part9.acked - A.lost} 남음 `, options: { bold: true, color: C.text1 } }, { text: "(WAL 저장소 경유 · 추정)", options: { color: C.accent1 } }],
+    cur.addText([{ text: `응답 ${part9.acked - A.lost}건 남음`, options: { bold: true, color: C.text1, breakLine: true } }, { text: "남은 까닭 추정: WAL 저장소 경유", options: { color: C.accent1 } }],
       { isTextBox: true, x: X(0) + 0.05, y: Ly(0), w: X(lf) - X(0) - 0.1, h: lh, margin: 0, fontSize: 12, align: "center", valign: "middle", objectName: `text-${++seq}` });
-    bar(X(lf), Ly(0) + 0.08, X(aF) - X(lf), lh - 0.16, C.background1, null);
-    cur.addShape(pres.ShapeType.rect, { x: X(lf), y: Ly(0) + 0.05, w: X(lt) - X(lf), h: lh - 0.1, fill: { type: "none" }, line: { color: THEME.colors.accent1, width: 2.25 }, objectName: `lost-${++seq}` });
+    bar(X(lf), Ly(0) + 0.02, X(aF) - X(lf), lh - 0.04, C.background1, null);
+    cur.addShape(pres.ShapeType.rect, { x: X(lf), y: Ly(0) + 0.02, w: X(lt) - X(lf), h: lh - 0.04, fill: { type: "none" }, line: { color: THEME.colors.accent1, width: 2.25 }, objectName: `lost-${++seq}` });
     txt(`${A.lost} 사라짐`, { x: X(lf), y: Ly(0), w: X(lt) - X(lf), h: lh, fontSize: 12, bold: true, align: "center", valign: "middle", color: C.text1 });
-    bar(X(aF), Ly(0) + 0.08, X(aR) - X(aF), lh - 0.16, THEME.colors.lt2, THEME.colors.accent4);
-    txt(`쓰기 중단 ${sec1(A.write_outage_seconds)}`, { x: X(aF), y: Ly(0), w: X(aR) - X(aF), h: lh, fontSize: 12, bold: true, align: "center", valign: "middle", color: C.text1 });
+    bar(X(aF), Ly(0) + 0.02, X(aR) - X(aF), lh - 0.04, THEME.colors.lt2, THEME.colors.accent4);
+    txt(`실패 ${f1(aF)}~${f1(aR)}초 (중단 ${f1(A.write_outage_seconds)}초)`, { x: X(aF), y: Ly(0), w: X(aR) - X(aF), h: lh, fontSize: 12, bold: true, align: "center", valign: "middle", color: C.text1 });
     // 사용자 줄 13.5~17.6 구간 위에 붙인 손실 상자와 +13.5
     txt(`+${f1(lf)}`, { x: X(lf) - 0.85, y: y0, w: 0.65, h: 0.3, fontSize: 12, bold: true, align: "right", valign: "middle", color: C.text1 });
     limBox(X(lf) + 0.2, y0 - 0.02, 2.3, 0.3, `응답 ${part9.acked}건 중 ${A.lost}건 손실`, 12, { align: "center" });
     // 옛 주 서버: 계속 응답 → 물러나기 시작
     bar(X(0), Ly(1) + 0.1, X(aF) - X(0), lh - 0.2, C.background2, null);
     txt("대기 확인 없이 응답", { x: X(0) + 0.05, y: Ly(1), w: X(aF) - X(0) - 0.1, h: lh, fontSize: 12, align: "center", valign: "middle", color: C.text1 });
-    chip(X(dmA) + 0.05, Ly(1) + 0.06, 2.6, lh - 0.12, `+${f1(dmA)} 물러나기 시작`, null, { pt: 12 });
+    chip(X(dmA) + 0.05, Ly(1) + 0.06, 3.0, lh - 0.12, `+${f1(dmA)} 물러나기 시작 = 첫 실패`, null, { pt: 12 });
     chip(X(aN) - 0.05 - 1.55, Ly(2) + 0.06, 1.55, lh - 0.12, `승격 +${f1(aN)}`, "ok", { pt: 12 });
+    inletTag(Ly, aN, inA, aR);
     mk(X(0), 1, Ly, 1); mk(X(lf), 0, Ly, 2); mk(X(dmA), 1, Ly, 3); mk(X(aN), 2, Ly, 4); mk(X(aR), 0, Ly, 5);
   });
 
   const sF = 0, sN = ev9(S, "t_new_primary"), sR = S.recovered_offset;
-  const y2 = band(y1 + bandGap - 0.1, `동기 (정책 적용 뒤) · 손실 ${S.lost}건`, S, (Ly) => {
+  const y2 = band(y1 + bandGap - 0.05, `동기 (정책 적용 뒤) · 손실 ${S.lost}건`, S, (Ly) => {
     bar(X(sF), Ly(0) + 0.1, X(sR) - X(sF), lh - 0.2, THEME.colors.lt2, THEME.colors.accent4);
-    txt(`쓰기 중단 ${sec1(S.write_outage_seconds)} · 첫 실패 0초`, { x: X(0), y: Ly(0), w: X(sR) - X(0), h: lh, fontSize: 12, bold: true, align: "center", valign: "middle", color: C.text1 });
+    txt(`실패 0~${f1(sR)}초 (중단 ${f1(S.write_outage_seconds)}초)`, { x: X(0), y: Ly(0), w: X(sR) - X(0), h: lh, fontSize: 12, bold: true, align: "center", valign: "middle", color: C.text1 });
     bar(X(0), Ly(1) + 0.1, X(dmS) - X(0), lh - 0.2, C.background2, null);
     txt("대기 확인 못 받음 → 응답 안 함", { x: X(0) + 0.05, y: Ly(1), w: X(dmS) - X(0) - 0.1, h: lh, fontSize: 12, align: "center", valign: "middle", color: C.text1 });
     chip(X(dmS) + 0.05, Ly(1) + 0.06, 2.6, lh - 0.12, `+${f1(dmS)} 물러나기 시작`, null, { pt: 12 });
     chip(X(sN) - 0.05 - 1.55, Ly(2) + 0.06, 1.55, lh - 0.12, `승격 +${f1(sN)}`, "ok", { pt: 12 });
+    inletTag(Ly, sN, inS, sR);
     mk(X(0), 1, Ly, 6); mk(X(dmS), 1, Ly, 7); mk(X(sN), 2, Ly, 8); mk(X(sR), 0, Ly, 9);
   });
   const ay = y2 + 0.02;
   seg(x0, ay, x1, ay, { width: 1 });
   [0, 10, 20, 30, 40].forEach((t) => { seg(X(t), ay, X(t), ay + 0.07, { width: 1 }); txt(`${t}`, { x: X(t) - 0.3, y: ay + 0.07, w: 0.6, h: 0.22, fontSize: 12, align: "center", color: C.accent3 }); });
-  txt("초 (고립 = 0)", { x: M, y: ay + 0.02, w: lw, h: 0.26, fontSize: 12, align: "right", color: C.accent3 });
+  txt("초 (고립 = 0초 기준)", { x: M, y: ay + 0.02, w: lw + 0.2, h: 0.26, fontSize: 12, align: "right", color: C.accent3 });
+  // 7회차: 결론 이름표. 65장 오른쪽 결론 상자와 같은 말.
+  node(M + 2.6, ay + 0.38, CW - 5.2, 0.42, `짧은 중단 + 손실 ${A.lost} ↔ 긴 중단 + 손실 ${S.lost}`, null, { titlePt: 16 });
 }
 
 content("강등은 장부에 적어야 한다: 상태도",
@@ -3212,12 +3260,20 @@ content("강등은 장부에 적어야 한다: 상태도",
   + `측정: 대기 서버 꺼짐 + 강등 허용 ${sec1(f9.repS.write_outage_seconds)}(051806), 엄격 ${sec1(f9.repStrict.write_outage_seconds)}(052117). 각 1회. 쓰기 중단 = 첫 실패 → 다시 성공. `
   + `아래 줄: 주 서버가 고립되면 etcd에도 닿지 못하므로 강등을 장부에 적을 수 없다. 옛 주 서버는 etcd를 못 봐 +${f1(dmA)}초(비동기 052428)·+${f1(dmS)}초(동기 060535)에 물러나기 시작했다(Patroni 로그 'demoting self because DCS is not accessible'). 대기 서버는 그 뒤 TTL 30초가 끝나 +${f1(ev9(f9.partA, "t_new_primary"))}초·+${f1(ev9(f9.partS, "t_new_primary"))}초에 승격했다. 동기 실행은 ${sec1(f9.partS.write_outage_seconds)}, 손실 0. `
   + "시계 두 줄: 위는 옛 주 서버(+17.6/+17.9초에 물러남), 아래는 대기 서버(30초 TTL 뒤 승격)다. 옛 주 서버의 /primary 503(+26.2/+28.7초)이 승격(+28.4/+30.9초)보다 2.2초 먼저라 DB 입구를 거치는 쓰기는 두 대에 동시에 가지 않았다. 물러남이 끝난 줄(demoted self)은 +61.7/+61.6초(승격 뒤)다. 설정값은 ttl 30, loop_wait 10, retry_timeout 10(ansible/group_vars/all/main.yml 32~34행)이다. 물러남 시각(+17.6/+17.9초)이 이 설정에서 어떻게 나오는지는 확인하지 않았다. "
-  + "'강등은 etcd에 적어야 한다'는 Patroni의 동작 설명 기준이다. 051806·052117 실행의 Patroni 로그(patroni-log-*.txt)에서 해당 줄을 찾았지만 없었다. 그래서 꼬리표에 '로그 확인 안 함'(주황 글씨)을 달았다. "
+  + "7회차: 위 정의 3칸은 강등(동기 → 비동기로 바꿈), 물러남(열쇠를 잃은 주 서버가 스스로 쓰기를 멈춤), 승격(대기 서버가 주 서버가 됨)이다. 위 줄(시나리오 A, 대기 서버 사라짐)과 아래 줄(시나리오 B, 주 서버 고립)은 서로 다른 실험이다. 시계 두 줄은 비동기 052428 한 실행의 시각이라 막대 끝과 꼬리표가 같다(물러남 시작 +17.6, 승격 +28.4, 물러남 끝 +61.7, events.json·Patroni 로그). 동기 060535는 +17.9 · +30.9 · +61.6이다. TTL 30초는 장애가 아니라 마지막 열쇠 연장부터 센다. 그래서 승격이 +28.4(비동기)·+30.9(동기)로 30과 다르게 보인다. 마지막 연장이 장애 몇 초 전이었는지는 Patroni 로그에 남아 있지 않아 확인하지 못했다(주황 '연장 시각 확인 안 함'). '/primary 503이 승격보다 먼저'는 DB 입구를 거치는 쓰기 기준이고, 고립된 옛 주 서버 DB 5432에 직접 쓰면 받았는지는 확인하지 않았다(주황). '강등은 etcd에 적어야 한다'는 Patroni의 동작 설명 기준이다. 051806·052117 실행의 Patroni 로그(patroni-log-*.txt)에서 해당 줄을 찾았지만 없었다. 그래서 꼬리표에 '로그 확인 안 함'(주황 글씨)을 달았다. "
   + "결정(청록): 운영을 동기 복제 + 강등 허용, TTL 30으로 바꿨다(ansible/group_vars/all/main.yml의 patroni_synchronous_mode, 사용자 위임). 엄격은 대기 서버가 한 대뿐이라 쓰지 않는다. 같은 호스트라 커밋 비용은 1.6 → 2.4ms.");
 {
-  const hy = Y0;
-  head(M, hy, CW, "동기 복제 중 대기 서버가 사라지면", C.text1);
-  const r1 = hy + 0.4, bh = 0.7, r2 = r1 + bh + 0.15, cy = (r1 + r2 + bh) / 2;
+  // 7회차: 위쪽 정의 3칸(강등 · 물러남 · 승격). 위 줄(시나리오 A)과 아래 줄(시나리오 B)은 다른 실험이라 선으로 가른다.
+  const lgW = (CW - 0.3) / 3;
+  [["강등", "동기 → 비동기"], ["물러남", "열쇠 잃은 주 서버가 쓰기 멈춤"], ["승격", "대기 서버가 주 서버가 됨"]].forEach(([k, d], i) => {
+    const x = M + i * (lgW + 0.15);
+    box(x, 1.38, lgW, 0.44, C.background2);
+    cur.addText([{ text: `${k}  `, options: { bold: true, color: C.text1, fontSize: 14 } }, { text: `= ${d}`, options: { color: C.text1, fontSize: 13 } }],
+      { isTextBox: true, x: x + 0.12, y: 1.38, w: lgW - 0.24, h: 0.44, margin: 0, valign: "middle", align: "left", objectName: `text-${++seq}` });
+  });
+  const hy = 1.9;
+  head(M, hy, CW, "시나리오 A: 동기 복제 중 대기 서버가 사라지면", C.text1);
+  const r1 = hy + 0.34, bh = 0.66, r2 = r1 + bh + 0.1, cy = (r1 + r2 + bh) / 2;
   node(M, r1, 1.7, r2 + bh - r1, "동기 복제", "주 + 대기", { titlePt: 15, subPt: 13 });
   evt(M + 2.0, cy - 0.38, 2.1, 0.76, "대기 서버 사라짐");
   arrow(M + 1.7, cy, M + 2.0, cy);
@@ -3242,12 +3298,13 @@ content("강등은 장부에 적어야 한다: 상태도",
   node(vx, r2, vw, bh, sec1(f9.repStrict.write_outage_seconds), "쓰기 중단", { titlePt: 14, subPt: 12 });
   arrow(ex + ew, r1 + bh / 2, vx, r1 + bh / 2); arrow(rx + rw, r2 + bh / 2, vx, r2 + bh / 2);
   // 고립
-  const h2 = r2 + bh + 0.22;
-  head(M, h2, CW, "주 서버가 고립되면 (강등 허용이어도)", C.text1);
-  const r3 = h2 + 0.4, b3 = 0.8, sx = M + 2.4, n = 4, sw = (vx - g - sx - g * (n - 1)) / n;
+  const h2 = r2 + bh + 0.1;
+  seg(M, h2 - 0.05, W - M, h2 - 0.05, { color: THEME.colors.accent4, width: 1 });
+  head(M, h2, CW, "시나리오 B: 주 서버가 고립되면 (강등 허용이어도)", C.text1);
+  const r3 = h2 + 0.34, b3 = 0.76, sx = M + 2.4, n = 4, sw = (vx - g - sx - g * (n - 1)) / n;
   evt(M, r3, 2.1, b3, "주 서버 고립");
   arrow(M + 2.1, r3 + b3 / 2, sx, r3 + b3 / 2);
-  [["etcd에 닿지 않음", null], ["물러나기 시작", `+${f1(dmA)} / +${f1(dmS)}초\ndemoting self`], ["TTL 30초 끝", null],
+  [["etcd에 닿지 않음", null], ["물러나기 시작", `+${f1(dmA)} / +${f1(dmS)}초\ndemoting self`], ["TTL 30초 끝", "마지막 연장부터 셈\n(장애 기준 아님)"],
    [`대기 서버 승격 +${f1(ev9(f9.partA, "t_new_primary"))} / +${f1(ev9(f9.partS, "t_new_primary"))}초`, null]].forEach(([t, sub], i) => {
     const x = sx + i * (sw + g);
     if (i === 3) chip(x, r3, sw, b3, t, "ok", { pt: 13 }); else node(x, r3, sw, b3, t, sub, { titlePt: 13, subPt: 12 });
@@ -3257,22 +3314,41 @@ content("강등은 장부에 적어야 한다: 상태도",
   guard(r3 + b3 + 0.04, 0.28, "강등 꼬리표");
   cur.addText([{ text: "강등(동기 → 비동기)은 etcd에 적어야 함 · ", options: { color: C.accent3 } }, { text: "로그 확인 안 함", options: { color: C.accent1 } }],
     { isTextBox: true, x: sx, y: r3 + b3 + 0.04, w: vx - sx, h: 0.28, margin: 0, fontSize: 12, valign: "middle", objectName: `text-${++seq}` });
-  // 시계 두 줄: 옛 주 서버(물러남) · 대기 서버(TTL 30 → 승격)
-  const cy0 = r3 + b3 + 0.42, ch = 0.3, cg = 0.06, lw = 1.6, cx0 = M + lw + 0.15, cx1 = M + 5.5, tmax = 35;
+  // 시계 두 줄(7회차): 비동기 052428 한 실행의 시각으로 그린다(막대 끝과 꼬리표가 같다). 동기 060535 값은 오른쪽 회색 괄호.
+  // 옛 주 서버: 0 ~ 17.6 물러나기 시작 | 17.6 ~ 61.7 물러나는 중. 대기 서버: 0 ~ 28.4 TTL 기다림 → 승격.
+  const cy0 = r3 + b3 + 0.34, ch = 0.28, cg = 0.05, lw = 1.6, cx0 = M + lw + 0.15, cx1 = 9.3, tmax = 65;
   const CX = (t) => cx0 + (t / tmax) * (cx1 - cx0);
-  [["옛 주 서버", dmS, `물러남 시작 +${f1(dmA)}/+${f1(dmS)} · 끝 +${f1(dnA)}/+${f1(dnS)}`, C.background2], ["대기 서버", ev9(f9.partS, "t_new_primary"), `TTL 30초 → 승격 +${f1(ev9(f9.partA, "t_new_primary"))} / +${f1(ev9(f9.partS, "t_new_primary"))}`, C.accent6]]
-    .forEach(([who, t, lab, fill], i) => {
-      const y = cy0 + i * (ch + cg);
-      txt(who, { x: M, y, w: lw, h: ch, fontSize: 13, bold: true, align: "right", valign: "middle", color: C.text1 });
-      bar(cx0, y, CX(t) - cx0, ch, fill, THEME.colors.dk2);
-      txt(lab, { x: CX(t) + 0.08, y, w: vx - 1.85 - CX(t), h: ch, fontSize: 12, bold: true, valign: "middle", color: C.text1 });
-    });
-  const tyEnd = cy0 + 2 * ch + cg;
+  const tN = ev9(f9.partA, "t_new_primary");
+  txt("옛 주 서버", { x: M, y: cy0, w: lw, h: ch, fontSize: 13, bold: true, align: "right", valign: "middle", color: C.text1 });
+  bar(cx0, cy0, CX(dmA) - cx0, ch, C.background2, THEME.colors.dk2);
+  txt("물러나기 시작", { x: cx0, y: cy0, w: CX(dmA) - cx0, h: ch, fontSize: 12, bold: true, align: "center", valign: "middle", color: C.text1 });
+  bar(CX(dmA), cy0, CX(dnA) - CX(dmA), ch, "E5E7EB", THEME.colors.dk2);
+  txt(`물러나는 중 · 끝 +${f1(dnA)}`, { x: CX(dmA), y: cy0, w: CX(dnA) - CX(dmA), h: ch, fontSize: 12, bold: true, align: "center", valign: "middle", color: C.text1 });
+  const cy1 = cy0 + ch + cg;
+  txt("대기 서버", { x: M, y: cy1, w: lw, h: ch, fontSize: 13, bold: true, align: "right", valign: "middle", color: C.text1 });
+  bar(cx0, cy1, CX(tN) - cx0, ch, C.accent6, THEME.colors.dk2);
+  txt("TTL 30초 기다림", { x: cx0, y: cy1, w: CX(tN) - cx0, h: ch, fontSize: 12, bold: true, align: "center", valign: "middle", color: C.text1 });
+  seg(CX(tN), cy1 - 0.04, CX(tN), cy1 + ch + 0.04, { width: 2.25, color: THEME.colors.dk1 });
+  cur.addText([{ text: `승격 +${f1(tN)}`, options: { bold: true, color: C.text1 } }, { text: " · 연장 시각 확인 안 함", options: { color: C.accent1 } }],
+    { isTextBox: true, x: CX(tN) + 0.1, y: cy1, w: cx1 + 0.45 - CX(tN) - 0.1, h: ch, margin: 0, fontSize: 12, valign: "middle", objectName: `text-${++seq}` });
+  const tyEnd = cy1 + ch;
   seg(cx0, tyEnd + 0.04, cx1, tyEnd + 0.04, { width: 1 });
-  [0, 10, 20, 30].forEach((t) => txt(`${t}`, { x: CX(t) - 0.25, y: tyEnd + 0.06, w: 0.5, h: 0.22, fontSize: 12, align: "center", color: C.accent3 }));
-  txt("초 (고립 = 0)", { x: M, y: tyEnd + 0.03, w: lw, h: 0.26, fontSize: 12, align: "right", color: C.accent3 });
-  chip(vx - 1.75, cy0, W - M - vx + 1.75, 2 * ch + cg + 0.3, "/primary 503이 승격보다 먼저", "ok", { sub: `+${f1(p5A)} / +${f1(p5S)}초 · 입구 쓰기는 한 대`, pt: 14, subPt: 13 });
-  const dy = tyEnd + 0.42;
+  [0, 10, 20, 30, 40, 50, 60].forEach((t) => { seg(CX(t), tyEnd + 0.04, CX(t), tyEnd + 0.1, { width: 1 }); txt(`${t}`, { x: CX(t) - 0.25, y: tyEnd + 0.08, w: 0.5, h: 0.22, fontSize: 12, align: "center", color: C.accent3 }); });
+  txt("초 (고립 = 0)", { x: M, y: tyEnd + 0.06, w: lw, h: 0.26, fontSize: 12, align: "right", color: C.accent3 });
+  txt(`고립 = 0초 기준 · 비동기 052428 · 동기 060535는 +${f1(dmS)} · +${f1(ev9(f9.partS, "t_new_primary"))} · +${f1(dnS)}`, { x: M, y: tyEnd + 0.3, w: cx1 + 0.4 - M, h: 0.26, fontSize: 12, color: C.accent3 });
+  // /primary 503 상자: 기준(입구 경유 쓰기)을 읽을 크기로, 직접 5432 쓰기는 확인 안 함(주황)
+  {
+    const bx = cx1 + 0.55, bw = W - M - bx, by = cy0 - 0.05, bhh = tyEnd + 0.5 - by;
+    box(bx, by, bw, bhh, C.accent6, { line: THEME.colors.accent2, lineW: 1.25 });
+    guard(by, bhh, "503 상자");
+    cur.addText([{ text: "/primary 503이 승격보다 먼저", options: { fontSize: 14, bold: true, color: C.text1, breakLine: true } },
+      { text: `+${f1(p5A)} / +${f1(p5S)}초`, options: { fontSize: 13, color: C.text1, breakLine: true } },
+      { text: "입구 경유 쓰기 기준", options: { fontSize: 13, bold: true, color: C.text1, breakLine: true } },
+      { text: "직접 5432 쓰기는 확인 안 함", options: { fontSize: 13, color: C.accent1 } }],
+      { isTextBox: true, x: bx + 0.1, y: by, w: bw - 0.2, h: bhh, margin: 0, align: "center", valign: "middle", objectName: `text-${++seq}` });
+    if ((14 + 13 * 3) / 72 * 1.3 > bhh) fail("67장 503 상자가 넘친다");
+  }
+  const dy = tyEnd + 0.62;
   chip(M, dy, CW, YB - dy - 0.02, "결정: 동기 + 강등 허용 · TTL 30 (운영 적용)", "ok", { pt: 16 });
 }
 
@@ -3288,7 +3364,7 @@ content("복제는 실수까지 복제한다",
   `5GB(2,600만 행, size-curve/5gb.json rows 26,011,720)에서 주문 전체를 지웠다(사용자 승인, 실행 docs/reports/chaos/20261204-035646-accidental-delete, 1회). DELETE 문이 끝난 2초 뒤(chaos/run-scenario.sh 82~83행) 대기 서버 ti-db-1의 주문 수는 ${del9Replica}건이었다(replica-after-delete.txt). 복제는 지운 것도 그대로 옮기므로 백업을 대신하지 못한다. 322건이 삭제 문이 도는 동안이나 그 뒤에 들어온 주문인지는 확인하지 않았다. `
   + `Patroni용으로 새로 쓴 시점 복구(ansible/pitr-restore.yml: 대기 서버부터 멈춤 → etcd 기록 삭제 → 백업 복원·재생 → Patroni 넘겨받기 → 대기 서버 재복제)로 삭제 직전 시점에 되살렸다. 복구 뒤 주문 수 ${num(del9.restore.after.orders)}건(restore.json). `
   + `시간 줄(장애 = 삭제 0초): 1 삭제 0 → 2 복구 시작 +${f1(del9T.start)} → 3 첫 실패 +${f1(del9T.fail)} → 4 다시 성공 +${f1(del9T.ok)}초. 스크립트가 삭제 뒤 바로 복구를 시작하지 않고 부하를 더 건 뒤 시작했다. RTO(삭제 → 다시 성공) ${f1(del9.measured_rto_seconds)}초, 서비스 중단(첫 실패 → 다시 성공) ${f1(del9.service_outage_seconds)}초. `
-  + `손실은 둘로 나눠 읽는다. 삭제 전에 응답받은 주문 ${del9.acked_before_boundary}건은 하나도 잃지 않았다(손실 ${del9.lost_acked_orders}, 청록). 삭제 뒤에 응답받은 ${del9.requests.acked - del9.acked_before_boundary}건(응답 ${num(del9.requests.acked)} − 삭제 전 ${del9.acked_before_boundary}) 중 ${del9.acked_missing_total}건은 삭제 직전으로 되돌리면서 사라졌다. 그중 ${del9.acked_after_boundary_discarded_by_design}건은 목표 시각 뒤 · 복구 시작 전이라 설계상 버린 것이고, ${del9.acked_missing_after_recover_start}건은 복구를 시작한 뒤에 응답받은 것이다. 그 ${del9.acked_missing_after_recover_start}건이 왜 응답을 받았는지는 확인하지 않았다(주황 글씨). 출처 result.json · report.md.`);
+  + `손실은 둘로 나눠 읽는다. 삭제 전에 응답받은 주문 ${del9.acked_before_boundary}건은 하나도 잃지 않았다(손실 ${del9.lost_acked_orders}, 청록). 삭제 뒤에 응답받은 ${del9.requests.acked - del9.acked_before_boundary}건(응답 ${num(del9.requests.acked)} − 삭제 전 ${del9.acked_before_boundary}) 중 ${del9.acked_missing_total}건은 삭제 직전으로 되돌리면서 사라졌다. 그중 ${del9.acked_after_boundary_discarded_by_design}건은 목표 시각 뒤 · 복구 시작 전이라 설계상 버린 것이고, ${del9.acked_missing_after_recover_start}건은 복구를 시작한 뒤에 응답받은 것이다. 그 ${del9.acked_missing_after_recover_start}건이 왜 응답을 받았는지는 확인하지 않았다(주황 글씨). 출처 result.json · report.md. 7회차 확인: result.json에 있는 값은 응답 합계 1,002(requests.acked), 삭제 전 153(acked_before_boundary), 사라진 389(acked_missing_total)다. 849는 result.json에 없고 1,002 − 153으로 계산한 값이다(화면에 '계산'이라 적음). 띠의 '남음'(849 − 389)도 같은 계산이다. RTO 110.5초는 삭제(0초)부터, 서비스 중단 32.6초는 첫 실패(+77.9초)부터 잰 것이라 기준이 다르다.`);
 {
   const y = Y0 + 0.05, h = 1.0, g = 0.45, n = 4, w = (CW - g * (n - 1)) / n;
   [["주 서버", "DELETE · 주문 전체", null], ["대기 서버 ti-db-1", `DELETE 끝난 2초 뒤 ${del9Replica}건`, "ng"], ["시점 복구", "백업 + WAL · 삭제 직전", null], ["되살림", `주문 ${num(del9.restore.after.orders)}건`, "ok"]].forEach(([t, s2, k], i) => {
@@ -3316,7 +3392,18 @@ content("복제는 실수까지 복제한다",
   });
   txt("초 (삭제 = 0)", { x: lx1 - 1.6, y: ay + 0.3, w: 1.6, h: 0.24, fontSize: 12, align: "right", color: C.accent3 });
   // 숫자 칸
-  const sy = ay + 0.68, sh = YB - sy, tw0 = 4.7, tw = (CW - tw0 - 0.5) / 2;
+  // 7회차: 응답 1,002(result.json requests.acked) = 153(acked_before_boundary) | 849(= 1,002 − 153, 보고서 계산) 중 389(acked_missing_total) 사라짐.
+  txt("기준: RTO = 삭제부터, 서비스 중단 = 첫 실패부터", { x: M, y: ay + 0.3, w: 5.6, h: 0.26, fontSize: 12, color: C.accent3 });
+  const sy0 = ay + 0.62, aAll = del9.requests.acked, aPre = del9.acked_before_boundary, aPost = aAll - aPre, aGone = del9.acked_missing_total;
+  txt(`응답 ${num(aAll)}건 (result.json) = ${aPre} (result.json) + ${aPost} (${num(aAll)} − ${aPre}, 보고서 계산)`, { x: M, y: sy0, w: CW, h: 0.26, fontSize: 12, bold: true, color: C.text1 });
+  const sbY = sy0 + 0.28, sbH = 0.34, sx0 = M, sW = CW, S1 = (aPre / aAll) * sW, S2 = ((aPost - aGone) / aAll) * sW;
+  bar(sx0, sbY, S1, sbH, C.accent6, THEME.colors.accent2);
+  txt(`${aPre} · 손실 0`, { x: sx0, y: sbY, w: S1, h: sbH, fontSize: 12, bold: true, align: "center", valign: "middle", color: C.text1 });
+  bar(sx0 + S1, sbY, S2, sbH, C.background1, THEME.colors.dk2);
+  txt(`${aPost - aGone} 남음 (${aPost} − ${aGone}, 계산)`, { x: sx0 + S1, y: sbY, w: S2, h: sbH, fontSize: 12, align: "center", valign: "middle", color: C.text1 });
+  bar(sx0 + S1 + S2, sbY, sW - S1 - S2, sbH, "D1D5DB", THEME.colors.dk2);
+  txt(`${aGone} 사라짐 (result.json)`, { x: sx0 + S1 + S2, y: sbY, w: sW - S1 - S2, h: sbH, fontSize: 12, bold: true, align: "center", valign: "middle", color: C.text1 });
+  const sy = sbY + sbH + 0.12, sh = YB - sy, tw0 = 4.7, tw = (CW - tw0 - 0.5) / 2;
   stat(M, sy, tw0, sh, "대기 서버 주문 · DELETE 끝난 2초 뒤", `2,600만 → ${del9Replica}`, "건", "그때 ti-db-1의 주문 수", "ng");
   stat(M + tw0 + 0.25, sy, tw, sh, `삭제 전 응답 ${del9.acked_before_boundary}건`, `손실 ${del9.lost_acked_orders}`, "건", "삭제 직전으로 되살림", "ok");
   const bx = M + tw0 + tw + 0.5;
@@ -3332,6 +3419,7 @@ const rejoin9 = Object.values(f9).map((r) => r.events.t_rejoin - r.events.t_heal
 const rejoinCrash = [f9.crashA, f9.crashS, f9.crash10].map((r) => r.events.t_rejoin - r.events.t_heal);
 // 전환이 일어나 옛 주 서버가 되붙은 7회(주 서버 꺼짐 3, 고립 2, 패트로니 멈춤 1, 흔들림 10초 TTL 1). 대기 서버 꺼짐 2회와 전환 없음(flaky30)은 옛 주 서버가 아니다.
 const rejoinOld = [f9.crashA, f9.crashS, f9.crash10, f9.partA, f9.partS, f9.freeze, f9.flaky10].map((r) => r.events.t_rejoin - r.events.t_heal);
+const rejoinBefore = (() => { const e = readJson("replication/20261204-043524-primary-crash/events.json"); return e.t_rejoin - e.t_heal; })();
 const rng1 = (v) => `${f1(Math.min(...v))}~${f1(Math.max(...v))}`;
 if (rng1(rejoinOld) !== "12.3~32.1") throw new Error(`옛 주 서버 되붙기 범위가 예상과 다르다: ${rng1(rejoinOld)}`);
 if (rng1(rejoin9) !== "6.9~32.1" || rng1(rejoinCrash) !== "22.2~32.1") throw new Error(`되붙기 범위가 예상과 다르다: ${rng1(rejoin9)}, ${rng1(rejoinCrash)}`);
@@ -3342,42 +3430,63 @@ content("되붙기 = 꺼졌던 옛 주 서버가 대기 서버로 돌아옴",
   + "8/BC가 공통 체크포인트 8/D5보다 앞인 까닭은 확인하지 않았다(주황 글씨). 체크포인트의 재생 시작점(redo 위치)이 체크포인트 기록보다 앞에 있기 때문으로 추정한다. "
   + "복제 슬롯 = 주 서버가 '이 대기 서버가 아직 받지 않은 WAL은 지우지 않는다'고 표시해 두는 자리다. "
   + "3 그 조각은 WAL-G 저장소에는 있었다(db-1이 주 서버일 때 올림). 그런데 대기 서버에는 저장소에서 받는 길(restore_command)이 없었다. "
-  + `고친 것: Patroni 설정에 restore_command로 ti-wal-restore 래퍼(standby 모드: 못 받으면 1 = 없음)를 넣었다. 그 뒤 실험 10회에서는 장애를 푼 뒤 ${rng1(rejoin9)}초 만에 대기 서버가 다시 streaming이 됐다(events.json의 t_rejoin − t_heal). 그중 대기 서버를 끈 2회(051806·052117)와 전환이 없던 1회(054854)는 옛 주 서버가 아니다. 옛 주 서버가 되붙은 것은 전환이 일어난 7회로 ${rng1(rejoinOld)}초이고, 주 서버 꺼짐 3회만 보면 ${rng1(rejoinCrash)}초다. 고치기 전(043524)은 ${f1(1274.55 - 60.29)}초였다. `
+  + `고친 것: Patroni 설정에 restore_command로 ti-wal-restore 래퍼(standby 모드: 못 받으면 1 = 없음)를 넣었다. 그 뒤 실험 10회에서는 장애를 푼 뒤 ${rng1(rejoin9)}초 만에 대기 서버가 다시 streaming이 됐다(events.json의 t_rejoin − t_heal). 그중 대기 서버를 끈 2회(051806·052117)와 전환이 없던 1회(054854)는 옛 주 서버가 아니다. 옛 주 서버가 되붙은 것은 전환이 일어난 7회로 ${rng1(rejoinOld)}초이고, 주 서버 꺼짐 3회만 보면 ${rng1(rejoinCrash)}초다. 고치기 전(043524)은 ${f1(rejoinBefore)}초였다(043524 events.json의 t_rejoin − t_heal). `
+  + "7회차 읽는 법: 맨 위가 고친 것(restore_command)과 전후 수치다. 고치기 전 1214.3초는 되붙지 못하고 10분 넘게 걸린 043524 실행의 t_rejoin − t_heal이고, 고친 뒤 12.3~32.1초는 전환이 있었던 실험 7회(주 서버 꺼짐 3 · 고립 2 · Patroni 멈춤 1 · 패킷 손실 TTL 10 1)의 같은 값이다. 아래 초록 줄이 분모와 기준이다. 실행별 값은 보고서 부록 표를 본다. "
+  + "체크포인트는 DB가 '여기까지는 데이터 파일에 반영했다'고 남기는 책갈피다. 시간선의 점 셋은 모양으로 가른다: 사각 8/BC(다시 켤 때 요청한 WAL 조각), 동그라미 8/D5(마지막 공통 체크포인트), 마름모 8/D7(갈라진 곳). WAL 위치는 쪽 번호라 오른쪽으로 갈수록 나중이다. 번호 1은 오른쪽(db-1 꺼짐)에서 시작해 왼쪽(8/D5)으로 되감는 화살표라 화살표는 왼쪽을 향하지만 위치는 이전으로 가는 것이다. 점선 2는 옛 주 서버 db-1이 8/BC를 새 주 서버에 요청했다가 없었다는 뜻이다. "
   + `${TL_TAG}: 이 장애로 TL 24 → 25(043524 patroni-before/after.json). '018'은 docs/troubleshooting/의 기록 번호다.`, "rewind");
 {
-  const ly = Y0 + 1.45, xBC = M + 1.4, xD5 = M + 4.4, xD7 = M + 6.5, xOff = M + 8.6, xEnd = W - M - 0.4, yB = ly + 0.95, x0 = M + 0.2;
-  txt("pg_rewind = 공통 체크포인트까지 되감는 도구 · 8/BC = WAL 안의 위치 (쪽 번호) · 018 = 트러블슈팅 기록", { x: M, y: Y0 - 0.05, w: CW, h: 0.3, fontSize: 13, bold: true, color: C.accent3 });
+  // 7회차: 위에 고친 것과 전후 수치, 정의 3칸. 가운데 시간선은 점 셋을 모양으로 가른다(사각 8/BC · 동그라미 8/D5 · 마름모 8/D7).
+  const ly = 3.95, xBC = M + 2.0, xD5 = M + 4.4, xD7 = M + 6.5, xOff = M + 8.6, xEnd = W - M - 0.4, yB = ly + 0.8, x0 = M + 0.2;
+  {
+    const by0 = 1.38, bh0 = 0.78, wL = 4.3, wM = 3.55, g0 = 0.6;
+    node(M, by0, wL, bh0, "고친 것: restore_command", "대기 서버도 저장소에서 WAL 받기", { titlePt: 18, subPt: 13, lineW: 2.5, line: THEME.colors.dk1 });
+    chip(M + wL + 0.2, by0, wM, bh0, `고치기 전 ${f1(rejoinBefore)}초`, "ng", { sub: "되붙지 못함 (실행 043524)", pt: 18, subPt: 13 });
+    arrow(M + wL + 0.2 + wM, by0 + bh0 / 2, M + wL + 0.2 + wM + g0 * 0.5, by0 + bh0 / 2);
+    chip(M + wL + 0.2 + wM + g0 * 0.5, by0, CW - wL - 0.2 - wM - g0 * 0.5, bh0, `고친 뒤 ${rng1(rejoinOld)}초`, "ok", { sub: "되붙기 7회 (t_rejoin − t_heal)", pt: 18, subPt: 13 });
+    const dw = (CW - 0.3) / 3, dy0 = by0 + bh0 + 0.12;
+    [["pg_rewind", "공통 체크포인트까지 되감는 도구"], ["체크포인트", "책갈피 = 여기까지 디스크에 반영"], ["WAL 위치 8/BC", "쪽 번호 · 앞으로만 커짐"]].forEach(([k, d], i2) => {
+      const dx = M + i2 * (dw + 0.15);
+      box(dx, dy0, dw, 0.44, C.background2);
+      cur.addText([{ text: `${k}  `, options: { bold: true, color: C.text1, fontSize: 13 } }, { text: `= ${d}`, options: { color: C.text1, fontSize: 12 } }],
+        { isTextBox: true, x: dx + 0.1, y: dy0, w: dw - 0.2, h: 0.44, margin: 0, valign: "middle", align: "left", objectName: `text-${++seq}` });
+    });
+  }
   seg(x0, ly, xOff, ly, { width: 2 });
+  txt("← 이전", { x: x0, y: ly - 0.32, w: 1.0, h: 0.26, fontSize: 12, color: C.accent3 });
+  txt("나중 →", { x: xD7 + 0.3, y: ly + 0.14, w: 1.0, h: 0.26, fontSize: 12, color: C.accent3 });
   txt("TL 24 · 옛 주 서버 db-1", { x: xOff + 0.15, y: ly - 0.16, w: xEnd - xOff, h: 0.32, fontSize: 13, bold: true, valign: "middle", color: C.text1 });
   elbow([[xD7, ly], [xD7, yB], [xEnd, yB]], { width: 2 });
   txt("TL 25 · 새 주 서버 db-2", { x: xEnd - 2.6, y: yB + 0.04, w: 2.6, h: 0.3, fontSize: 13, bold: true, align: "right", color: C.text1 });
+  // 점 셋: 모양으로 가른다
+  const SH = { bc: pres.ShapeType.rect, d5: pres.ShapeType.ellipse, d7: pres.ShapeType.diamond };
+  const pt3 = (x, kind, fill) => cur.addShape(SH[kind], { x: x - 0.1, y: ly - 0.1, w: 0.2, h: 0.2, fill: { color: fill }, line: { color: THEME.colors.dk2, width: 1.5 }, objectName: `mark-${++seq}` });
+  pt3(xBC, "bc", THEME.colors.lt1); pt3(xD5, "d5", THEME.colors.dk2); pt3(xD7, "d7", THEME.colors.dk2);
+  dotAt(xOff, ly, 0.16, THEME.colors.lt1);
   [[xBC, "8/BC 요청한 WAL 조각"], [xD5, "8/D5 공통 체크포인트"], [xD7, "8/D7 갈라진 곳"], [xOff, "db-1 꺼짐"]].forEach(([x, t]) => {
-    dotAt(x, ly, 0.16, x === xOff ? THEME.colors.lt1 : THEME.colors.dk2);
-    txt(t, { x: x - 0.98, y: x === xD7 ? ly - 0.42 : ly + 0.12, w: 1.96, h: 0.28, fontSize: 12, bold: x !== xOff, align: "center", color: C.text1 }); // 8/D7은 아래로 갈래 선이 지나가 위에 적는다
+    txt(t, { x: x - 0.98, y: x === xD7 ? ly - 0.42 : ly + 0.14, w: 1.96, h: 0.28, fontSize: 12, bold: x !== xOff, align: "center", color: C.text1 }); // 8/D7은 아래로 갈래 선이 지나가 위에 적는다
   });
-  // 1 되감기(선 위): 꺼진 곳 → 공통 체크포인트
+  // 1 되감기(선 위): 꺼진 곳 → 공통 체크포인트. 번호는 화살표가 시작하는 오른쪽에 둔다.
   elbow([[xOff, ly - 0.12], [xOff, ly - 0.6], [xD5, ly - 0.6], [xD5, ly - 0.12]]);
-  orderBadge(xD5 + 0.4, ly - 0.6, 1);
-  txt("pg_rewind로 8/D5까지 되감음", { x: xD5 + 0.65, y: ly - 0.9, w: 3.4, h: 0.28, fontSize: 13, bold: true, color: C.text1 });
+  orderBadge(xOff - 0.4, ly - 0.6, 1);
+  txt("pg_rewind로 8/D5까지 되감음", { x: xD5 + 0.4, y: ly - 0.92, w: 3.4, h: 0.28, fontSize: 13, bold: true, color: C.text1 });
   // 8/BC가 8/D5보다 앞인 까닭: 확인 안 함(주황 글씨)
   txt("8/BC가 8/D5보다 앞인 까닭 = 확인 안 함\n(체크포인트 재생 시작점으로 추정)", { x: M, y: ly - 0.95, w: xD5 - M - 0.3, h: 0.6, fontSize: 12, bold: true, color: C.accent1 });
   // 2 8/BC 요청 → 새 주 서버 pg_wal에 없음, 3 WAL-G 저장소에서 받음(고친 뒤)
-  const by = yB + 0.75, bh = 0.9, bw = 2.7;
+  const by = yB + 0.5, bh = 0.78, bw = 2.7;
   limBox(M, by, bw, bh, "새 주 서버의 pg_wal\n8/BC 이미 지워짐", 13, { align: "center" });
   const wx = M + bw + 0.6;
   node(wx, by, bw, bh, "WAL-G 저장소", "8/BC 있음 (db-1이 올림)", { titlePt: 14, subPt: 13, fill: C.accent6, line: THEME.colors.accent2 });
   const bxl = xBC - 0.2;
   vBlocked(bxl, ly + 0.42, by);
-  txt("요청 → 없음", { x: bxl - 1.5, y: (ly + by) / 2 + 0.05, w: 1.25, h: 0.26, fontSize: 12, align: "right", color: C.accent3 });
-  orderBadge(bxl - 0.28, (ly + by) / 2 - 0.25, 2);
+  txt("옛 주 서버 db-1이\n요청 → 없음", { x: M, y: (ly + by) / 2 + 0.2, w: bxl - 0.15 - M, h: 0.46, fontSize: 12, align: "right", color: C.accent3 });
+  orderBadge(bxl - 0.5, ly + 0.62, 2);
   const my = (ly + 0.42 + by) / 2;
   elbow([[wx + 0.5, by], [wx + 0.5, my], [xBC + 0.2, my], [xBC + 0.2, ly + 0.42]]);
   txt("받음 (고친 뒤)", { x: xBC + 0.35, y: my - 0.32, w: 1.5, h: 0.26, fontSize: 12, color: C.accent3 });
   orderBadge(wx + 0.5, my + 0.3, 3);
-  const cx = wx + bw + 0.5;
-  chip(cx, by, W - M - cx, bh, "고친 것: 대기 서버에도 저장소 받는 길", "ok", { sub: `restore_command → 고친 뒤 옛 주 서버 되붙기 7회 ${rng1(rejoinOld)}초\n(그중 주 서버 꺼짐 3회 ${rng1(rejoinCrash)}초)`, pt: 14, subPt: 12 });
-  txt(`${TL_TAG} · 이 장애로 24 → 25 (실행 043524)`, { x: M, y: by + bh + 0.15, w: CW, h: 0.28, fontSize: 12, color: C.accent3 });
-  arrowKey(M, YB - 0.4);
+  txt(`${TL_TAG} · 이 장애로 24 → 25 (실행 043524) · 018 = 트러블슈팅 기록`, { x: wx + bw + 0.4, y: by, w: W - M - (wx + bw + 0.4), h: bh, fontSize: 12, valign: "middle", color: C.accent3 });
+  // 7회차(d): 분모와 기준이 한 줄에 드러나게
+  chip(M, by + bh + 0.2, CW, YB - (by + bh + 0.2) - 0.02, `장애를 푼 뒤 다시 사본 받기까지 · 전환이 있었던 실험 7회 (그중 주 서버 꺼짐 3회 ${rng1(rejoinCrash)}초)`, "ok", { pt: 15 });
 }
 
 pres.addSection({ title: "검증과 결론" }); section = "검증과 결론";
@@ -3535,16 +3644,47 @@ content("한계와 다음 단계",
   "docs/paper.md 6.3절과 7장. 한계: 호스트가 한 대라 죽으면 전부 함께 죽는다. 백업 사본이 한 곳뿐이고 저장소와의 통신이 암호화되지 않는다(TLS 없음). 알림은 파일에 기록될 뿐 사람에게 가지 않는다(12/3 사용자 결정으로 외부 전송은 붙이지 않는다). 모든 VM이 Restic 계정과 암호 하나를 함께 써서 VM 사이의 백업은 나뉘지 않는다. 격리망에서 호스트로 들어오는 길 중 Samba는 열려 있다(12/3 조회). "
   + "9단계(복제와 자동 전환)의 한계: 워치독(Patroni가 멈추면 DB를 강제로 내리는 장치)이 없어 Patroni만 멈춘 실험에서 쓰기 가능한 DB가 두 대가 됐다(손실이 없었던 것은 DB 입구(HAProxy :5432)가 옛 주 서버를 +3.2초에 뺀 덕분). 조건마다 대부분 1회다. etcd(2379·2380)와 Patroni REST(8008)는 인증·TLS 없이 평문이다. DB 5432는 SCRAM 비밀번호로 인증하지만 서버 인증서가 자체 서명이고 앱 접속 문자열에 인증서 검증 설정이 없다(5432 접속에 TLS가 실제로 쓰이는지는 확인하지 않았다). Patroni 구성(DB 두 대)을 make down → make up으로 빈 상태에서 다시 만들어 본 적은 없다(docs/stages/09-replication-failover.md 한계 절). "
   + "부하는 초당 5~20건(복제 실험은 20건), 장애 실험은 조건마다 1~6회다. 근본 원인을 확인하지 못하고 우회한 문제가 둘이다: 트러블슈팅 005(재시작 뒤 WAL 미전송)와 003(이미지 빌드 중 네트워크 꺼짐). 웹 서버의 자동 보안 업데이트는 껐다. 대가: 웹 서버의 패치는 사람이 롤링 절차를 돌려야 올라간다. "
-  + "야간 자동 실행(복구 검증 04:30, 드리프트 점검 05:30 KST)은 12/3에 예정 시각에 스스로 도는 것을 확인했다. 다음 단계(회색, 아직 하지 않은 계획): 백업 사본을 호스트 밖에 하나 더 둔다, 새로 넣은 알림 규칙 3개를 실제 장애로 울려 본다, 대신할 서버가 없는 4대의 패치 절차를 만든다, 알림 훈련을 반복해 감지 시간의 범위를 잰다, 우회한 두 문제의 근본 원인을 찾는다, 교체 전 백업 복구에 옛 키를 줄 선택지를 만든다, 격리망에서 호스트로 열린 Samba(137~139, 445)를 막는다, Restic 계정·암호를 VM마다 나눈다, 옛 키(V1)를 언제 지울지(교체 전 백업이 모두 지워지는 약 7일 뒤) 정한다, etcd에 TLS와 인증을, Patroni REST에 인증을 넣고 워치독(softdog)을 시험한다(9단계 한계에 대응).");
+  + "야간 자동 실행(복구 검증 04:30, 드리프트 점검 05:30 KST)은 12/3에 예정 시각에 스스로 도는 것을 확인했다. 다음 단계(회색, 아직 하지 않은 계획): 백업 사본을 호스트 밖에 하나 더 둔다, 새로 넣은 알림 규칙 3개를 실제 장애로 울려 본다, 대신할 서버가 없는 4대의 패치 절차를 만든다, 알림 훈련을 반복해 감지 시간의 범위를 잰다, 우회한 두 문제의 근본 원인을 찾는다, 교체 전 백업 복구에 옛 키를 줄 선택지를 만든다, 격리망에서 호스트로 열린 Samba(137~139, 445)를 막는다, Restic 계정·암호를 VM마다 나눈다, 옛 키(V1)를 언제 지울지(교체 전 백업이 모두 지워지는 약 7일 뒤) 정한다, etcd에 TLS와 인증을, Patroni REST에 인증을 넣고 워치독(softdog)을 시험한다(9단계 한계에 대응). "
+  + "7회차 읽는 법: 같은 번호 ①~⑥은 한계와 그것을 풀려는 다음 단계의 짝이고, 가운데 —는 짝이 없다는 뜻이다(짝은 이 노트의 목록에서 이어 붙인 것이다). ① 백업 사본 1곳 → 호스트 밖 사본, ② etcd·Patroni REST 무인증 평문 → etcd TLS·인증과 REST 인증, ③ 워치독 없음 → 워치독 시험, ④ 우회한 2건 → 원인 찾기, ⑤ Samba와 Restic 공유 계정 → 막기와 VM마다 분리, ⑥ 교체 전 백업이 옛 키로만 읽힘 → 옛 키 선택지와 V1 정리 시점. 각 열 맨 위 2~3개(호스트 1대, 백업 사본 1곳, etcd·REST 무인증)만 굵게 했다. 9단계 한계는 보안(etcd·REST 무인증 평문, 5432는 SCRAM 인증이지만 서버 인증서가 자체 서명이고 접속 문자열에 검증 설정이 없으며 TLS가 실제로 쓰이는지는 확인하지 않음), 신뢰성(워치독, 조건마다 대부분 1회), 재현성(빈 상태에서 다시 만들어 보지 않음)으로 나눈다. 워치독은 멈춘 Patroni를 강제로 내리는 장치(리눅스 softdog)다. 추가 실험은 복구 흐름 h~k 장이고, 교체 전 백업 복구는 k 장(키 교체)이다. 짝 없는 것: 호스트 1대, 5432 인증서, 재현성, 알림은 파일에만, 부하·실험 횟수, 새 알림 규칙 울려 보기, 대체 서버 없는 4대 패치.");
 {
-  const cw = (CW - 0.6) / 2, g = 0.18;
-  const cols = [["한계", C.text1, "ng", ["호스트 1대", "백업 사본 1곳 · TLS 없음", "알림은 파일에만", "부하 5~20건/초 · 1~6회", "원인 못 찾고 우회: WAL 미전송 · 빌드 중 망 꺼짐", "추가 h~k: 1~2회 · 버린 갈래 백업 정리 안 함", "9단계: 워치독 없음 · 조건마다 대부분 1회", "etcd · REST 무인증 평문 · 빈 상태 재현 안 함"]],
-                ["다음 단계", C.accent3, null, ["호스트 밖 백업 사본", "새 알림 규칙 3개 울려 보기 · 훈련 반복", "대체 서버 없는 4대 패치", "우회한 2건의 원인 찾기", "교체 전 백업 복구에 옛 키 선택지 (k)", "격리망에서 호스트 Samba 막기", "Restic 계정 · 암호를 VM마다 따로", "옛 키(V1) 정리 시점 정하기", "9단계: etcd TLS · 인증, REST 인증, 워치독"]]];
-  cols.forEach(([h, color, kind, items], i) => {
-    const x = M + i * (cw + 0.6);
-    txt(h, { x, y: Y0, w: cw, h: 0.48, fontSize: 22, bold: true, color });
-    const ih = (YB - Y0 - 0.65 - g * (items.length - 1)) / items.length;
-    items.forEach((t, k) => chip(x, Y0 + 0.65 + k * (ih + g), cw, ih, t, kind, { pt: 16 }));
+  // 7회차: 한계(왼쪽)와 다음 단계(오른쪽)를 같은 줄과 같은 번호(①~⑥)로 짝짓는다. 짝이 없으면 가운데에 —. 각 열 맨 위 2~3개만 굵게, 나머지는 회색.
+  const gut = 0.7, cw = (CW - gut) / 2, rx = M + cw + gut, hY = Y0 - 0.02, y00 = Y0 + 0.45, rg = 0.07;
+  const extraRef = `${FLOWNO.h.at}~${FLOWNO.k.at + FLOWNO.k.n - 1}장`, keyRef = `${FLOWNO.k.at}장`;
+  txt("한계", { x: M, y: hY, w: cw, h: 0.44, fontSize: 22, bold: true, color: C.text1 });
+  txt("짝", { x: M + cw, y: hY, w: gut, h: 0.44, fontSize: 14, bold: true, align: "center", valign: "middle", color: C.accent3 });
+  txt("다음 단계", { x: rx, y: hY, w: cw, h: 0.44, fontSize: 22, bold: true, color: C.accent3 });
+  // [왼쪽, 번호(없으면 —), 오른쪽, 높이, 왼쪽 굵게, 오른쪽 굵게, 왼쪽 2째 줄(주황)]
+  const L = (t) => ({ t });
+  const rows = [
+    [L("호스트 1대"), null, null, 0.34, true, false],
+    [L("백업 사본 1곳 · TLS 없음"), 0, "호스트 밖 백업 사본", 0.34, true, true],
+    [L("보안 · etcd · REST 무인증 평문"), 1, "etcd TLS · 인증, REST 인증", 0.34, true, true],
+    [{ t: "보안 · 5432 SCRAM · 자체 서명 인증서 · 검증 설정 없음", t2: "TLS 실사용 확인 안 함" }, null, null, 0.54, false, false],
+    [L("신뢰성 · 워치독 없음"), 2, "워치독 시험", 0.34, false, false],
+    [L("우회 2건 · WAL 미전송 · 빌드 중 망 꺼짐"), 3, "우회 2건의 원인 찾기", 0.34, false, false],
+    [L("Samba 열림 · Restic 계정 하나 공유"), 4, "Samba 막기 · Restic 계정 VM마다", 0.34, false, false],
+    [L("교체 전 백업은 옛 키로만 읽힘"), 5, `옛 키 선택지(${keyRef}) · V1 정리 시점`, 0.34, false, false],
+    [L("알림은 파일에만"), null, "새 알림 규칙 3개 울려 보기 · 훈련 반복", 0.34, false, false],
+    [L("재현성 · 빈 상태 재현 안 함"), null, "대체 서버 없는 4대 패치", 0.34, false, false],
+    [{ t: "부하 5~20건/초 · 실험 1~6회", t2: `추가 실험(${extraRef}) 1~2회 · 버린 갈래 백업 정리 안 함` }, null, null, 0.54, false, false],
+  ];
+  const totalH = rows.reduce((a, r) => a + r[3], 0) + rg * (rows.length - 1);
+  if (y00 + totalH > YB + 0.01) fail(`76장 줄이 넘친다: ${(y00 + totalH).toFixed(2)} > ${YB}`);
+  let yy = y00;
+  const mini = (x, y, w, h, t, t2, bold, side) => {
+    const lineC = bold ? THEME.colors.dk2 : THEME.colors.accent4, fill = bold && side === "L" ? C.accent5 : C.background1;
+    box(x, y, w, h, fill, { line: bold && side === "L" ? THEME.colors.accent1 : lineC, lineW: bold ? 1.75 : 1 });
+    const runs = [{ text: t, options: { fontSize: 13, bold, color: bold ? C.text1 : C.accent3, breakLine: !!t2 } }];
+    if (t2) runs.push({ text: t2, options: { fontSize: 12, color: /확인 안 함/.test(t2) ? C.accent1 : C.accent3 } });
+    if (need(t, w - 0.2, 13) + (t2 ? need(t2, w - 0.2, 12) : 0) > h - 0.04) fail(`76장 칸에 글자가 넘친다: ${t}`);
+    cur.addText(runs, { isTextBox: true, x: x + 0.1, y, w: w - 0.2, h, margin: 0, align: "left", valign: "middle", objectName: `node-${++seq}` });
+  };
+  rows.forEach(([l, no, r, h, bl, br]) => {
+    mini(M, yy, cw, h, l.t, l.t2, bl, "L");
+    if (no === null) txt("—", { x: M + cw, y: yy, w: gut, h, fontSize: 16, align: "center", valign: "middle", color: C.accent4 });
+    else txt(LIST_NO[no], { x: M + cw, y: yy, w: gut, h, fontSize: 18, bold: true, align: "center", valign: "middle", color: C.text1 });
+    if (r) mini(rx, yy, cw, h, r, null, br, "R");
+    yy += h + rg;
   });
 }
 
