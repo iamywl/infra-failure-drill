@@ -18,6 +18,9 @@
 #   use_keyring    true면 보관된 옛 키 목록(/etc/wal-g/keyring)도 둔다. 운영 구성과 같다(트러블슈팅 013).
 #                  기본 false: 정해 준 키 하나만으로 복원되는지 본다.
 
+- name: 주 서버 찾기
+  ansible.builtin.import_playbook: find-primary.yml
+
 - name: 격리 VM을 인벤토리에 추가
   hosts: localhost
   gather_facts: false
@@ -35,7 +38,7 @@
   become: true
   gather_facts: false
   vars:
-    ref_host: "{{ groups['db'][0] }}"
+    ref_host: "{{ groups['db_primary'][0] }}"
     backup_name: LATEST
     target_time: ""
     use_keyring: false
@@ -234,7 +237,7 @@
       ansible.builtin.command: >-
         {{ psql_restored }} -c "SELECT json_build_object(
         'count_le_max_id', (SELECT count(*) FROM orders WHERE id <= {{ expected.max_id }}),
-        'digest_le_max_id', (SELECT coalesce(md5(string_agg(id || ':' || item || ':' || qty || ':' || checksum, '|' ORDER BY id)), '')
+        'digest_le_max_id', (SELECT coalesce(sum(('x' || substr(md5(id || ':' || item || ':' || qty || ':' || checksum), 1, 15))::bit(60)::bigint), 0)::text
                              FROM orders WHERE id <= {{ expected.max_id }}),
         'total_rows', (SELECT count(*) FROM orders),
         'max_id', (SELECT coalesce(max(id), 0) FROM orders),

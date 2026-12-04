@@ -84,7 +84,7 @@ SELECT json_build_object(
   't', to_char(clock_timestamp() AT TIME ZONE 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
   'count', count(*),
   'max_id', coalesce(max(id), 0),
-  'digest', coalesce(md5(string_agg(id || ':' || item || ':' || qty || ':' || checksum, '|' ORDER BY id)), '')
+  'digest', coalesce(sum(('x' || substr(md5(id || ':' || item || ':' || qty || ':' || checksum), 1, 15))::bit(60)::bigint), 0)::text
 ) FROM orders;
 COMMIT;
 SQL

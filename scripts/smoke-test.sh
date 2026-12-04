@@ -111,17 +111,14 @@ db_backup_ok() {
   done | jq -s -e --argjson max "${max_age}" \
     'length > 0 and (max_by(.finished_at) | .exit_code == 0 and .retention_exit_code == 0 and (now - .finished_at) < $max)'
 }
-check "DB 전체 백업(가장 최근)" db_backup_ok pg-backup-full.json 93600
-# 변경분 백업은 하루 세 번이지만 02시 전체 백업과 08시 사이가 가장 길다. 새로 만든 환경에는 아직 없을 수 있다.
-# 파일이 없는 것(종료 코드 1)과 접속하지 못한 것(255 등)을 가른다. 접속하지 못했으면 실패다.
-delta_rc=0
-"${SSH[@]}" "ops@${DB}" "test -f /var/lib/ti-backup/pg-backup-delta.json" 2>/dev/null || delta_rc=$?
-if [[ "${delta_rc}" -eq 0 ]]; then
-  check "DB 변경분 백업 ${DB}" backup_ok "${DB}" pg-backup-delta.json 93600
-elif [[ "${delta_rc}" -eq 1 ]]; then
+# 전체는 주 1회(7일 + 2시간), 변경분은 월~토(50시간). 변경분은 새로 만든 환경에는 아직 없을 수 있다.
+check "DB 전체 백업(가장 최근)" db_backup_ok pg-backup-full.json 612000
+if db_backup_ok pg-backup-delta.json 180000 >/dev/null 2>&1; then
+  echo "  통과  DB 변경분 백업(가장 최근)"
+elif ! for ip in "${PG_NODES[@]}"; do "${SSH[@]}" "ops@${ip}" "cat /var/lib/ti-backup/pg-backup-delta.json 2>/dev/null"; done | grep -q kind; then
   echo "  없음  DB 변경분 백업(아직 실행된 적 없음)"
 else
-  echo "  실패  DB 변경분 백업 ${DB}(DB 서버에 접속하지 못했다)"
+  echo "  실패  DB 변경분 백업"
   fail=1
 fi
 

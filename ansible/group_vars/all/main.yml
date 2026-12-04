@@ -100,24 +100,28 @@ walg_sha256: 03ead332e08282be8e57dc10762fd2c418ba6a38262f6e3d096252ef45339fd5
 # 이름 ti-db-1은 DB가 한 대이던 때의 위치를 그대로 쓴 것이다. 객체를 옮기는 위험을 지지 않으려고 바꾸지 않았다.
 walg_cluster_prefix: ti-db-1
 walg_s3_prefix: "s3://{{ s3_users.walg.bucket }}/{{ walg_cluster_prefix }}"
-# 전체 백업 사이에 허용할 변경분(델타) 백업의 최대 연속 횟수
-walg_delta_max_steps: 4
+# 9단계(2026-12-04, 사용자 승인): 데이터 20GB에서 "매일 전체, 7개 보관"은 Ceph 3중 복제로 호스트 디스크를 넘는다.
+# 주 1회 전체 + 나머지 날 변경분, 전체 2개 보관으로 바꿨다. 되살릴 수 있는 범위는 7일 이상(직전 주 전체 백업부터)이다.
+# 전체 백업 사이에 허용할 변경분(델타) 백업의 최대 연속 횟수(월~토 6번)
+walg_delta_max_steps: 6
 # 보관할 전체 백업 개수. 그보다 오래된 백업과 WAL은 지운다.
-walg_retain_full: 7
+walg_retain_full: 2
+# 압축 방식. lz4(기본)보다 느리지만 더 작다. 용량이 병목이라 바꿨다(크기별 실측은 9단계 문서).
+walg_compression: zstd
 # 트래픽이 없어도 이 시간(초)마다 WAL을 강제로 내보낸다. 잃을 수 있는 데이터의 상한(RPO 목표)이 된다.
 walg_archive_timeout: 10
 # 백업 한 번에 허용하는 시간(초). 넘기면 끊고 실패로 기록한다.
-# 지금 DB는 전체 백업이 몇 초면 끝난다. 데이터가 커지면 실제 소요 시간의 몇 배로 다시 잡아야 한다.
-walg_backup_timeout: 300
+# 데이터를 20GB로 키우며(9단계) 300초에서 늘렸다. 크기별 실측 소요 시간의 몇 배로 잡는다(9단계 문서).
+walg_backup_timeout: 3600
 # 백업 내려받기에 허용하는 시간(초). 키가 틀리거나 백업이 깨져 있으면 WAL-G는 바로 실패하지 않고
 # 간격을 늘려 가며 15번까지 다시 시도한다(9분 넘게 끝나지 않는 것을 확인했다). 넘기면 끊고 실패로 처리한다.
-walg_fetch_timeout: 300
+walg_fetch_timeout: 3600
 # 복구 중 WAL 파일 하나를 내려받는 데 허용하는 시간(초). restore_command 래퍼(ti-wal-restore)가 쓴다.
 # 저장소에 닿지 못하면 WAL-G는 스스로 끝내지 않는다. 넘기면 끊고 PostgreSQL이 복구를 중단하게 한다(트러블슈팅 012).
 # 지금 WAL 파일 하나(16MB, 압축하면 수십 KB)는 1초 안에 내려온다.
 walg_wal_fetch_timeout: 60
-walg_full_schedule: "*-*-* 02:00:00"
-walg_delta_schedule: "*-*-* 08,14,20:00:00"
+walg_full_schedule: "Sun *-*-* 02:00:00"
+walg_delta_schedule: "Mon..Sat *-*-* 02:00:00"
 # 백업을 저장소에 올리기 전에 DB 서버에서 암호화하는 키(32바이트).
 # 이 키를 잃으면 백업을 복구할 수 없다. ansible/.secrets/를 별도로 안전하게 보관해야 한다.
 walg_encryption_key: "{{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/walg_encryption_key', length=32, chars=['ascii_letters', 'digits']) }}"

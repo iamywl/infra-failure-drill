@@ -110,8 +110,8 @@ make down      # VM 전체 삭제
 | 대상 | 도구 | 주기 | 보관 |
 |---|---|---|---|
 | PostgreSQL WAL | WAL-G `wal-push` | 계속, 최소 10초마다 | 가장 오래된 전체 백업 이후분 |
-| PostgreSQL 전체 | `ti-pg-backup@full` | 매일 02:00 | 7개 |
-| PostgreSQL 변경분 | `ti-pg-backup@delta` | 08, 14, 20시 | 해당 전체 백업과 함께 |
+| PostgreSQL 전체 | `ti-pg-backup@full` | 일요일 02:00 (9단계부터, zstd) | 2개 |
+| PostgreSQL 변경분 | `ti-pg-backup@delta` | 월~토 02:00 | 해당 전체 백업과 함께 |
 | 각 VM의 `/etc` | `ti-file-backup` (Restic) | 매일 03:00 | 일간 7, 주간 4 |
 | Restic 저장소 정리·검사 | `ti-restic-maintenance` (ti-backup-1) | 일요일 04:00 | — |
 
@@ -120,7 +120,7 @@ make down      # VM 전체 삭제
 - WAL-G와 Restic 모두 보내기 전에 암호화한다. 키는 `ansible/.secrets/`에 있고, **이 디렉터리를 잃으면 백업을 복구할 수 없다.**
 - S3 계정은 용도별로 나뉜다(`walg` → `pg-backups`, `restic` → `file-backups`). 서로의 버킷에 접근할 수 없다.
 - 알려진 한계: S3 통신은 TLS 없이 HTTP다. 백업 사본은 Ceph 한 곳뿐이다(Ceph 안에서는 3중 복제).
-- 백업과 백업 내려받기에는 제한 시간(각 300초)이 있다. 넘기면 종료 코드 124로 실패가 기록된다(트러블슈팅 006).
+- 백업과 백업 내려받기에는 제한 시간(9단계부터 각 3600초, 전에는 300초)이 있다. 넘기면 종료 코드 124로 실패가 기록된다(트러블슈팅 006).
 - PostgreSQL이 시작될 때마다 `ti-pg-wake-checkpointer`가 체크포인트를 한 번 일으킨다. 없으면 재시작 뒤 약 5분간 WAL이 올라가지 않는다(트러블슈팅 005).
 - DB 서버에서 수동 실행: `sudo systemctl start ti-pg-backup@full`, 목록: `sudo -u postgres walg backup-list`
 - WAL-G 키 교체는 `scripts/rotate-walg-key.sh`(옛 키 보관 → 새 키 반영 → 즉시 전체 백업 → `make restore-verify`)로 한다. 12/3에 V1 → V2로 바꿨고 V1은 `ansible/.secrets/walg_encryption_key.v1`에 있다. 교체 전 백업·WAL은 저장소에서 지워질 때까지(전체 7개) V1로만 읽히고, 교체 뒤 복원에도 옛 이력 파일 때문에 필요하다(`/etc/wal-g/keyring`, 트러블슈팅 013). 지우지 않는다.

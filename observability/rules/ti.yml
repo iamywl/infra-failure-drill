@@ -112,12 +112,16 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: "{{ $labels.host }}의 {{ $labels.kind }} 백업이 26시간 넘게 끝나지 않았다"
+      # 9단계부터 전체 백업은 주 1회(일요일), 변경분은 월~토. 전체는 7일 + 2시간, 변경분은 토요일 → 월요일(48시간) + 2시간.
       - alert: DbBackupStale
-        expr: time() - max by (kind) (ti_backup_last_finished_timestamp_seconds{kind=~"full|delta"}) > 93600
+        expr: |
+          time() - max by (kind) (ti_backup_last_finished_timestamp_seconds{kind="full"}) > 7 * 86400 + 7200
+            or
+          time() - max by (kind) (ti_backup_last_finished_timestamp_seconds{kind="delta"}) > 50 * 3600
         for: 5m
         labels: { severity: critical }
         annotations:
-          summary: "DB {{ $labels.kind }} 백업이 어느 DB 서버에서도 26시간 넘게 끝나지 않았다"
+          summary: "DB {{ $labels.kind }} 백업이 어느 DB 서버에서도 주기보다 오래 끝나지 않았다"
       # 위 두 규칙은 지표가 있을 때만 판단한다. 수집은 되는데 백업 지표가 없는 서버는
       # 백업이 한 번도 돌지 않았거나 결과 파일이 사라진 것이다. 새로 만든 직후를 넘기려고 30분 기다린다.
       - alert: BackupMetricMissing

@@ -4,6 +4,9 @@
 #
 # 필요한 변수(-e): run_id, result_file, vm_create_seconds
 
+- name: 주 서버 찾기
+  ansible.builtin.import_playbook: find-primary.yml
+
 - name: 복구 검증 VM을 인벤토리에 추가
   hosts: localhost
   gather_facts: false
@@ -18,12 +21,16 @@
         ansible_ssh_extra_args: "-R 18080:{{ s3_host }}:{{ s3_port }}"
 
 - name: 운영 DB에 기준점 기록
-  hosts: db
+  hosts: db_primary
   become: true
   gather_facts: false
   tasks:
-    # 표식을 넣는 것과 기준값을 읽는 것을 한 트랜잭션으로 묶고, 그동안 주문 쓰기를 잠깐 막는다.
+    # 표식을 넣는 것과 기준 범위(max_id)를 정하는 것을 한 트랜잭션으로 묶고, 그동안 주문 쓰기를 잠깐 막는다.
     # 막지 않으면 "읽는 순간 아직 커밋되지 않은 주문"이 복원본에만 나타나 거짓 불일치가 생긴다.
+    # 건수와 요약값은 잠금을 푼 뒤 id <= max_id 범위로 계산한다(9단계). 잠금 안에서 전체를 훑으면 데이터가 20GB일 때
+    # 몇 분 동안 운영 쓰기가 멈춘다. 앱은 주문을 고치거나 지우지 않으므로 그 범위는 잠금이 풀린 뒤에도 바뀌지 않는다.
+    # 요약값은 행마다 md5의 앞 60비트를 더한 값이다. 예전처럼 모든 행을 문자열 하나로 이으면(string_agg)
+    # 1GB 텍스트 한도를 넘는다. 순서와 무관하고 메모리가 일정하다.
     - name: 표식 삽입과 기준값 계산
       ansible.builtin.shell:
         cmd: |
@@ -32,13 +39,14 @@
           BEGIN;
           LOCK TABLE orders IN SHARE MODE;
           INSERT INTO backup_canary (token) VALUES ('{{ run_id }}');
-          SELECT json_build_object(
-            'max_id', coalesce(max(id), 0),
-            'count', count(*),
-            'digest', coalesce(md5(string_agg(id || ':' || item || ':' || qty || ':' || checksum, '|' ORDER BY id)), ''),
-            'last_created_at', max(created_at)
-          ) FROM orders;
+          SELECT coalesce(max(id), 0) AS max_id FROM orders \gset
           COMMIT;
+          SELECT json_build_object(
+            'max_id', :max_id,
+            'count', count(*),
+            'digest', coalesce(sum(('x' || substr(md5(id || ':' || item || ':' || qty || ':' || checksum), 1, 15))::bit(60)::bigint), 0)::text,
+            'last_created_at', max(created_at)
+          ) FROM orders WHERE id <= :max_id;
           SQL
         executable: /bin/bash
       become_user: postgres
@@ -77,7 +85,7 @@
   become: true
   gather_facts: false
   vars:
-    ref_host: "{{ groups['db'][0] }}"
+    ref_host: "{{ groups['db_primary'][0] }}"
     reference: "{{ hostvars[ref_host].reference }}"
     pgdata: "/var/lib/postgresql/{{ pg_version }}/main"
     pgbin: "/usr/lib/postgresql/{{ pg_version }}/bin"
@@ -271,7 +279,7 @@
     - name: 검증 2, 3 - 기준 시점까지의 건수와 내용 요약값
       ansible.builtin.command: >-
         {{ psql_restored }} -c "SELECT json_build_object('count', count(*),
-        'digest', coalesce(md5(string_agg(id || ':' || item || ':' || qty || ':' || checksum, '|' ORDER BY id)), ''))
+        'digest', coalesce(sum(('x' || substr(md5(id || ':' || item || ':' || qty || ':' || checksum), 1, 15))::bit(60)::bigint), 0)::text)
         FROM orders WHERE id <= {{ reference.max_id }}"
       become_user: postgres
       register: v_agg

@@ -1,0 +1,14 @@
+1
+{
+  "kind": "full",
+  "host": "ti-db-2",
+  "started_at": 1796352820,
+  "finished_at": 1796352826,
+  "duration_seconds": 6,
+  "exit_code": 0,
+  "retention_exit_code": 0,
+  "latest_backup": "base_000000110000000100000060"
+}
+backup_name                   modified             wal_file_name            storage_name start_time           finish_time          hostname data_dir                    pg_version start_lsn  finish_lsn is_permanent
+base_0000000F0000000100000044 2026-12-04T01:49:35Z 0000000F0000000100000044 default      2026-12-04T01:49:34Z 2026-12-04T01:49:35Z ti-db-1  /var/lib/postgresql/16/main 160015     1/44000028 1/44000100 false
+base_000000110000000100000060 2026-12-04T02:53:42Z 000000110000000100000060 default      2026-12-04T02:53:41Z 2026-12-04T02:53:42Z ti-db-2  /var/lib/postgresql/16/main 160015     1/60000028 1/60000138 false

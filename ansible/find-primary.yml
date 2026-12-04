@@ -1,0 +1,29 @@
+---
+# 지금의 주 서버를 db_primary 그룹으로 묶는다(9단계). 다른 플레이북이 맨 앞에서 import_playbook으로 쓴다.
+# 주 서버는 전환 때마다 바뀐다. groups['db'][0]처럼 고정하면 대기 서버(읽기 전용)에 쓰려다 실패한다.
+- name: 주 서버 찾기
+  hosts: db
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Patroni에 이 노드가 주 서버인지 묻기
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8008/primary"
+        status_code: [200, 503]
+      register: primary_probe
+      failed_when: false
+
+    - name: 주 서버를 db_primary 그룹에
+      ansible.builtin.group_by:
+        key: "{{ 'db_primary' if primary_probe.status | default(0) == 200 else 'db_replica' }}"
+      changed_when: false
+
+- name: 주 서버가 한 대인지 확인
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: 주 서버 수 확인
+      ansible.builtin.assert:
+        that: groups.get('db_primary', []) | length == 1
+        fail_msg: "주 서버가 {{ groups.get('db_primary', []) | length }}대다. 하나일 때만 진행한다."
+        quiet: true
