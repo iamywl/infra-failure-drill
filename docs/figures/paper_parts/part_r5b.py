@@ -212,7 +212,7 @@ def lease():
 # ===========================================================================
 def cluster():
     f = Fig(W, 520)
-    zone(f, 10, 10, 800, 400, "서비스 네트워크 ti-svc")
+    zone(f, 10, 10, 800, 432, "서비스 네트워크 ti-svc")
     node(f, 26, 60, 116, 46)
     two(f, 84, 83, "주문 받기", "웹 서버 2대")
     node(f, 196, 60, 124, 46)
@@ -260,13 +260,15 @@ def cluster():
     seq(f, 436, 300, 7)
     f.text(330, 304, "빠진 WAL 받기", size=12, anchor="start")
     # 한계(주황 테두리)
-    f.rect(20, 300, 300, 92, rx=0, sw=1.6, stroke=ORANGE, fill="#ffffff")
-    f.text(170, 320, "한계: etcd · Patroni REST(0.0.0.0:8008)", size=12)
-    f.text(170, 338, "인증 없음 · 평문", size=12)
-    f.text(170, 356, "관측 서버가 과반수에 포함", size=12)
-    f.text(170, 378, "방화벽: etcd는 구성원끼리, REST는 LB · 관측 · DB만", size=11, fill=GREY)
+    f.rect(20, 300, 300, 124, rx=0, sw=1.6, stroke=ORANGE, fill="#ffffff")
+    f.text(170, 320, "신뢰 경계(한계)", size=12)
+    f.text(170, 338, "etcd 2379·2380 · Patroni REST 8008: 인증 없음 · 평문", size=11)
+    f.text(170, 356, "DB 5432: SCRAM 비밀번호, 자체 서명 인증서(검증 설정 없음)", size=11)
+    f.text(170, 374, "관측 서버가 과반수에 포함", size=12)
+    f.text(170, 396, "방화벽: etcd는 구성원끼리, REST는 LB · 관측 · DB만", size=11, fill=GREY)
+    f.text(170, 414, "(5432의 TLS 실사용은 확인 안 함)", size=11, fill=ORANGE)
     # 범례
-    y = 432
+    y = 466
     legend_x(f, 20, y, [("solid", "데이터 · 요청 방향"), ("conn", "연결을 거는 쪽"), ("blocked", "막힌 길"),
                         ("orange", "한계")])
     y += 26
