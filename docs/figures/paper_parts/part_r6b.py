@@ -20,7 +20,7 @@ s9-*는 part_r5b처럼 part_s9.FIGS 항목을 바꿔 넣는다(part_r5b의 교�
                      +17.9 물러나기 시작 → TTL 끝 · 대기 서버 승격 +30.9(060535)
 - r6b-demote-clock   옛 주 서버의 물러남과 대기 서버의 승격, 두 실행(052428 비동기, 060535 동기). 설정 ttl 30 · loop_wait 10 ·
                      retry_timeout 10(ansible/group_vars/all/main.yml 32~34행). 약 18초가 설정에서 나오는 과정은 확인 안 함
-- r6b-tradeoff       고립 실험 점 두 개: 가로 쓰기 중단(첫 실패 → 다시 성공), 세로 응답받고 잃은 주문. result.json
+- r6b-tradeoff       (7회차) 고립 실험의 맞바꿈을 장애 = 0 시간축으로: 비동기 0~17.6초 응답했지만 끝 83건 무효 + 17.6~34.0초 실패, 동기 0~34.7초 실패. result.json, loadgen.jsonl, present-items.txt
 - r6b-delete-timeline 실수 삭제(docs/reports/chaos/20261204-035646-accidental-delete/result.json의 clock, 경계 전 153건 등)
 - s9-failover        (교체) 패킷 손실 TTL 10 막대에 손실 해제 눈금(054557 events.json t_heal) · "승격 +63.3은 해제 뒤"
 - s9-policy          (교체) 넷째 줄: 손실 중 물러남 +12.0(054557 patroni-log-ti-db-1.txt 14:46:43.906), 승격 +63.3(해제 뒤)
@@ -409,46 +409,43 @@ def demote_clock():
 
 
 # ===========================================================================
-# r6b-tradeoff: 고립 실험 점 두 개
+# r6b-tradeoff: 고립 실험의 맞바꿈, 장애 = 0 기준 시간축
 # ===========================================================================
 def tradeoff():
+    """고립 실험의 맞바꿈을 장애 = 0초 시간축으로: 비동기 0~17.6초 응답했지만 끝 83건 무효 + 17.6~34.0초 실패, 동기 0~34.7초 실패."""
     a, s = _r("052428-partition"), _r("060535-partition")
-    f = Fig(W, 330)
-    x0, x1, y0, y1 = 110, 560, 250, 40
-    xm, ym = 40, 100
+    _, n_ack, n_lost, lo, _ = r5._partition_counts("052428-partition")
+    ff, rec = a["first_failure_offset"], a["recovered_offset"]
+    srec = s["recovered_offset"]
+    f = Fig(W, 356)
+    x0, x1, tmax = 150, 780, 40
 
-    def px(v):
-        return x0 + v * (x1 - x0) / xm
-
-    def py(v):
-        return y0 - v * (y0 - y1) / ym
-    f.line(x0, y0, x1, y0, sw=1.0)
-    f.line(x0, y0, x0, y1, sw=1.0)
-    for v in range(0, xm + 1, 10):
-        f.line(px(v), y0, px(v), y0 + 4, sw=1.0)
-        f.text(px(v), y0 + 18, str(v), size=12)
-    for v in range(0, ym + 1, 25):
-        f.line(x0 - 4, py(v), x0, py(v), sw=1.0)
-        rtext(f, x0 - 8, py(v) + 4, str(v))
-    f.text((x0 + x1) / 2, y0 + 40, "쓰기 중단(초, 첫 실패 → 다시 성공)", size=12)
-    f.text(x0 - 8, y1 - 14, "응답받고 잃은 주문(건)", size=12, anchor="start")
-    pts = [(a, "비동기", "실행 052428", ORANGE), (s, "동기(운영)", "실행 060535", TEAL)]
-    for r, name, rid, col in pts:
-        x, y = px(r["write_outage_seconds"]), py(r["lost"])
-        f.rect(x - 8, y - 8, 16, 16, rx=0, sw=2.2, stroke=col)
-        lab = f"{name} ({v1(r['write_outage_seconds'])}초, {r['lost']}건)"
-        if r["lost"]:
-            f.text(x + 14, y + 5, lab, size=13, anchor="start")
-            f.text(x + 14, y + 22, rid, size=12, anchor="start", fill=GREY)
-        else:
-            f.text(x, y - 32, lab, size=13)
-            f.text(x, y - 16, rid, size=12, fill=GREY)
-    # 꼬리표
-    f.rect(590, 90, 216, 112, rx=0, sw=1.0)
-    for i, s_ in enumerate(["짧은 중단 + 손실 83", "↔", "긴 중단 + 손실 0", "운영은 동기"]):
-        f.text(698, 118 + i * 22, s_, size=13, fill=TEAL if i == 3 else INK)
-    f.text(14, 310, "같은 고립 실험(초당 20건, 각 1회). 주황 테두리 = 손실, 청록 = 채택", size=12, anchor="start", fill=GREY)
-    f.h = 320
+    def sx(t):
+        return x0 + t * (x1 - x0) / tmax
+    ya, yb = 70, 190
+    # 비동기
+    two(f, 70, ya + 4, "비동기", "실행 052428")
+    f.rect(sx(0), ya - 14, sx(lo) - sx(0), 28, rx=0, sw=1.0, fill="#ffffff")
+    f.text((sx(0) + sx(lo)) / 2, ya + 5, f"응답 · 남음 {n_ack - n_lost}건", size=12)
+    f.rect(sx(lo), ya - 14, sx(ff) - sx(lo), 28, rx=0, sw=1.8, stroke=ORANGE, fill="#ffffff")
+    f.text((sx(lo) + sx(ff)) / 2, ya + 5, f"{n_lost}건", size=12)
+    f.rect(sx(ff), ya - 14, sx(rec) - sx(ff), 28, rx=0, sw=1.0, fill=FILL)
+    f.text((sx(ff) + sx(rec)) / 2, ya + 5, f"실패 {v1(a['write_outage_seconds'])}초", size=12)
+    dim(f, sx(0), sx(ff), ya - 30, f"응답했지만 끝 {n_lost}건은 무효 (0~{v1(ff)}초)")
+    f.rect(704, ya - 14, 96, 28, rx=0, sw=1.8, stroke=ORANGE)
+    f.text(752, ya + 5, f"손실 {a['lost']}건", size=12)
+    # 동기
+    two(f, 70, yb + 4, "동기(운영)", "실행 060535")
+    f.rect(sx(0), yb - 14, sx(srec) - sx(0), 28, rx=0, sw=1.0, fill=FILL)
+    f.text((sx(0) + sx(srec)) / 2, yb + 5, f"0초부터 실패 {v1(s['write_outage_seconds'])}초", size=12)
+    f.rect(704, yb - 14, 96, 28, rx=0, sw=1.6, stroke=TEAL)
+    f.text(752, yb + 5, f"손실 {s['lost']}건", size=12)
+    # 축
+    ay = 250
+    taxis(f, x0, x1, ay, tmax, 5, sx, title="장애 = 0초")
+    f.text(14, 322, "짧은 실패 + 손실 83건 ↔ 긴 실패 + 손실 0건. 운영은 동기로 정했다.", size=13, anchor="start", fill=TEAL)
+    f.text(14, 342, "같은 고립 실험(초당 20건, 각 1회). 옅은 회색 = 실패 구간, 주황 테두리 = 응답받았는데 사라진 주문", size=12, anchor="start", fill=GREY)
+    f.h = 356
     f.save("r6b-tradeoff")
 
 
