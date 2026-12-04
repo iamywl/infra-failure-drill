@@ -52,8 +52,8 @@ resource "libvirt_volume" "root" {
   base_volume_name = "${var.prefix}-restore-base.qcow2"
   base_volume_pool = "${var.prefix}-pool"
   # 운영 DB를 20GB로 키운 뒤(9단계) 복원본과 WAL이 들어가도록 늘렸다. 검증 때마다 새로 만들고 지우는 볼륨이다.
-  size             = 64 * 1024 * 1024 * 1024
-  format           = "qcow2"
+  size   = 64 * 1024 * 1024 * 1024
+  format = "qcow2"
 }
 
 resource "libvirt_cloudinit_disk" "seed" {
