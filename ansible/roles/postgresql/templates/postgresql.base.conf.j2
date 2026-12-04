@@ -1,0 +1,22 @@
+# Ansible이 관리한다. 직접 고치지 않는다.
+# 데비안 패키지의 postgresql.conf에서 필요한 줄만 옮긴 기본 설정이다(9단계).
+# Patroni는 이 파일을 포함하는 postgresql.conf를 만들고, 복제 관련 값은 그 뒤에 덧붙여 덮어쓴다.
+hba_file = '/etc/postgresql/{{ pg_version }}/main/pg_hba.conf'
+ident_file = '/etc/postgresql/{{ pg_version }}/main/pg_ident.conf'
+unix_socket_directories = '/var/run/postgresql'
+ssl = on
+ssl_cert_file = '/etc/ssl/certs/ssl-cert-snakeoil.pem'
+ssl_key_file = '/etc/ssl/private/ssl-cert-snakeoil.key'
+shared_buffers = 128MB
+dynamic_shared_memory_type = posix
+max_wal_size = 1GB
+min_wal_size = 80MB
+log_timezone = 'Asia/Seoul'
+datestyle = 'iso, mdy'
+timezone = 'Asia/Seoul'
+lc_messages = 'C.UTF-8'
+lc_monetary = 'C.UTF-8'
+lc_numeric = 'C.UTF-8'
+lc_time = 'C.UTF-8'
+default_text_search_config = 'pg_catalog.english'
+include_dir = 'conf.d'

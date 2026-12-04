@@ -1,13 +1,12 @@
 ---
+# Patroni가 관리하면 patronictl로, 아니면 systemd로 한다(/usr/local/bin/ti-pg-ctl).
 - name: Restart postgresql
-  ansible.builtin.service:
-    name: postgresql
-    state: restarted
+  ansible.builtin.command: /usr/local/bin/ti-pg-ctl restart
+  changed_when: true
 
 - name: Reload postgresql
-  ansible.builtin.service:
-    name: postgresql
-    state: reloaded
+  ansible.builtin.command: /usr/local/bin/ti-pg-ctl reload
+  changed_when: true
 
 - name: Apply schema
   community.postgresql.postgresql_script:

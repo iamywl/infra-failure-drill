@@ -1,0 +1,28 @@
+---
+# 앱 계정, 데이터베이스, 스키마. 주 서버에서만 실행한다(대기 서버는 읽기 전용이고 복제로 같은 내용을 받는다).
+- name: 앱 DB 계정 생성
+  community.postgresql.postgresql_user:
+    name: "{{ app_db_user }}"
+    password: "{{ app_db_password }}"
+  become_user: postgres
+  no_log: true
+
+- name: 앱 데이터베이스 생성
+  community.postgresql.postgresql_db:
+    name: "{{ app_db_name }}"
+    owner: "{{ app_db_user }}"
+    encoding: UTF8
+  become_user: postgres
+
+# 스키마 파일이 바뀌었을 때만 핸들러가 적용한다. SQL 자체도 IF NOT EXISTS로 작성해 다시 실행해도 안전하다.
+- name: 스키마 파일 복사
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../app/schema.sql"
+    dest: /var/lib/postgresql/schema.sql
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify: Apply schema
+
+- name: 스키마 변경 즉시 반영
+  ansible.builtin.meta: flush_handlers

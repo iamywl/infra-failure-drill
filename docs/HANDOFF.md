@@ -18,6 +18,29 @@
 - 이 서버의 셸에는 libvirt 그룹이 없을 수 있다(`id`로 확인). Terraform이나 virsh를 쓰는 명령은 `sg libvirt -c '...'`로 실행한다.
 - 긴 명령은 `tmux new-window -t ti-agent`로 띄운다. 실행 중인 스크립트 파일을 고치지 않는다.
 
+## 진행 중: 9단계 복제와 자동 전환 + 데이터 20GB (2026-12-04 합의)
+
+사용자와 합의한 것(12/4): Patroni + etcd 3대(db-1, db-2, obs-1), 앱은 HAProxy(lb:5432, Patroni `/primary` 점검)로 접속, 기존 db-1 데이터·WAL-G 이력을 넘겨받음.
+데이터 20GB, RTO 곡선 1·5·10·20GB. 데이터 삭제 두 건 승인: (가) db-2로 전환한 뒤 db-1 데이터 디스크 60GB로 재생성,
+(나) 백업 정책을 zstd, 주 1회 전체 + 매일 변경분, 전체 2개 보관으로(V1 백업이 일찍 지워짐, V1 키 파일은 유지).
+1 → 5GB 실측 뒤 외삽해 호스트 디스크 85%를 넘으면 10GB에서 멈추고 보고한다.
+
+실험 T1~T6: 쓰기 비용(비동기/동기/remote_apply × VM 안 netem 지연 0·5·20ms), 주 서버 장애 RPO·RTO, 대기 서버 장애(엄격 vs 강등),
+네트워크 분리 split-brain, TTL 대 오판, pg_rewind 되붙이기.
+
+순서와 상태:
+1. [완료 c8b9522] ti-db-2 VM(지금 `db_pending` 그룹, Patroni 역할 전까지 `db`에 넣지 않는다: 독립 DB가 같은 WAL-G 저장소에 올리면 이력 오염),
+   Ceph OSD 15GB×3 → 40GB×3 무중단 교체(트러블슈팅 014·015).
+2. [완료] etcd 역할(db-1, db-2, obs-1) → Patroni 역할(기존 데이터 넘겨받기, 데비안 유닛 대신 patroni.service, archive는 주 서버만,
+   wake-checkpointer·백업 타이머는 주 서버일 때만 실제 실행) → db-2를 `db` 그룹으로.
+3. [완료] HAProxy :5432(`/primary` 점검), 앱 DATABASE_URL을 lb로, 방화벽(5432 lb·db 상호, 8008, etcd 2379/2380).
+   - 2·3 결과: db-1 Leader TL16, db-2 streaming. 두 번째 실행 changed=0, `make smoke` 전부 통과(복제 점검 추가),
+     `make restore-verify` 통과(20261204-023337). 알림 규칙을 클러스터 기준으로 바꿈(PostgresNoPrimary, MultiplePrimaries 등). 트러블슈팅 016.
+4. [일부: smoke만 고침] 스크립트의 `DB_IP=192.168.80.21` 하드코딩 → 주 서버 찾기 함수. 감시 지표·알림·smoke·drift·restore-verify·pitr-restore 수정.
+5. 계획된 전환 db-1 → db-2, db-1 데이터 디스크 60GB 재생성(Terraform), 다시 복제.
+6. 백업 정책 변경, 데이터 1 → 5 → (외삽) → 10/20GB, 크기별 RTO 곡선.
+7. 실험 T1~T6, 9단계 문서·그림·보고서·발표 자료, 페르소나 검토.
+
 ## 지금 상태 (2026-12-03 15:00 KST)
 
 - **추가 복구 시나리오 h~k를 마쳤다**(사용자 요청, 일정표 밖. 작업 이름 h = D, i = A, j = B, k = C). 단계 문서 `docs/stages/08-additional-recovery-scenarios.md`, 그림 86~95.

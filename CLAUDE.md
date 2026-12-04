@@ -47,10 +47,11 @@
 |---|---|---|---|---|
 | ti-web-1 | 192.168.80.11 | 1 | 1.5GB | Nginx + 앱 |
 | ti-web-2 | 192.168.80.12 | 1 | 1.5GB | Nginx + 앱 |
-| ti-db-1 | 192.168.80.21 | 2 | 4GB | PostgreSQL + WAL-G |
+| ti-db-1 | 192.168.80.21 | 2 | 4GB | PostgreSQL + WAL-G (Patroni, etcd) |
+| ti-db-2 | 192.168.80.22 | 2 | 4GB | PostgreSQL 대기 서버 (Patroni, etcd), 데이터 디스크 60GB |
 | ti-backup-1 | 192.168.80.31 | 2 | 6GB | Ceph(OSD 3개) + S3 게이트웨이 :8080 |
 | ti-obs-1 | 192.168.80.41 | 2 | 8GB | 관측 스택 |
-| ti-lb-1 | 192.168.80.51 | 1 | 1GB | HAProxy(웹 서버 2대 앞) |
+| ti-lb-1 | 192.168.80.51 | 1 | 1GB | HAProxy(웹 서버 2대 앞, DB :5432 → 주 서버) |
 | ti-restore-* | 192.168.81.0/24 | 2 | 4GB | 복구 검증 때만 생성 후 삭제 |
 
 - 서비스 네트워크 `ti-svc`: 192.168.80.0/24 (NAT)
@@ -123,6 +124,15 @@ make down      # VM 전체 삭제
 - PostgreSQL이 시작될 때마다 `ti-pg-wake-checkpointer`가 체크포인트를 한 번 일으킨다. 없으면 재시작 뒤 약 5분간 WAL이 올라가지 않는다(트러블슈팅 005).
 - DB 서버에서 수동 실행: `sudo systemctl start ti-pg-backup@full`, 목록: `sudo -u postgres walg backup-list`
 - WAL-G 키 교체는 `scripts/rotate-walg-key.sh`(옛 키 보관 → 새 키 반영 → 즉시 전체 백업 → `make restore-verify`)로 한다. 12/3에 V1 → V2로 바꿨고 V1은 `ansible/.secrets/walg_encryption_key.v1`에 있다. 교체 전 백업·WAL은 저장소에서 지워질 때까지(전체 7개) V1로만 읽히고, 교체 뒤 복원에도 옛 이력 파일 때문에 필요하다(`/etc/wal-g/keyring`, 트러블슈팅 013). 지우지 않는다.
+
+## 복제 요약 (9단계, 2026-12-04~)
+
+- PostgreSQL은 Patroni가 띄운다. 데비안 유닛 `postgresql@16-main`은 막혀(mask) 있다. 재시작·다시 읽기는 `ti-pg-ctl` 또는 `patronictl`로 한다.
+- etcd 3대(db-1, db-2, obs-1). 상태: DB 서버에서 `sudo -u postgres patronictl -c /etc/patroni/config.yml list`.
+- 앱은 `ti-lb-1:5432`로 붙고, HAProxy가 Patroni `/primary`(8008)로 주 서버를 찾는다. 스크립트에서 주 서버 찾기는 `scripts/lib/pg-primary.sh`.
+- WAL-G 저장 위치는 클러스터 하나(`pg-backups/ti-db-1`, 이름은 옛것)다. 백업 타이머는 두 DB 서버에 있고 주 서버에서만 실제로 돈다.
+- 넘겨받을 때 타임라인이 15 → 16으로 올랐다(트러블슈팅 016).
+- **옛 시나리오 스크립트(`chaos/*.sh`)와 `pitr-restore.yml`은 아직 DB 한 대를 전제로 한다.** 9단계에서 고친다(인계 문서).
 
 ## 관측 스택 요약
 

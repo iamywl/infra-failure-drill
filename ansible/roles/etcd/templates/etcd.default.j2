@@ -1,0 +1,13 @@
+# Ansible이 관리한다. 직접 고치지 않는다.
+# Patroni가 주 서버 자격(임대)을 저장하는 곳. 과반수(3대 중 2대)가 살아 있어야 쓰기가 된다.
+ETCD_NAME="{{ inventory_hostname }}"
+ETCD_DATA_DIR="/var/lib/etcd/default"
+ETCD_LISTEN_PEER_URLS="http://{{ ansible_host }}:2380"
+ETCD_LISTEN_CLIENT_URLS="http://{{ ansible_host }}:2379,http://127.0.0.1:2379"
+ETCD_INITIAL_ADVERTISE_PEER_URLS="http://{{ ansible_host }}:2380"
+ETCD_ADVERTISE_CLIENT_URLS="http://{{ ansible_host }}:2379"
+ETCD_INITIAL_CLUSTER="{% for h in etcd_members %}{{ h }}=http://{{ hostvars[h].ansible_host }}:2380{{ ',' if not loop.last }}{% endfor %}"
+ETCD_INITIAL_CLUSTER_STATE="new"
+ETCD_INITIAL_CLUSTER_TOKEN="{{ etcd_cluster_token }}"
+ETCD_HEARTBEAT_INTERVAL="{{ etcd_heartbeat_ms }}"
+ETCD_ELECTION_TIMEOUT="{{ etcd_election_ms }}"

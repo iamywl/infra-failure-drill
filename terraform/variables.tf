@@ -66,7 +66,7 @@ variable "vms" {
     "web-1"    = { group = "web", host_octet = 11, vcpu = 1, memory_mb = 1536, disk_gb = 10 }
     "web-2"    = { group = "web", host_octet = 12, vcpu = 1, memory_mb = 1536, disk_gb = 10 }
     "db-1"     = { group = "db", host_octet = 21, vcpu = 2, memory_mb = 4096, disk_gb = 10, data_disk_gb = 20 }
-    "db-2"     = { group = "db_pending", host_octet = 22, vcpu = 2, memory_mb = 4096, disk_gb = 10, data_disk_gb = 60 }
+    "db-2"     = { group = "db", host_octet = 22, vcpu = 2, memory_mb = 4096, disk_gb = 10, data_disk_gb = 60 }
     "backup-1" = { group = "backup", host_octet = 31, vcpu = 2, memory_mb = 6144, disk_gb = 20, osd_disk_count = 3, osd_disk_gb = 15, osd_extra_disk_count = 3, osd_extra_disk_gb = 40 }
     "obs-1"    = { group = "obs", host_octet = 41, vcpu = 2, memory_mb = 8192, disk_gb = 40 }
     "lb-1"     = { group = "lb", host_octet = 51, vcpu = 1, memory_mb = 1024, disk_gb = 10 }

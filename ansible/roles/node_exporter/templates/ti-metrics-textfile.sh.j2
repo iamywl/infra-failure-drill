@@ -54,6 +54,26 @@ emit() {
     echo "# HELP ti_pg_timeline Current timeline id; increases after each point-in-time recovery"
     echo "# TYPE ti_pg_timeline gauge"
     echo "ti_pg_timeline ${timeline}"
+    # 복제 상태(9단계). 주 서버는 붙어 있는 대기 서버 수와 가장 뒤처진 대기 서버의 차이(바이트)를,
+    # 대기 서버는 마지막으로 재생한 트랜잭션 이후 지난 시간(초)을 낸다. 쓰기가 없으면 대기 서버 쪽 값은 계속 커진다.
+    if [[ "${in_recovery}" == "0" ]]; then
+      rep="$(timeout 5 runuser -u postgres -- psql -X -q -At -F ' ' -c \
+        "SELECT count(*) FILTER (WHERE state = 'streaming'), coalesce(max(pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn)), 0)::bigint,
+                count(*) FILTER (WHERE sync_state = 'sync')
+         FROM pg_stat_replication" postgres 2>/dev/null || echo '')"
+      if [[ -n "${rep}" ]]; then
+        read -r streaming lag_bytes sync_count <<< "${rep}"
+        echo "# HELP ti_pg_replicas_streaming Standbys streaming from this primary"
+        echo "# TYPE ti_pg_replicas_streaming gauge"
+        echo "ti_pg_replicas_streaming ${streaming}"
+        echo "# HELP ti_pg_replicas_sync Standbys this primary waits for on commit (synchronous replication)"
+        echo "# TYPE ti_pg_replicas_sync gauge"
+        echo "ti_pg_replicas_sync ${sync_count}"
+        echo "# HELP ti_pg_replication_lag_bytes Largest replay lag among standbys, in bytes of WAL"
+        echo "# TYPE ti_pg_replication_lag_bytes gauge"
+        echo "ti_pg_replication_lag_bytes ${lag_bytes}"
+      fi
+    fi
   else
     echo "ti_pg_up 0"
   fi

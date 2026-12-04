@@ -1,0 +1,14 @@
+# Ansible이 관리한다. 직접 고치지 않는다.
+# TYPE  DATABASE     USER         ADDRESS          METHOD
+local   all          postgres                      peer
+local   all          all                           peer
+local   replication  all                           peer
+host    all          all          127.0.0.1/32     scram-sha-256
+host    all          all          ::1/128          scram-sha-256
+{% for h in groups['db'] + groups.get('db_pending', []) %}
+# {{ h }}: 복제(대기 서버가 주 서버에서 WAL을 받는다)와 pg_rewind(옛 주 서버를 되붙일 때 차이를 읽는다)
+host    replication  {{ pg_replication_user }}   {{ hostvars[h].ansible_host }}/32  scram-sha-256
+host    postgres     postgres     {{ hostvars[h].ansible_host }}/32  scram-sha-256
+{% endfor %}
+# 앱 계정. 앱은 로드밸런서를 거쳐 오지만, 9단계 전환 중에는 웹 서버가 바로 붙기도 해서 서비스 대역 전체를 둔다.
+host    {{ app_db_name }}       {{ app_db_user }}        {{ svc_cidr }}   scram-sha-256

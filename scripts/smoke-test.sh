@@ -5,7 +5,10 @@ set -euo pipefail
 
 WEB1="192.168.80.11"
 WEB2="192.168.80.12"
-DB="192.168.80.21"
+# 9단계부터 DB는 두 대이고 주 서버가 바뀔 수 있다. 주 서버는 그때그때 찾는다.
+# shellcheck source=scripts/lib/pg-primary.sh disable=SC1091
+. "$(dirname "${BASH_SOURCE[0]}")/lib/pg-primary.sh"
+DB="$(pg_primary_ip || echo "${PG_NODES[0]}")"
 fail=0
 
 check() {
@@ -62,6 +65,26 @@ fi
 echo "[입력 검증]"
 check "잘못된 주문은 400" bash -c "[[ \$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X POST http://${WEB1}/orders -H 'Content-Type: application/json' -d '{\"item\":\"x\",\"qty\":0}') == 400 ]]"
 
+echo "[복제]"
+patroni_json() {
+  ssh -i "${HOME}/.ssh/ti_ed25519" -o "UserKnownHostsFile=${HOME}/.ssh/ti_known_hosts" -o ConnectTimeout=5 -o LogLevel=ERROR \
+    "ops@${DB}" "sudo -u postgres patronictl -c /etc/patroni/config.yml list -f json"
+}
+one_leader() { patroni_json | jq -e '[.[] | select(.Role == "Leader" and .State == "running")] | length == 1'; }
+# 대기 서버가 한 대 이상이고, 모두 streaming이며 뒤처짐이 1MB 미만이어야 한다.
+replicas_streaming() {
+  patroni_json | jq -e '[.[] | select(.Role != "Leader")] as $r
+    | ($r | length) >= 1 and all($r[]; .State == "streaming" and ((.["Lag in MB"] // 0) < 1))'
+}
+# 앱은 로드밸런서의 5432로 붙는다. 웹 서버에서 닿아야 한다.
+lb_pg_reachable() {
+  ssh -i "${HOME}/.ssh/ti_ed25519" -o "UserKnownHostsFile=${HOME}/.ssh/ti_known_hosts" -o ConnectTimeout=5 -o LogLevel=ERROR \
+    "ops@${WEB1}" "timeout 3 bash -c '</dev/tcp/192.168.80.51/5432'"
+}
+check "주 서버 1대(${DB})" one_leader
+check "대기 서버 전부 streaming, 뒤처짐 1MB 미만" replicas_streaming
+check "웹 서버 → 로드밸런서 5432" lb_pg_reachable
+
 echo "[접근 통제]"
 # 호스트(192.168.80.1)는 웹 서버가 아니므로 DB 포트에 닿으면 안 된다.
 # DB 서버에 아예 닿지 못해도 5432 접속은 실패하므로, 같은 서버의 22번에 닿는 것을 함께 확인한다.
@@ -77,10 +100,18 @@ backup_ok() {
     | jq -e --argjson max "${max_age}" \
       '.exit_code == 0 and .retention_exit_code == 0 and (now - .finished_at) < $max'
 }
-for ip in "${WEB1}" "${WEB2}" "${DB}" 192.168.80.31 192.168.80.41 192.168.80.51; do
+for ip in "${WEB1}" "${WEB2}" "${PG_NODES[@]}" 192.168.80.31 192.168.80.41 192.168.80.51; do
   check "파일 백업 ${ip}" backup_ok "${ip}" file-backup.json 93600
 done
-check "DB 전체 백업 ${DB}" backup_ok "${DB}" pg-backup-full.json 93600
+# DB 백업은 그 시각의 주 서버에서만 돈다. DB 서버들의 결과 중 가장 최근 것을 본다.
+db_backup_ok() {
+  local file="$1" max_age="$2" ip
+  for ip in "${PG_NODES[@]}"; do
+    "${SSH[@]}" "ops@${ip}" "cat /var/lib/ti-backup/${file} 2>/dev/null" || true
+  done | jq -s -e --argjson max "${max_age}" \
+    'length > 0 and (max_by(.finished_at) | .exit_code == 0 and .retention_exit_code == 0 and (now - .finished_at) < $max)'
+}
+check "DB 전체 백업(가장 최근)" db_backup_ok pg-backup-full.json 93600
 # 변경분 백업은 하루 세 번이지만 02시 전체 백업과 08시 사이가 가장 길다. 새로 만든 환경에는 아직 없을 수 있다.
 # 파일이 없는 것(종료 코드 1)과 접속하지 못한 것(255 등)을 가른다. 접속하지 못했으면 실패다.
 delta_rc=0

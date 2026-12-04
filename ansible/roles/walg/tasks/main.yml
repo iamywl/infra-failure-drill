@@ -138,37 +138,20 @@
       echo "PostgreSQL이 쓰기 가능한 상태가 되지 않았다" >&2
       exit 1
 
-# PostgreSQL 유닛이 시작될 때 함께 시작되지만, PostgreSQL의 시작을 기다리게 하지는 않는다.
-- name: 시작 직후 체크포인트 유닛 배포
-  ansible.builtin.copy:
-    dest: /etc/systemd/system/ti-pg-wake-checkpointer.service
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      # Ansible이 관리한다.
-      [Unit]
-      Description=Wake the PostgreSQL checkpointer after start so archive_timeout takes effect
-      After=postgresql@{{ pg_version }}-main.service
-      PartOf=postgresql@{{ pg_version }}-main.service
-
-      [Service]
-      Type=oneshot
-      User=postgres
-      Group=postgres
-      ExecStart=/usr/local/bin/ti-pg-wake-checkpointer
-
-      [Install]
-      WantedBy=postgresql@{{ pg_version }}-main.service
-  notify: Reload systemd
-
-- name: 유닛 변경 반영
-  ansible.builtin.meta: flush_handlers
-
-- name: 시작 직후 체크포인트 유닛 활성화
+# 9단계부터 PostgreSQL은 Patroni가 띄운다. 데비안 유닛(postgresql@16-main)에 묶어 두던 유닛 대신
+# Patroni 콜백(시작, 역할 변경)이 위 스크립트를 부른다(patroni 역할의 ti-patroni-callback).
+- name: 옛 체크포인트 유닛 끄기
   ansible.builtin.systemd_service:
     name: ti-pg-wake-checkpointer.service
-    enabled: true
+    enabled: false
+  register: wake_unit_disable
+  failed_when: false
+
+- name: 옛 체크포인트 유닛 제거
+  ansible.builtin.file:
+    path: /etc/systemd/system/ti-pg-wake-checkpointer.service
+    state: absent
+  notify: Reload systemd
 
 - name: 백업 서비스 유닛 배포
   ansible.builtin.copy:
@@ -180,7 +163,7 @@
       # Ansible이 관리한다. 인스턴스 이름(full 또는 delta)이 백업 종류가 된다.
       [Unit]
       Description=PostgreSQL %i backup to S3 (WAL-G)
-      After=postgresql.service network-online.target
+      After=patroni.service network-online.target
       Wants=network-online.target
 
       [Service]

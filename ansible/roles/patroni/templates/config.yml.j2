@@ -1,0 +1,82 @@
+# Ansible이 관리한다. 직접 고치지 않는다.
+# 실행 중에 바꾸는 값(동기 복제, ttl 등 클러스터 공통 값)은 etcd에 있다. 처음 만들 때만 bootstrap.dcs가 쓰이고,
+# 그 뒤에는 `patronictl edit-config`로 바꾼다. 실험(T1~T6)도 그 방법으로 값을 바꾼다.
+scope: {{ patroni_scope }}
+namespace: /service/
+name: {{ inventory_hostname }}
+
+restapi:
+  listen: 0.0.0.0:8008
+  connect_address: {{ ansible_host }}:8008
+
+etcd3:
+  hosts:
+{% for h in etcd_members %}
+    - {{ hostvars[h].ansible_host }}:2379
+{% endfor %}
+
+log:
+  level: INFO
+
+bootstrap:
+  dcs:
+    # 주 서버 임대 시간. 주 서버가 이 시간 안에 임대를 갱신하지 못하면 대기 서버가 승격한다(T5에서 바꿔 본다).
+    ttl: {{ patroni_ttl }}
+    loop_wait: {{ patroni_loop_wait }}
+    retry_timeout: {{ patroni_retry_timeout }}
+    # 이보다 많이 뒤처진 대기 서버는 승격하지 않는다(바이트). 손실을 키우는 승격을 막는다.
+    maximum_lag_on_failover: {{ patroni_max_lag_bytes }}
+    synchronous_mode: false
+    postgresql:
+      use_pg_rewind: true
+      use_slots: true
+      parameters:
+        wal_level: replica
+        hot_standby: "on"
+        # pg_rewind에 필요하다. 데이터 체크섬이 꺼진 클러스터라 이 값으로 대신한다.
+        wal_log_hints: "on"
+        max_wal_senders: 10
+        max_replication_slots: 10
+        wal_keep_size: 256MB
+  initdb:
+    - encoding: UTF8
+    - locale: C.UTF-8
+
+postgresql:
+  listen: 0.0.0.0:5432
+  connect_address: {{ ansible_host }}:5432
+  data_dir: {{ pg_data_mount }}/{{ pg_version }}/main
+  config_dir: /etc/postgresql/{{ pg_version }}/main
+  bin_dir: /usr/lib/postgresql/{{ pg_version }}/bin
+  # Ansible이 관리하는 기본 설정과 pg_hba.conf를 그대로 쓴다. Patroni는 pg_hba.conf를 만들지 않는다.
+  custom_conf: /etc/postgresql/{{ pg_version }}/main/postgresql.base.conf
+  pgpass: /var/lib/postgresql/.pgpass_patroni
+  use_unix_socket: true
+  authentication:
+    superuser:
+      username: postgres
+      password: "{{ pg_superuser_password }}"
+    replication:
+      username: {{ pg_replication_user }}
+      password: "{{ pg_replication_password }}"
+    rewind:
+      username: postgres
+      password: "{{ pg_superuser_password }}"
+  parameters:
+    unix_socket_directories: /var/run/postgresql
+    hba_file: /etc/postgresql/{{ pg_version }}/main/pg_hba.conf
+    ident_file: /etc/postgresql/{{ pg_version }}/main/pg_ident.conf
+  basebackup:
+    - checkpoint: fast
+  callbacks:
+    on_start: /usr/local/bin/ti-patroni-callback
+    on_role_change: /usr/local/bin/ti-patroni-callback
+
+watchdog:
+  mode: "off"
+
+tags:
+  nofailover: false
+  noloadbalance: false
+  clonefrom: false
+  nosync: false

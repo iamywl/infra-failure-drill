@@ -1,0 +1,77 @@
+---
+# Patroni의 분산 설정 저장소(DCS). DB 서버 2대와 관측 서버 1대에 둬서, DB 한 대가 죽어도 과반수(2/3)가 남는다.
+# 인증과 TLS는 없다. 서비스 대역 안에서만 열고 방화벽으로 구성원끼리만 허용한다(한계로 적는다).
+
+- name: Etcd 설치
+  ansible.builtin.apt:
+    name:
+      - etcd-server
+      - etcd-client
+    state: present
+
+# 패키지를 설치하면 etcd가 단일 노드 기본 설정으로 바로 떠서 데이터 디렉터리를 만든다.
+# 그 데이터는 3대 클러스터와 맞지 않으므로, 이 역할이 처음 구성할 때 한 번만 지운다(표식 파일로 판단).
+- name: 클러스터 구성 표식 확인
+  ansible.builtin.stat:
+    path: /var/lib/etcd/.ti-cluster
+  register: etcd_marker
+
+- name: 패키지 기본 설정으로 뜬 etcd 멈추기
+  ansible.builtin.service:
+    name: etcd
+    state: stopped
+  when: not etcd_marker.stat.exists
+
+- name: 기본 설정으로 만들어진 빈 데이터 지우기
+  ansible.builtin.file:
+    path: /var/lib/etcd/default
+    state: absent
+  when: not etcd_marker.stat.exists
+
+- name: 구성원끼리 etcd 통신 허용
+  community.general.ufw:
+    rule: allow
+    port: "2379:2380"
+    proto: tcp
+    from_ip: "{{ hostvars[item].ansible_host }}"
+    comment: "etcd {{ item }}"
+  loop: "{{ etcd_members | difference([inventory_hostname]) }}"
+
+- name: Etcd 설정
+  ansible.builtin.template:
+    src: etcd.default.j2
+    dest: /etc/default/etcd
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart etcd
+
+# 3대가 동시에 시작해야 첫 선출이 끝나므로, 서비스는 기다리지 않고 띄운다(--no-block).
+- name: Etcd 시작
+  ansible.builtin.systemd_service:
+    name: etcd
+    state: started
+    enabled: true
+    no_block: true
+
+- name: 설정 변경 반영
+  ansible.builtin.meta: flush_handlers
+
+- name: 클러스터 상태 확인
+  ansible.builtin.command: etcdctl --endpoints=http://127.0.0.1:2379 endpoint health
+  environment:
+    ETCDCTL_API: "3"
+  register: etcd_health
+  until: etcd_health.rc == 0
+  retries: 30
+  delay: 2
+  changed_when: false
+  check_mode: false
+
+- name: 클러스터 구성 표식 남기기
+  ansible.builtin.copy:
+    dest: /var/lib/etcd/.ti-cluster
+    owner: etcd
+    group: etcd
+    mode: "0644"
+    content: "{{ etcd_members | join(',') }}\n"

@@ -13,3 +13,13 @@
     fstype: ext4
     opts: defaults,noatime
     state: mounted
+
+# 새 파일시스템의 최상위는 root 소유다. 여기는 postgres 계정의 홈이기도 해서 Patroni가 .pgpass를 만든다.
+# (9단계에서 새 DB 서버의 Patroni가 "directory is not writable"로 시작하지 못했다)
+- name: 데이터 디스크 최상위 소유자
+  ansible.builtin.file:
+    path: "{{ pg_data_mount }}"
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0755"

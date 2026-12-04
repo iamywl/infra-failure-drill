@@ -22,8 +22,32 @@ app_dir: /opt/tiapp
 app_port: 8000
 app_workers: 2
 
-# 그룹의 첫 번째 DB 호스트 주소
-db_host: "{{ hostvars[groups['db'][0]].ansible_host }}"
+# 앱이 붙는 DB 주소. 9단계부터 DB 서버가 아니라 로드밸런서다(Patroni가 정한 주 서버로 보낸다).
+db_host: "{{ hostvars[groups['lb'][0]].ansible_host }}"
+# 로드밸런서가 주 서버를 점검하는 간격. 전환 뒤 앱이 새 주 서버로 가기까지의 시간에 더해진다.
+haproxy_pg_check_inter: 1s
+
+# Patroni(9단계). 처음 클러스터를 만들 때만 쓰이고, 그 뒤에는 etcd의 값을 patronictl edit-config로 바꾼다.
+patroni_scope: ti-pg
+patroni_ttl: 30
+patroni_loop_wait: 10
+patroni_retry_timeout: 10
+patroni_max_lag_bytes: 1048576
+pg_replication_user: replicator
+pg_replication_password: >-
+  {{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/pg_replication_password', length=32, chars=['ascii_letters', 'digits']) }}
+pg_superuser_password: >-
+  {{ lookup('ansible.builtin.password', playbook_dir + '/.secrets/pg_superuser_password', length=32, chars=['ascii_letters', 'digits']) }}
+
+# etcd(Patroni의 주 서버 임대 저장소). DB 2대 + 관측 서버 1대로 과반수 구조(9단계).
+etcd_members:
+  - ti-db-1
+  - ti-db-2
+  - ti-obs-1
+etcd_cluster_token: ti-etcd
+# 같은 호스트의 VM끼리라 기본값(100ms, 1000ms)을 쓴다. T1 실험에서 DB 사이에 지연을 넣으면 선출이 흔들리는지 본다.
+etcd_heartbeat_ms: 100
+etcd_election_ms: 1000
 
 # Ceph (MicroCeph) S3 저장소
 ceph_channel: squid/stable
@@ -72,7 +96,10 @@ walg_version: v3.0.10
 walg_asset: wal-g-pg-24.04-amd64
 # 릴리스 페이지의 .sha256 파일 값. 버전을 올릴 때 함께 바꾼다.
 walg_sha256: 03ead332e08282be8e57dc10762fd2c418ba6a38262f6e3d096252ef45339fd5
-walg_s3_prefix: "s3://{{ s3_users.walg.bucket }}/{{ inventory_hostname }}"
+# 저장 위치는 클러스터 하나에 하나다(9단계). 호스트 이름으로 나누면 전환 뒤 새 주 서버의 WAL이 다른 곳에 쌓여 이력이 갈라진다.
+# 이름 ti-db-1은 DB가 한 대이던 때의 위치를 그대로 쓴 것이다. 객체를 옮기는 위험을 지지 않으려고 바꾸지 않았다.
+walg_cluster_prefix: ti-db-1
+walg_s3_prefix: "s3://{{ s3_users.walg.bucket }}/{{ walg_cluster_prefix }}"
 # 전체 백업 사이에 허용할 변경분(델타) 백업의 최대 연속 횟수
 walg_delta_max_steps: 4
 # 보관할 전체 백업 개수. 그보다 오래된 백업과 WAL은 지운다.

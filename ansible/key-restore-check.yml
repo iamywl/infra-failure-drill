@@ -86,7 +86,7 @@
           AWS_ENDPOINT=http://127.0.0.1:18080
           AWS_REGION=us-east-1
           AWS_S3_FORCE_PATH_STYLE=true
-          WALG_S3_PREFIX=s3://{{ s3_users.walg.bucket }}/{{ ref_host }}
+          WALG_S3_PREFIX=s3://{{ s3_users.walg.bucket }}/{{ walg_cluster_prefix }}
           WALG_LIBSODIUM_KEY={{ lookup('ansible.builtin.file', key_file) | trim }}
           WALG_LIBSODIUM_KEY_TRANSFORM=none
           PGHOST=/var/run/postgresql

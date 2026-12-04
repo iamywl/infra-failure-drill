@@ -18,6 +18,13 @@ set -a
 . /etc/wal-g/env
 set +a
 
+# 대기 서버에서는 백업하지 않는다. 타이머는 두 DB 서버에 모두 있고, 그 시각에 주 서버인 쪽만 실제로 받는다(9단계).
+# 결과 파일도 건드리지 않는다. 감시는 DB 서버들의 결과 중 가장 최근 것을 본다.
+if [[ "$(psql -X -At -c 'SELECT pg_is_in_recovery()' postgres 2>/dev/null)" != "f" ]]; then
+  echo "주 서버가 아니다(대기 서버이거나 DB가 멈춤). 백업하지 않는다"
+  exit 0
+fi
+
 status_file="{{ backup_status_dir }}/pg-backup-${kind}.json"
 start="$(date +%s)"
 

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Ansible이 관리한다. Patroni 콜백: <동작> <역할> <클러스터 이름>
+# 1) 역할 변경을 저널에 남긴다(전환 실험에서 시각을 대조한다).
+# 2) 주 서버가 되면 체크포인트를 한 번 일으킨다. 시작·승격 직후 archive_timeout이 듣지 않는 문제(트러블슈팅 005) 대책.
+action="$1"; role="$2"; scope="$3"
+logger -t ti-patroni "event=${action} role=${role} scope=${scope}"
+case "${role}" in
+  primary|master)
+    # 콜백이 끝날 때까지 기다리지 않도록 뒤로 돌린다. 스크립트가 쓰기 가능해질 때까지 기다렸다가 CHECKPOINT를 친다.
+    nohup /usr/local/bin/ti-pg-wake-checkpointer >/dev/null 2>&1 &
+    ;;
+esac
+exit 0

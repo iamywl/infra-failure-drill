@@ -34,6 +34,22 @@ backend app
     server {{ host }} {{ hostvars[host].ansible_host }}:80 check
 {% endfor %}
 
+# DB 쓰기 경로(9단계). 앱은 DB 서버가 아니라 여기로 붙는다. Patroni REST의 /primary가 200인 서버 한 대에만 보낸다.
+# 대기 서버의 /primary는 503이다. 1초마다 보고, 2번 실패하면 빼고 2번 성공하면 넣는다.
+# 서버가 빠지면 이미 맺은 연결도 끊는다(shutdown-sessions). 옛 주 서버에 남은 연결로 쓰기가 계속되는 것을 막는다.
+listen postgres
+    bind :5432
+    mode tcp
+    option tcplog
+    timeout client 30m
+    timeout server 30m
+    option httpchk GET /primary
+    http-check expect status 200
+    default-server inter {{ haproxy_pg_check_inter }} fall 2 rise 2 on-marked-down shutdown-sessions
+{% for host in groups['db'] | sort %}
+    server {{ host }} {{ hostvars[host].ansible_host }}:5432 check port 8008
+{% endfor %}
+
 # 지표(Prometheus 형식). 관측 서버만 수집한다(방화벽).
 frontend metrics
     bind :{{ haproxy_metrics_port }}

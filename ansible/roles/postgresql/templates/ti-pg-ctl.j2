@@ -1,0 +1,26 @@
+#!/bin/sh
+# Ansible이 관리한다.
+# PostgreSQL을 다시 읽거나(reload) 다시 시작한다(restart). Patroni가 관리하면 patronictl로, 아니면 systemd로 한다.
+# Patroni 아래에서 systemctl로 PostgreSQL을 건드리면 Patroni가 모르는 사이에 DB가 멈춰 전환이 일어날 수 있다.
+set -eu
+action="${1:?사용법: ti-pg-ctl reload|restart}"
+conf=/etc/patroni/config.yml
+if systemctl is-active --quiet patroni; then
+  member="$(hostname -s)"
+  case "${action}" in
+    reload) exec patronictl -c "${conf}" reload ti-pg "${member}" --force ;;
+    # 재시작이 필요한 설정(archive_mode 등)만 바뀌었을 때 그 노드만 재시작한다.
+    restart) exec patronictl -c "${conf}" restart ti-pg "${member}" --force ;;
+  esac
+elif systemctl is-active --quiet "postgresql@{{ pg_version }}-main"; then
+  case "${action}" in
+    reload) exec systemctl reload "postgresql@{{ pg_version }}-main" ;;
+    restart) exec systemctl restart "postgresql@{{ pg_version }}-main" ;;
+  esac
+else
+  # 아직 PostgreSQL이 없는 새 노드(대기 서버가 될 노드). 시작은 Patroni가 한다.
+  echo "PostgreSQL이 실행 중이 아니다. 할 일 없음"
+  exit 0
+fi
+echo "알 수 없는 동작: ${action}" >&2
+exit 2

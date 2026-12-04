@@ -1,0 +1,157 @@
+---
+# PostgreSQL을 Patroni 아래로 옮긴다(9단계). Patroni가 etcd의 임대로 주 서버를 정하고, 대기 서버를 복제로 만든다.
+# 데이터가 이미 있는 노드(9단계 이전의 ti-db-1)는 그 데이터를 그대로 주 서버로 넘겨받고,
+# 데이터가 빈 노드는 리더가 생긴 뒤에만 시작해 주 서버의 복사본(pg_basebackup)으로 대기 서버가 된다.
+
+# 자동 보안 업데이트가 패키지 잠금을 쥐고 있으면 기본 60초 안에 실패한다(9단계에서 겪음). 10분까지 기다린다.
+- name: Patroni 설치
+  ansible.builtin.apt:
+    name: patroni
+    state: present
+    lock_timeout: 600
+
+- name: 설정 디렉터리 생성
+  ansible.builtin.file:
+    path: /etc/patroni
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0750"
+
+- name: 콜백 스크립트 배포
+  ansible.builtin.copy:
+    src: ti-patroni-callback
+    dest: /usr/local/bin/ti-patroni-callback
+    owner: root
+    group: root
+    mode: "0755"
+
+# 비밀번호가 들어 있어 postgres 계정만 읽는다.
+- name: Patroni 설정
+  ansible.builtin.template:
+    src: config.yml.j2
+    dest: /etc/patroni/config.yml
+    owner: postgres
+    group: postgres
+    mode: "0600"
+  no_log: true
+  notify: Reload patroni
+
+# REST API(8008): 로드밸런서는 주 서버를 찾는 데, 관측 서버는 지표 수집에, 다른 DB 서버는 서로의 상태 확인에 쓴다.
+- name: Patroni REST API 접속 허용
+  community.general.ufw:
+    rule: allow
+    port: "8008"
+    proto: tcp
+    from_ip: "{{ hostvars[item].ansible_host }}"
+    comment: "patroni {{ item }}"
+  loop: "{{ (groups['lb'] + groups['obs'] + groups['db'] + groups.get('db_pending', [])) | difference([inventory_hostname]) }}"
+
+- name: 현재 상태 확인(데이터, 실행 중인 유닛)
+  ansible.builtin.shell: |
+    set -u
+    echo "data=$( [ -f {{ pg_data_mount }}/{{ pg_version }}/main/PG_VERSION ] && echo yes || echo no )"
+    echo "debian=$(systemctl is-active postgresql@{{ pg_version }}-main 2>/dev/null || true)"
+    echo "patroni=$(systemctl is-active patroni 2>/dev/null || true)"
+  register: pg_state_raw
+  changed_when: false
+  check_mode: false
+
+- name: 상태 정리
+  ansible.builtin.set_fact:
+    pg_has_data: "{{ 'data=yes' in pg_state_raw.stdout_lines }}"
+    pg_debian_active: "{{ 'debian=active' in pg_state_raw.stdout_lines }}"
+    patroni_started_before: "{{ 'patroni=active' in pg_state_raw.stdout_lines }}"
+
+# 넘겨받기 전, 데비안 유닛으로 돌고 있는 주 서버에 복제 계정과 postgres 비밀번호를 만든다.
+# Patroni는 처음 initdb로 만든 클러스터에서만 이 계정을 만든다(넘겨받는 클러스터에는 없다).
+- name: 복제 계정 생성(넘겨받는 주 서버)
+  community.postgresql.postgresql_user:
+    name: "{{ pg_replication_user }}"
+    password: "{{ pg_replication_password }}"
+    role_attr_flags: REPLICATION,LOGIN
+  become_user: postgres
+  no_log: true
+  when: pg_debian_active
+
+- name: 슈퍼유저(postgres) 비밀번호 설정(넘겨받는 주 서버)
+  community.postgresql.postgresql_user:
+    name: postgres
+    password: "{{ pg_superuser_password }}"
+  become_user: postgres
+  no_log: true
+  when: pg_debian_active
+
+- name: 데비안 유닛 멈추기(넘겨받기)
+  ansible.builtin.systemd_service:
+    name: "postgresql@{{ pg_version }}-main"
+    state: stopped
+  when: pg_debian_active
+
+# 데비안 유닛이 다시 PostgreSQL을 띄우면 Patroni 모르게 같은 데이터에 두 번째 서버가 붙는다. 아예 막는다.
+- name: 데비안 유닛 막기
+  ansible.builtin.systemd_service:
+    name: "postgresql@{{ pg_version }}-main"
+    masked: true
+
+# 데이터가 있으면 넘겨받아 시작한다. 데이터가 없는 노드는 클러스터 전체가 처음 만들어지는 경우(첫 DB 서버)에만 initdb로 시작한다.
+- name: 클러스터 리더 확인
+  ansible.builtin.command: patronictl -c /etc/patroni/config.yml list -f json
+  register: patroni_list
+  changed_when: false
+  check_mode: false
+  become_user: postgres
+
+- name: 리더 유무 정리
+  ansible.builtin.set_fact:
+    patroni_has_leader: "{{ (patroni_list.stdout | from_json) | selectattr('Role', 'equalto', 'Leader') | list | length > 0 }}"
+
+- name: Patroni 시작(데이터가 있거나 첫 노드)
+  ansible.builtin.systemd_service:
+    name: patroni
+    state: started
+    enabled: true
+  when: pg_has_data or (not patroni_has_leader and inventory_hostname == groups['db'][0])
+
+# 데이터가 빈 노드가 먼저 뜨면 initdb로 빈 클러스터를 만들어 리더가 될 수 있다. 리더가 생긴 뒤에만 띄운다.
+- name: 리더가 생길 때까지 대기(데이터가 빈 노드)
+  ansible.builtin.command: patronictl -c /etc/patroni/config.yml list -f json
+  register: patroni_wait_leader
+  until: >-
+    (patroni_wait_leader.stdout | from_json)
+    | selectattr('Role', 'equalto', 'Leader') | selectattr('State', 'equalto', 'running') | list | length > 0
+  retries: 60
+  delay: 5
+  changed_when: false
+  become_user: postgres
+  when: not pg_has_data
+
+- name: Patroni 시작(대기 서버가 될 노드)
+  ansible.builtin.systemd_service:
+    name: patroni
+    state: started
+    enabled: true
+  when: not pg_has_data
+
+# 대기 서버는 주 서버 전체를 복사한 뒤에야 running이 된다. 데이터가 크면 오래 걸린다(최대 2시간).
+- name: 노드가 실행 상태가 될 때까지 대기
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:8008/health"
+    status_code: 200
+  register: patroni_health
+  until: patroni_health.status == 200
+  retries: 720
+  delay: 10
+
+- name: 설정 변경 반영
+  ansible.builtin.meta: flush_handlers
+
+- name: 이 노드의 역할 확인
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:8008/primary"
+    status_code: [200, 503]
+  register: patroni_primary_probe
+
+- name: 역할 정리
+  ansible.builtin.set_fact:
+    pg_is_primary: "{{ patroni_primary_probe.status == 200 }}"
