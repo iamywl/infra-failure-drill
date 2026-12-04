@@ -18,6 +18,14 @@
     group: postgres
     mode: "0750"
 
+- name: Patroni 유닛 설정 디렉터리
+  ansible.builtin.file:
+    path: /etc/systemd/system/patroni.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: 콜백 스크립트 배포
   ansible.builtin.copy:
     src: ti-patroni-callback
@@ -36,6 +44,25 @@
     mode: "0600"
   no_log: true
   notify: Reload patroni
+
+# 데이터 디스크가 마운트되지 않았는데 Patroni가 뜨면, 루트 디스크의 빈 디렉터리에 주 서버 전체를 복사하기 시작한다.
+# 마운트가 있어야만 시작하게 한다(9단계 db-1 디스크 재생성 때 대비).
+- name: Patroni가 데이터 디스크 마운트를 요구하게 함
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/patroni.service.d/10-ti-mount.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Ansible이 관리한다.
+      [Unit]
+      RequiresMountsFor={{ pg_data_mount }}
+  register: patroni_dropin
+
+- name: 유닛 설정 다시 읽기
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: patroni_dropin is changed
 
 # REST API(8008): 로드밸런서는 주 서버를 찾는 데, 관측 서버는 지표 수집에, 다른 DB 서버는 서로의 상태 확인에 쓴다.
 - name: Patroni REST API 접속 허용

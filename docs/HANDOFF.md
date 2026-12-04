@@ -37,7 +37,9 @@
    - 2·3 결과: db-1 Leader TL16, db-2 streaming. 두 번째 실행 changed=0, `make smoke` 전부 통과(복제 점검 추가),
      `make restore-verify` 통과(20261204-023337). 알림 규칙을 클러스터 기준으로 바꿈(PostgresNoPrimary, MultiplePrimaries 등). 트러블슈팅 016.
 4. [일부: smoke만 고침] 스크립트의 `DB_IP=192.168.80.21` 하드코딩 → 주 서버 찾기 함수. 감시 지표·알림·smoke·drift·restore-verify·pitr-restore 수정.
-5. 계획된 전환 db-1 → db-2, db-1 데이터 디스크 60GB 재생성(Terraform), 다시 복제.
+5. [완료] 계획된 전환 db-1 → db-2, db-1 데이터 디스크 60GB 재생성(Terraform), 다시 복제.
+   - 5 결과: `chaos/replication-drill.sh switchover` 첫 실행 20261204-023804: 손실 0, 쓰기 중단 2.7초(초당 20건, 비동기).
+     지금 주 서버는 ti-db-2(TL17). db-1 데이터 디스크 60GB로 재생성 후 streaming. fstab nofail + Patroni RequiresMountsFor.
 6. 백업 정책 변경, 데이터 1 → 5 → (외삽) → 10/20GB, 크기별 RTO 곡선.
 7. 실험 T1~T6, 9단계 문서·그림·보고서·발표 자료, 페르소나 검토.
 

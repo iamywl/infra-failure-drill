@@ -11,7 +11,8 @@
     path: "{{ pg_data_mount }}"
     src: "{{ pg_data_device }}"
     fstype: ext4
-    opts: defaults,noatime
+    # 디스크가 비었거나 없을 때도 부팅은 되게 한다(nofail). 마운트가 없으면 Patroni가 뜨지 않는다(patroni 역할의 RequiresMountsFor).
+    opts: defaults,noatime,nofail
     state: mounted
 
 # 새 파일시스템의 최상위는 root 소유다. 여기는 postgres 계정의 홈이기도 해서 Patroni가 .pgpass를 만든다.
