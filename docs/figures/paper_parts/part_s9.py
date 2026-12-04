@@ -9,6 +9,9 @@
 - s9-write-cost    docs/reports/replication/20261204-042934-write-cost/results.jsonl (조건마다 30초 1회)
 - s9-size-curve    docs/reports/replication/size-curve/{1gb,5gb}.json
 - s9-disk          호스트 df(시드 전 90G = size-curve 전 기록, 1gb.json, 5gb.json, 정리 전 208G, 정리 뒤 152G). 트러블슈팅 017
+- s9-failover      docs/reports/replication/20261204-0{50827,51148,51458,51806,52117,52428,52731,54557,54854}-*/result.json
+                   (T2~T5 각 1회, chaos/replication-batch.sh). 043524는 018 때문에 사람이 개입해 빼고 † 참고로만
+- s9-policy        결론 정책(측정 → 결정). 읽는 값은 위 결과들
 - s9-rewind-gap    트러블슈팅 018(20261204-043524-primary-crash). 00000019.history, pg_controldata, 슬롯 restart_lsn
 """
 import json
@@ -194,10 +197,79 @@ def rewind_gap():
     f.save("s9-rewind-gap")
 
 
+RUNS = [
+    ("050827-primary-crash", "T2", "주 서버 꺼짐", "비동기 · TTL 30"),
+    ("051148-primary-crash", "T2", "주 서버 꺼짐", "동기 · TTL 30"),
+    ("051458-primary-crash", "T2", "주 서버 꺼짐", "비동기 · TTL 10"),
+    ("051806-replica-crash", "T3", "대기 서버 꺼짐", "동기(강등 허용)"),
+    ("052117-replica-crash", "T3", "대기 서버 꺼짐", "동기(엄격)"),
+    ("052428-partition", "T4", "주 서버 고립", "비동기"),
+    ("052731-patroni-freeze", "T4", "Patroni 멈춤", "비동기"),
+    ("054557-flaky", "T5", "패킷 손실 40%", "TTL 10"),
+    ("054854-flaky", "T5", "패킷 손실 40%", "TTL 30"),
+]
+
+
+def failover():
+    rows = []
+    for rid, tag, what, cond in RUNS:
+        r = json.loads((REP / f"20261204-{rid}" / "result.json").read_text(encoding="utf-8"))
+        rows.append((tag, what, cond, r["write_outage_seconds"], r["lost"],
+                     r["conditions"]["old_primary"] != r["conditions"]["final_primary"]))
+    f = Fig(W, 60 + len(rows) * 34 + 80)
+    x0, x1, vmax = 330, 740, 90
+    y = 40
+    for tag, what, cond, out, lost, switched in rows:
+        f.text(20, y + 16, tag, size=12, anchor="start", fill=GREY)
+        f.text(52, y + 16, what, size=13, anchor="start")
+        f.text(170, y + 16, cond, size=12, anchor="start", fill=GREY)
+        w = out * (x1 - x0) / vmax
+        stroke = ORANGE if lost else INK
+        f.rect(x0, y + 4, w, 18, rx=0, sw=1.6 if lost else 1.0, stroke=stroke, fill=FILL if switched else "#ffffff")
+        lab = f"{out:.1f}초" + (f" · 손실 {lost}건" if lost else "")
+        f.text(x0 + w + 6, y + 18, lab, size=12, anchor="start", fill=ORANGE if lost else INK)
+        y += 34
+    f.line(x0, 34, x0, y, sw=1.0)
+    f.line(x0, y, x1, y, sw=1.0)
+    for v in range(0, vmax + 1, 15):
+        x = x0 + v * (x1 - x0) / vmax
+        f.line(x, y, x, y + 4, sw=1.0)
+        f.text(x, y + 18, str(v), size=12)
+    f.text(x1 + 14, y + 18, "초", size=12, anchor="start", fill=GREY)
+    f.text(x0 + (x1 - x0) / 2, y + 40, "쓰기 중단(응답받지 못한 요청이 이어진 시간, 초당 20건 부하)", size=12)
+    legend_x(f, 20, y + 66, [("shade", "주 서버가 바뀜"), ("box", "바뀌지 않음"), ("orange", "응답받은 주문 손실")])
+    f.save("s9-failover")
+
+
+def policy():
+    f = Fig(W, 330)
+    cols = [(30, "측정", INK), (300, "판단", INK), (560, "권하는 정책(운영 미적용)", TEAL)]
+    for x, t, c in cols:
+        f.text(x + 115, 28, t, size=13)
+    items = [
+        (["T1 왕복 40ms", "동기 커밋 42ms · 91tps"], ["같은 건물 안이면 동기", "비용 작음(2.4ms)"], ["동기 복제 +", "강등 허용"]),
+        (["T4 고립 · 비동기", "응답받은 주문 83건 손실"], ["비동기는", "'접수됨'을 지키지 못함"], ["손실 0이 필요한 쓰기는", "동기로"]),
+        (["T3 엄격 동기", "대기 서버 없으면 88초 정지"], ["대기 서버 한 대로는", "가용성이 대기 서버에 묶임"], ["엄격 모드는 대기", "서버 2대부터"]),
+        (["T2 TTL 10 → 24초(30은 34초)", "T5 TTL 10만 전환 · 중단은 그대로"], ["빨라진 10초와", "흔들림에 따른 전환을 맞바꿈"], ["TTL 30 유지,", "감지는 알림이 맡음"]),
+    ]
+    y = 48
+    for a, b, c in items:
+        for (x, _, col), lines in zip(cols, (a, b, c)):
+            f.rect(x, y, 230, 52, rx=0, sw=1.6 if col != INK else 1.0, stroke=col, fill="#ffffff")
+            f.text(x + 115, y + 22, lines[0], size=13)
+            f.text(x + 115, y + 40, lines[1], size=12, fill=GREY)
+        f._path([(260, y + 26), (300, y + 26)], False, 1.0, INK, arrow=True)
+        f._path([(530, y + 26), (560, y + 26)], False, 1.0, INK, arrow=True)
+        y += 66
+    f.save("s9-policy")
+
+
 FIGS = {
     "s9-cluster": cluster,
     "s9-write-cost": write_cost,
     "s9-size-curve": size_curve,
     "s9-disk": disk,
     "s9-rewind-gap": rewind_gap,
+    "s9-failover": failover,
+    "s9-policy": policy,
 }

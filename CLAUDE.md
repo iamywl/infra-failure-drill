@@ -101,6 +101,7 @@ make down      # VM 전체 삭제
 | 12/10 | 6단계: CIS 하드닝, 드리프트 점검 (12/1에 완료) |
 | 12/11 | 7단계: 롤링 패치 무중단 검증 (12/1에 완료) |
 | 12/12 | 예비일 |
+| (12/4) | 9단계: 복제와 자동 전환(Patroni), 데이터 5GB, 트레이드오프 실험 T1~T5 (사용자 요청, 일정표 밖) |
 | 12/13~14 | 문서, 이력서 문장 정리 |
 
 우선순위는 복구 검증(3단계)이 가장 높다. 일정이 밀리면 6·7단계를 줄인다.
@@ -132,7 +133,12 @@ make down      # VM 전체 삭제
 - 앱은 `ti-lb-1:5432`로 붙고, HAProxy가 Patroni `/primary`(8008)로 주 서버를 찾는다. 스크립트에서 주 서버 찾기는 `scripts/lib/pg-primary.sh`.
 - WAL-G 저장 위치는 클러스터 하나(`pg-backups/ti-db-1`, 이름은 옛것)다. 백업 타이머는 두 DB 서버에 있고 주 서버에서만 실제로 돈다.
 - 넘겨받을 때 타임라인이 15 → 16으로 올랐다(트러블슈팅 016).
-- **옛 시나리오 스크립트(`chaos/*.sh`)와 `pitr-restore.yml`은 아직 DB 한 대를 전제로 한다.** 9단계에서 고친다(인계 문서).
+- `pitr-restore.yml`은 Patroni용이다(대기 서버부터 멈춤 → etcd 기록 삭제 → 복원 → 넘겨받기 → 재복제). 복구 한 번에 타임라인이 둘 오른다.
+- 대기 서버도 `restore_command`(`ti-wal-restore ... standby`)로 저장소 WAL을 받는다. 없으면 장애 전환 뒤 옛 주 서버가 되붙지 못한다(트러블슈팅 018).
+- 장애 실험: `chaos/failover-drill.sh`(끝나면 비동기 · TTL 30으로 되돌림), 전체 묶음 `chaos/replication-batch.sh`. 운영은 비동기 · TTL 30이다.
+- `chaos/run-scenario.sh disk-loss`와 `chaos/etc-config-restore.sh db`는 DB 한 대용이라 막혀 있다.
+- DB·백업 VM 디스크는 discard가 켜져 있다(Terraform `discard_vms`). 도메인 교체에는 호스트의 `xsltproc`가 필요하다(트러블슈팅 017).
+- 운영 DB는 시드 데이터로 약 5GB(2,600만 행, `created_by = 'seed'`)다.
 
 ## 관측 스택 요약
 

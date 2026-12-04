@@ -13,7 +13,7 @@
 
 ![그림 1](../figures/internal/architecture.png)
 
-*그림 1. 전체 구조(현재). 호스트 한 대 위의 VM과 네트워크 둘. 점선 상자의 ti-restore-1은 복구 검증 때만 생긴다.*
+*그림 1. 전체 구조(현재). 호스트 한 대 위의 VM과 네트워크 둘. 점선 상자의 ti-restore-1은 복구 검증 때만 생긴다. 9단계(12/4)에 DB가 두 대(Patroni, etcd)가 되고 앱은 로드밸런서의 5432를 거쳐 주 서버에 붙는다(9단계 문서 그림 96).*
 
 망은 처음부터 둘로 나눴다. 서비스망 `ti-svc`(192.168.80.0/24, Network Address Translation(NAT))에는 운영 VM과 운영 Database(DB)가, 격리망 `ti-restore`(192.168.81.0/24, libvirt `mode=none`)에는 복구 검증 때만 생기는 VM과 복원 DB가 있다. 두 망을 잇는 길은 복구 검증 중 호스트의 Secure Shell(SSH) 역방향 포트 전달 하나뿐이다(그림 36).
 
