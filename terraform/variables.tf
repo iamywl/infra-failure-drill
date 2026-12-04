@@ -57,12 +57,17 @@ variable "vms" {
     data_disk_gb   = optional(number, 0)
     osd_disk_count = optional(number, 0)
     osd_disk_gb    = optional(number, 0)
+    # 나중에 덧붙인 OSD 디스크. 기존 OSD의 크기를 바꾸면 Terraform이 볼륨을 다시 만들어 백업이 지워지므로,
+    # 용량은 이 디스크를 더하는 방식으로만 늘린다(9단계, 2026-12-04).
+    osd_extra_disk_count = optional(number, 0)
+    osd_extra_disk_gb    = optional(number, 0)
   }))
   default = {
     "web-1"    = { group = "web", host_octet = 11, vcpu = 1, memory_mb = 1536, disk_gb = 10 }
     "web-2"    = { group = "web", host_octet = 12, vcpu = 1, memory_mb = 1536, disk_gb = 10 }
     "db-1"     = { group = "db", host_octet = 21, vcpu = 2, memory_mb = 4096, disk_gb = 10, data_disk_gb = 20 }
-    "backup-1" = { group = "backup", host_octet = 31, vcpu = 2, memory_mb = 6144, disk_gb = 20, osd_disk_count = 3, osd_disk_gb = 15 }
+    "db-2"     = { group = "db_pending", host_octet = 22, vcpu = 2, memory_mb = 4096, disk_gb = 10, data_disk_gb = 60 }
+    "backup-1" = { group = "backup", host_octet = 31, vcpu = 2, memory_mb = 6144, disk_gb = 20, osd_disk_count = 3, osd_disk_gb = 15, osd_extra_disk_count = 3, osd_extra_disk_gb = 40 }
     "obs-1"    = { group = "obs", host_octet = 41, vcpu = 2, memory_mb = 8192, disk_gb = 40 }
     "lb-1"     = { group = "lb", host_octet = 51, vcpu = 1, memory_mb = 1024, disk_gb = 10 }
   }

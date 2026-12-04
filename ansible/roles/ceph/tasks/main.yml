@@ -31,15 +31,31 @@
   when: ceph_status.rc != 0
   changed_when: true
 
-- name: 현재 OSD 개수 확인
-  ansible.builtin.command: microceph.ceph osd ls
-  register: ceph_osd_ls
+- name: 구성된 OSD 목록 확인
+  ansible.builtin.command: microceph disk list --json
+  register: ceph_disk_list
   changed_when: false
   check_mode: false
 
+- name: OSD 목록 정리
+  ansible.builtin.set_fact:
+    ceph_configured_paths: "{{ (ceph_disk_list.stdout | from_json).ConfiguredDisks | map(attribute='path') | list }}"
+    ceph_retire_osds: >-
+      {{ (ceph_disk_list.stdout | from_json).ConfiguredDisks
+         | selectattr('path', 'in', ceph_osd_retired_devices | default([]))
+         | map(attribute='osd') | list }}
+
+# 디스크 하나씩 추가한다. 이미 OSD인 디스크는 건너뛴다.
 - name: 디스크를 OSD로 추가
-  ansible.builtin.command: "microceph disk add {{ ceph_osd_devices | join(' ') }} --wipe"
-  when: ceph_osd_ls.stdout_lines | length == 0
+  ansible.builtin.command: "microceph disk add {{ item }} --wipe"
+  loop: "{{ ceph_osd_devices | difference(ceph_configured_paths) }}"
+  changed_when: true
+
+# 옛 OSD를 뺀다. microceph가 out 처리 → 데이터가 다른 OSD로 옮겨져 지워도 안전해질 때까지 기다린 뒤 제거한다.
+# 하나씩 빼야 복제본 3개 중 둘 이상을 동시에 잃지 않는다.
+- name: 은퇴한 OSD 제거(데이터 이동 대기)
+  ansible.builtin.command: "microceph disk remove {{ item }} --timeout 1800"
+  loop: "{{ ceph_retire_osds }}"
   changed_when: true
 
 - name: OSD 메모리 목표치 확인
@@ -62,6 +78,20 @@
 - name: S3 게이트웨이(RGW) 켜기
   ansible.builtin.command: "microceph enable rgw --port {{ s3_port }}"
   when: "'rgw' not in ceph_status_services.stdout"
+  changed_when: true
+
+# bulk 풀은 자동 조정기가 PG를 OSD 수에 맞춰 크게 잡는다. 9단계 OSD 교체 때 잠깐 6개가 된 순간 256개로 늘고
+# 3개로 돌아온 뒤에도 남아 OSD당 PG 한도(250)를 넘겼다. 데이터 양에 따라 늘어나도록 bulk를 끈다.
+- name: 백업 데이터 풀의 bulk 표시 확인
+  ansible.builtin.command: microceph.ceph osd pool get default.rgw.buckets.data bulk
+  register: ceph_data_bulk
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: 백업 데이터 풀의 bulk 끄기
+  ansible.builtin.command: microceph.ceph osd pool set default.rgw.buckets.data bulk false
+  when: ceph_data_bulk.rc == 0 and 'true' in ceph_data_bulk.stdout
   changed_when: true
 
 - name: 클러스터가 정상 상태가 될 때까지 대기

@@ -111,6 +111,20 @@ resource "libvirt_volume" "osd" {
   format = "qcow2"
 }
 
+# 용량을 늘리려고 덧붙인 OSD 디스크. 이름이 기존 OSD와 겹치지 않게 x를 붙인다.
+resource "libvirt_volume" "osd_extra" {
+  for_each = merge([
+    for name, vm in local.vms : {
+      for i in range(vm.osd_extra_disk_count) : "${name}-x${i}" => { hostname = vm.hostname, index = i, size_gb = vm.osd_extra_disk_gb }
+    }
+  ]...)
+
+  name   = "${each.value.hostname}-osd-x${each.value.index}.qcow2"
+  pool   = libvirt_pool.this.name
+  size   = each.value.size_gb * 1024 * 1024 * 1024
+  format = "qcow2"
+}
+
 resource "libvirt_cloudinit_disk" "seed" {
   for_each = local.vms
 
@@ -166,6 +180,13 @@ resource "libvirt_domain" "vm" {
     for_each = range(each.value.osd_disk_count)
     content {
       volume_id = libvirt_volume.osd["${each.key}-${disk.value}"].id
+    }
+  }
+
+  dynamic "disk" {
+    for_each = range(each.value.osd_extra_disk_count)
+    content {
+      volume_id = libvirt_volume.osd_extra["${each.key}-x${disk.value}"].id
     }
   }
 
