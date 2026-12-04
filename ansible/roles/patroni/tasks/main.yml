@@ -57,12 +57,7 @@
       # Ansible이 관리한다.
       [Unit]
       RequiresMountsFor={{ pg_data_mount }}
-  register: patroni_dropin
-
-- name: 유닛 설정 다시 읽기
-  ansible.builtin.systemd_service:
-    daemon_reload: true
-  when: patroni_dropin is changed
+  notify: Reload systemd for patroni
 
 # REST API(8008): 로드밸런서는 주 서버를 찾는 데, 관측 서버는 지표 수집에, 다른 DB 서버는 서로의 상태 확인에 쓴다.
 - name: Patroni REST API 접속 허용
@@ -120,6 +115,10 @@
   ansible.builtin.systemd_service:
     name: "postgresql@{{ pg_version }}-main"
     masked: true
+
+# 유닛 설정(마운트 요구)을 Patroni를 시작하기 전에 반영한다.
+- name: 유닛 설정 반영
+  ansible.builtin.meta: flush_handlers
 
 # 데이터가 있으면 넘겨받아 시작한다. 데이터가 없는 노드는 클러스터 전체가 처음 만들어지는 경우(첫 DB 서버)에만 initdb로 시작한다.
 - name: 클러스터 리더 확인
