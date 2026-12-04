@@ -1,0 +1,9 @@
+{"mode":"async","delay_ms":0,"rtt_ms":0.300,"tps":1727.307702,"p50_ms":1.618,"p99_ms":8.102,"transactions":51807,"clients":4,"duration_s":30}
+{"mode":"async","delay_ms":5,"rtt_ms":10.386,"tps":1728.070466,"p50_ms":1.535,"p99_ms":7.570,"transactions":51839,"clients":4,"duration_s":30}
+{"mode":"async","delay_ms":20,"rtt_ms":40.419,"tps":647.382124,"p50_ms":5.975,"p99_ms":9.852,"transactions":19420,"clients":4,"duration_s":30}
+{"mode":"sync","delay_ms":0,"rtt_ms":0.257,"tps":937.280445,"p50_ms":2.422,"p99_ms":11.586,"transactions":28118,"clients":4,"duration_s":30}
+{"mode":"sync","delay_ms":5,"rtt_ms":10.381,"tps":289.860773,"p50_ms":12.465,"p99_ms":19.599,"transactions":8696,"clients":4,"duration_s":30}
+{"mode":"sync","delay_ms":20,"rtt_ms":40.355,"tps":90.510881,"p50_ms":42.253,"p99_ms":44.947,"transactions":2716,"clients":4,"duration_s":30}
+{"mode":"remote_apply","delay_ms":0,"rtt_ms":0.249,"tps":1237.629208,"p50_ms":2.272,"p99_ms":10.508,"transactions":37130,"clients":4,"duration_s":30}
+{"mode":"remote_apply","delay_ms":5,"rtt_ms":10.308,"tps":253.268232,"p50_ms":14.953,"p99_ms":21.330,"transactions":7599,"clients":4,"duration_s":30}
+{"mode":"remote_apply","delay_ms":20,"rtt_ms":40.314,"tps":86.798498,"p50_ms":43.720,"p99_ms":49.882,"transactions":2607,"clients":4,"duration_s":30}

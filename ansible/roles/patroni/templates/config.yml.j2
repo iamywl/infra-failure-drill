@@ -62,6 +62,11 @@ postgresql:
     rewind:
       username: postgres
       password: "{{ pg_superuser_password }}"
+  # 대기 서버도 WAL-G 저장소에서 WAL을 받을 수 있게 한다. 장애 전환 뒤 pg_rewind로 되감은 옛 주 서버는 옛 타임라인의
+  # WAL부터 다시 재생해야 하는데, 새 주 서버에는 그 WAL이 이미 없을 수 있다(트러블슈팅 018).
+  # standby 모드: 저장소 실패는 "없음"(1)으로 돌려주고 스트리밍에 맡긴다.
+  recovery_conf:
+    restore_command: '/usr/local/bin/ti-wal-restore "%f" "%p" {{ walg_wal_fetch_timeout }} standby'
   parameters:
     unix_socket_directories: /var/run/postgresql
     hba_file: /etc/postgresql/{{ pg_version }}/main/pg_hba.conf
