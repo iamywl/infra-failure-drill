@@ -266,7 +266,7 @@ def cluster():
     f.text(170, 356, "DB 5432: SCRAM 비밀번호, 자체 서명 인증서(검증 설정 없음)", size=11)
     f.text(170, 374, "관측 서버가 과반수에 포함", size=12)
     f.text(170, 396, "방화벽: etcd는 구성원끼리, REST는 LB · 관측 · DB만", size=11, fill=GREY)
-    f.text(170, 414, "(5432의 TLS 실사용은 확인 안 함)", size=11, fill=ORANGE)
+    f.text(170, 414, "(앱 연결의 TLS 사용은 확인 안 함)", size=11, fill=ORANGE)
     # 범례
     y = 466
     legend_x(f, 20, y, [("solid", "데이터 · 요청 방향"), ("conn", "연결을 거는 쪽"), ("blocked", "막힌 길"),

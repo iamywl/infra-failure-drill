@@ -408,7 +408,7 @@ def cluster():
     f.text(170, 358, "인증 없음 · 평문", size=12)
     f.rect(20, 382, 300, 58, rx=0, sw=1.0, fill="#ffffff")
     f.text(170, 402, "DB 5432", size=12)
-    f.text(170, 422, "인증 있음(SCRAM) · 암호화는 확인 안 함", size=12, fill=ORANGE)
+    f.text(170, 422, "인증 있음(SCRAM) · 앱 연결 암호화는 확인 안 함", size=12, fill=ORANGE)
     f.text(170, 458, "관측 서버가 과반수에 포함. 방화벽: etcd는 구성원끼리,", size=11, fill=GREY)
     f.text(170, 474, "REST는 ti-lb-1 · 관측 · DB만", size=11, fill=GREY)
     # 범례
