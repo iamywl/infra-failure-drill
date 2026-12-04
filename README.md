@@ -9,11 +9,11 @@
 
 ![전체 구조](deliverables/figures/architecture.png)
 
-*전체 구조. 호스트 한 대 위의 VM 6대와 네트워크 둘. 실선은 사용자 요청과 데이터, 점선은 제어·백업·수집이다. ① Terraform이 만들고 ② Ansible이 구성한다.*
+*전체 구조. 호스트 한 대 위의 VM 7대와 네트워크 둘. DB는 두 대(Patroni, 동기 복제)이고 앱은 로드밸런서의 5432를 거쳐 주 서버에 붙는다. 실선은 사용자 요청과 데이터, 점선은 제어·백업·수집이다. ① Terraform이 만들고 ② Ansible이 구성한다.*
 
 ## 무엇을 확인했나
 
-각 값의 출처와 측정 조건, 한계는 단계 문서의 "검증"과 "한계" 절에 있다. 실습 규모(초당 5~10건, 데이터 수천 건)에서 적은 횟수로 잰 값이다.
+각 값의 출처와 측정 조건, 한계는 단계 문서의 "검증"과 "한계" 절에 있다. 실습 규모(초당 5~20건, 데이터 수천 건~5GB)에서 적은 횟수로 잰 값이다.
 
 | 질문 | 확인한 것 | 문서 |
 |---|---|---|
@@ -23,6 +23,7 @@
 | 알림이 과하지 않은가 | 같은 장애에서 발생 통지 12건 → 6건, 원인 알림 누락 0건 | [5단계](docs/stages/05-alert-tuning.md) |
 | 설정이 몰래 바뀌면 아는가 | 손으로 바꾼 6건 중 5건을 드리프트 점검이 탐지. 놓친 1건의 이유를 확인 | [6단계](docs/stages/06-hardening.md) |
 | 패치할 때 서비스가 끊기는가 | 실제 보안 패치를 미리 비우고 올리면 2,409건 중 실패 0건. 재현 실행에서 그냥 재부팅하면 945건 중 58건 실패 | [7단계](docs/stages/07-rolling-patch.md) |
+| DB가 죽으면 넘어가는가, 그 대가는 | 주 서버를 끄면 손실 없이 34~36초에 대기 서버가 넘겨받음. 비동기는 고립 때 응답한 주문 83건을 잃어 동기 복제로 바꾸고 0건 확인(쓰기 중단 16.4 → 34.8초). 왕복 40ms면 동기 커밋 42ms. 각 1회 | [9단계](docs/stages/09-replication-failover.md) |
 
 ## 하다가 틀렸던 것
 
@@ -38,6 +39,11 @@
 | [006](docs/troubleshooting/006-backup-hangs-when-storage-unreachable.md) | 저장소에 닿지 못하면 백업이 실패하지 않고 멈춰 있음 |
 | [007](docs/troubleshooting/007-audit-rules-not-loaded.md) | 감사 규칙 파일은 맞는데 커널에는 옛 규칙이 올라가 있었음 |
 | [008](docs/troubleshooting/008-ubuntu-archive-outage.md) | 기본 패키지 저장소 장애로 새 VM 구성이 멈춤 |
+| [014](docs/troubleshooting/014-terraform-volume-resize-replaces-disk.md) | 디스크 크기만 바꾼 Terraform 계획이 볼륨 교체(백업 삭제)였음 |
+| [015](docs/troubleshooting/015-ceph-bulk-pool-pg-overflow.md) | OSD 교체 뒤 Ceph의 PG 수 초과 경고 |
+| [016](docs/troubleshooting/016-patroni-adoption-pitfalls.md) | 운영 DB를 Patroni로 넘겨받을 때 만난 다섯 가지 |
+| [017](docs/troubleshooting/017-vm-domain-gone-after-xslt-and-disk-bloat.md) | 디스크 공간을 돌려받으려다 백업 VM 정의가 사라짐, 얇은 볼륨의 부풀음 |
+| [018](docs/troubleshooting/018-rewound-replica-needs-archive.md) | 장애 전환 뒤 옛 주 서버가 되붙지 못함(되감은 지점의 WAL이 없음) |
 
 ## 교차 검토와 수정
 
@@ -47,10 +53,10 @@
 
 | 영역 | 선택 |
 |---|---|
-| 가상화 | KVM + libvirt, 호스트 1대, VM 6대 |
+| 가상화 | KVM + libvirt, 호스트 1대, VM 7대 |
 | 프로비저닝 | Terraform(`dmacvicar/libvirt`), cloud-init |
 | 구성 관리 | Ansible |
-| 서비스 | HAProxy → Nginx → Flask 주문 API → PostgreSQL 16 |
+| 서비스 | HAProxy → Nginx → Flask 주문 API → HAProxy(:5432) → PostgreSQL 16 두 대(Patroni + etcd, 동기 복제) |
 | 백업 | WAL-G(시점 복구), Restic(설정 파일), Ceph RGW(S3 호환 저장소) |
 | 관측 | VictoriaMetrics, vmalert, Alertmanager, OpenSearch, Fluent Bit, Grafana, auditd |
 
@@ -66,12 +72,12 @@ make alerts           # 울린 알림을 받은 시각과 함께 보기
 make down             # 전부 삭제
 ```
 
-장애를 내 보는 스크립트는 `chaos/`에 있다. 각 단계 문서의 "직접 해보기"에 쓰는 법이 있다.
+장애를 내 보는 스크립트는 `chaos/`에 있다. **직접 따라 하며 재현하는 순서는 [USAGE.md](USAGE.md)**에 있다(명령, 걸리는 시간, 정상이면 보이는 것, 되돌리는 법).
 
 ## 문서
 
 - **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (초록, 배경 개념, 배경 지식 → 문제 인식 → 솔루션 → 평가의 순서, 참고 문헌, 부록. 도해 위주로 쓴 본문에 그림 116개, 세부 표와 설명은 부록 E)
-- 발표 자료: [deliverables/infra-failure-drill-slides.pptx](deliverables/infra-failure-drill-slides.pptx) (66장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
+- 발표 자료: [deliverables/infra-failure-drill-slides.pptx](deliverables/infra-failure-drill-slides.pptx) (71장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
 - 단계별 기록: [docs/stages/](docs/stages/README.md)
 - 트러블슈팅: `docs/troubleshooting/`
 - 그림(생성 코드 포함): [docs/figures/](docs/figures/README.md)
@@ -81,7 +87,7 @@ make down             # 전부 삭제
 
 단계 문서마다 "한계와 확인하지 않은 것"이 있다. 큰 것만 적는다.
 
-- 호스트가 한 대다. 호스트가 죽으면 서비스, 백업, 관측이 함께 죽는다. DB, 저장소, 관측 서버, 로드밸런서도 각 한 대다.
+- 호스트가 한 대다. 호스트가 죽으면 서비스, 백업, 관측이 함께 죽는다. DB는 두 대(12/4~)지만 저장소, 관측 서버, 로드밸런서는 각 한 대다.
 - 백업 사본은 Ceph 한 곳뿐이다. S3와 OpenSearch 통신에 TLS가 없다.
 - 알림은 파일에 기록될 뿐 사람에게 가지 않는다(`ti-obs-1`의 `/var/log/ti-alerts/alerts.log`, `make alerts`로 본다).
 - 빈 상태에서의 재현은 한 번 확인했다(12/2). `make down` 뒤 `make up`이 약 10분에 끝났고, 이어서 `make check`, `make drift`, `make restore-verify`, `make smoke`가 통과했다. 다만 첫 `make up`의 마지막 동작 확인은 한 항목이 실패했다. 수집기가 맨 마지막에 설치돼 첫 수집 전에 확인이 돌았기 때문이고, 그 항목이 최대 60초 기다리게 고쳤다. 고친 뒤의 빈 상태 재실행은 하지 않았다.
