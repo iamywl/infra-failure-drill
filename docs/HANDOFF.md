@@ -18,6 +18,29 @@
 - 이 서버의 셸에는 libvirt 그룹이 없을 수 있다(`id`로 확인). Terraform이나 virsh를 쓰는 명령은 `sg libvirt -c '...'`로 실행한다.
 - 긴 명령은 `tmux new-window -t ti-agent`로 띄운다. 실행 중인 스크립트 파일을 고치지 않는다.
 
+## 지금 할 일 (2026-12-04 저녁, tmux ti-agent에 넘김)
+
+사용자 지시: "보고서(= 포트폴리오: docs/paper.md, 발표 자료)가 틀리면 안 된다", "알아서 잘 해라". 사용자는 자리를 비웠다.
+6회차 페르소나 검토(docs/review/rounds/06-20261204.md)의 "남은 문제"를 처리한다. 새 실험은 하지 않는다. VM을 멈추거나 데이터를 지우지 않는다.
+
+1. [정확성] 발표 69장 노트(docs/slides/gen_slides.js 3318행 근처)의 "그 뒤 실험 10회에서 옛 주 서버가 다시 켠 뒤 …"를 고친다.
+   10회 = 장애를 푼 시각 → 대기 서버가 다시 streaming(t_rejoin − t_heal) 6.9~32.1초. 그중 051806·052117(대기 서버 꺼짐), 054854(전환 없음)는 옛 주 서버가 아니다.
+   옛 주 서버가 되붙은 것은 주 서버 꺼짐 3회(22.2~32.1초)다. 보고서·결정 기록·9단계 문서에서도 같은 표현을 찾아 맞춘다.
+2. [정확성] 실수 삭제(docs/reports/chaos/20261204-035646-accidental-delete/result.json)의 389건에 분모를 붙인다. 값은 result.json에서만 가져온다(없는 값을 만들지 않는다).
+3. [정확성] 부록 D의 "강등 허용" 정의 등에서 "강등"은 동기 → 비동기 뜻으로만, 주 서버가 스스로 물러나는 것은 "물러남"으로(docs/decisions/09-replication.md 10절 낱말 정리).
+4. [정확성] 발표 67장 · 보고서 그림 120(Patroni 멈춤)에 물러남이 끝난 시각과 근거를 넣는다. 값은 events.json/probe.tsv/patroni-log에서 확인한 것만. "두 대 동시 쓰기 없음"은 "로드밸런서 경유 쓰기 기준"으로 좁힌다.
+5. [일관성] 같은 흐름의 검은 원 차례를 발표와 보고서에서 같게: 고립(66장 ↔ 그림 119·120), 되붙기(69장·r6c-rewind-gap ↔ 그림 125), 62장 ↔ 그림 115.
+6. [그림] 고립 맞바꿈을 장애 시각 = 0 기준 시간축으로: 비동기 0~17.6초 "응답했지만 83건 무효" + 실패 구간, 동기 0~34.7초 실패. 값은 052428-partition, 060535-partition의 result.json/loadgen.jsonl에서.
+7. (여유가 있으면) 9단계 신뢰 경계(etcd 2379·2380, Patroni REST 8008, :5432 무인증·무TLS)를 한계 그림에, 발표 76장 다음 단계에 etcd TLS·인증, REST 인증, 워치독.
+
+규칙
+- 수치는 결과 파일에서 다시 계산해 확인하고 쓴다. 근거를 못 찾으면 쓰지 않는다.
+- 보고서 그림 번호: `python3 scripts/paper-figrefs.py unresolve` → 고침 → `resolve` → `check`(종료 코드 0).
+- 그림: `docs/figures/paper_parts/`의 해당 파트를 고치고 `make figures`, PNG를 열어 겹침 확인.
+- 발표: `APPLY_THEME=$(find ~/.claude/skills/synced -path "*/pptx/scripts/apply_theme.js" | head -1) NODE_PATH=~/.cache/ti-doc-tools/node_modules node docs/slides/gen_slides.js`, 확인용 렌더는 `scripts/prepare-review.sh <scratch 폴더>` 뒤 바뀐 장 PNG를 본다.
+- `make lint`는 종료 코드로 판단한다(출력 grep 금지). 작업 하나마다 커밋·푸시.
+- 다 끝나면 이 절을 "완료"로 바꾸고, 무엇을 고쳤고 무엇이 남았는지 적는다.
+
 ## 진행 중: 9단계 복제와 자동 전환 + 데이터 20GB (2026-12-04 합의)
 
 사용자와 합의한 것(12/4): Patroni + etcd 3대(db-1, db-2, obs-1), 앱은 HAProxy(lb:5432, Patroni `/primary` 점검)로 접속, 기존 db-1 데이터·WAL-G 이력을 넘겨받음.
