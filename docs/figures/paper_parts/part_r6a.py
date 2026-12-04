@@ -8,7 +8,7 @@
 
 그림 이름
 - r6a-sync-async   r5a-sync-async의 (c)에 실수 삭제 결과의 범위를 붙임
-                   (삭제 전 응답 153건 손실 0 / 삭제 뒤 응답 389건 = 설계상 버림 365 + 복구 시작 뒤 24 함께 사라짐)
+                   (삭제 전 응답 153건 손실 0 / 삭제 뒤 응답 849건 중 389건 = 설계상 버림 365 + 복구 시작 뒤 24 함께 사라짐)
 - r6a-role-names   r5a-role-names의 (c) "로드밸런서" 상자를 "DB 입구 / HAProxy :5432"로
 - r6a-tool-map     r5a-tool-map의 HAProxy 상자를 "요청 나눔 / HAProxy :80", "DB 입구 / HAProxy :5432"로
 
@@ -95,7 +95,7 @@ def sync_async():
     ry = y + 144
     f.text(40, ry - 8, "되돌린 결과 (응답받은 주문)", size=12, anchor="start", fill=GREY)
     cbox(f, 40, ry, 300, 50, TEAL, "삭제 전 응답 153건", "손실 0")
-    cbox(f, 360, ry, 420, 50, ORANGE, "삭제 뒤 응답 389건 · 함께 사라짐", "설계상 버림 365 + 복구 시작 뒤 24")
+    cbox(f, 360, ry, 420, 50, ORANGE, "삭제 뒤 응답 849건 중 389건 · 함께 사라짐", "설계상 버림 365 + 복구 시작 뒤 24")
     f.text(570, ry + 70, "24건이 사라진 까닭: 확인 안 함", size=12, fill=ORANGE)
     sub(f, W / 2, ry + 104, "c", "복제는 실수까지 복제한다. 되돌리는 것은 백업 (5.13절)")
 

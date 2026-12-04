@@ -3258,13 +3258,13 @@ const del9T = (() => {
   const c = del9.clock, t0 = sec(c.fault);
   return { start: sec(c.recover_start) - t0, fail: sec(c.first_failure) - t0, ok: sec(c.first_ok_after_recovery) - t0 };
 })();
-if (f1(del9T.ok) !== f1(del9.measured_rto_seconds) || del9.acked_before_boundary !== 153 || del9.acked_missing_total !== 389)
+if (f1(del9T.ok) !== f1(del9.measured_rto_seconds) || del9.acked_before_boundary !== 153 || del9.acked_missing_total !== 389 || del9.requests.acked !== 1002)
   throw new Error("9단계 삭제 실험 시각·건수가 예상과 다르다");
 content("복제는 실수까지 복제한다",
   `5GB(2,600만 행, size-curve/5gb.json rows 26,011,720)에서 주문 전체를 지웠다(사용자 승인, 실행 docs/reports/chaos/20261204-035646-accidental-delete, 1회). DELETE 문이 끝난 2초 뒤(chaos/run-scenario.sh 82~83행) 대기 서버 ti-db-1의 주문 수는 ${del9Replica}건이었다(replica-after-delete.txt). 복제는 지운 것도 그대로 옮기므로 백업을 대신하지 못한다. 322건이 삭제 문이 도는 동안이나 그 뒤에 들어온 주문인지는 확인하지 않았다. `
   + `Patroni용으로 새로 쓴 시점 복구(ansible/pitr-restore.yml: 대기 서버부터 멈춤 → etcd 기록 삭제 → 백업 복원·재생 → Patroni 넘겨받기 → 대기 서버 재복제)로 삭제 직전 시점에 되살렸다. 복구 뒤 주문 수 ${num(del9.restore.after.orders)}건(restore.json). `
   + `시간 줄(장애 = 삭제 0초): 1 삭제 0 → 2 복구 시작 +${f1(del9T.start)} → 3 첫 실패 +${f1(del9T.fail)} → 4 다시 성공 +${f1(del9T.ok)}초. 스크립트가 삭제 뒤 바로 복구를 시작하지 않고 부하를 더 건 뒤 시작했다. RTO(삭제 → 다시 성공) ${f1(del9.measured_rto_seconds)}초, 서비스 중단(첫 실패 → 다시 성공) ${f1(del9.service_outage_seconds)}초. `
-  + `손실은 둘로 나눠 읽는다. 삭제 전에 응답받은 주문 ${del9.acked_before_boundary}건은 하나도 잃지 않았다(손실 ${del9.lost_acked_orders}, 청록). 삭제 뒤에 응답받은 ${del9.acked_missing_total}건은 삭제 직전으로 되돌리면서 사라졌다. 그중 ${del9.acked_after_boundary_discarded_by_design}건은 목표 시각 뒤 · 복구 시작 전이라 설계상 버린 것이고, ${del9.acked_missing_after_recover_start}건은 복구를 시작한 뒤에 응답받은 것이다. 그 ${del9.acked_missing_after_recover_start}건이 왜 응답을 받았는지는 확인하지 않았다(주황 글씨). 출처 result.json · report.md.`);
+  + `손실은 둘로 나눠 읽는다. 삭제 전에 응답받은 주문 ${del9.acked_before_boundary}건은 하나도 잃지 않았다(손실 ${del9.lost_acked_orders}, 청록). 삭제 뒤에 응답받은 ${del9.requests.acked - del9.acked_before_boundary}건(응답 ${num(del9.requests.acked)} − 삭제 전 ${del9.acked_before_boundary}) 중 ${del9.acked_missing_total}건은 삭제 직전으로 되돌리면서 사라졌다. 그중 ${del9.acked_after_boundary_discarded_by_design}건은 목표 시각 뒤 · 복구 시작 전이라 설계상 버린 것이고, ${del9.acked_missing_after_recover_start}건은 복구를 시작한 뒤에 응답받은 것이다. 그 ${del9.acked_missing_after_recover_start}건이 왜 응답을 받았는지는 확인하지 않았다(주황 글씨). 출처 result.json · report.md.`);
 {
   const y = Y0 + 0.05, h = 1.0, g = 0.45, n = 4, w = (CW - g * (n - 1)) / n;
   [["주 서버", "DELETE · 주문 전체", null], ["대기 서버 ti-db-1", `DELETE 끝난 2초 뒤 ${del9Replica}건`, "ng"], ["시점 복구", "백업 + WAL · 삭제 직전", null], ["되살림", `주문 ${num(del9.restore.after.orders)}건`, "ok"]].forEach(([t, s2, k], i) => {
@@ -3297,7 +3297,7 @@ content("복제는 실수까지 복제한다",
   stat(M + tw0 + 0.25, sy, tw, sh, `삭제 전 응답 ${del9.acked_before_boundary}건`, `손실 ${del9.lost_acked_orders}`, "건", "삭제 직전으로 되살림", "ok");
   const bx = M + tw0 + tw + 0.5;
   box(bx, sy, tw, sh, C.background2);
-  txt(`삭제 뒤 응답 ${del9.acked_missing_total}건`, { x: bx + 0.2, y: sy + 0.1, w: tw - 0.4, h: 0.3, fontSize: 15, bold: true, color: C.accent3 });
+  txt(`삭제 뒤 응답 ${del9.requests.acked - del9.acked_before_boundary}건 중 ${del9.acked_missing_total}건`, { x: bx + 0.2, y: sy + 0.1, w: tw - 0.4, h: 0.3, fontSize: 15, bold: true, color: C.accent3 });
   big(bx + 0.2, sy + 0.4, tw - 0.4, 0.5, "되돌리며 사라짐", null, { pt: 20 });
   txt(`${del9.acked_after_boundary_discarded_by_design} 설계상 버림\n+ ${del9.acked_missing_after_recover_start} 복구 시작 뒤 응답`, { x: bx + 0.2, y: sy + 0.95, w: tw - 0.4, h: 0.56, fontSize: 13, color: C.accent3 });
   txt(`${del9.acked_missing_after_recover_start}건의 원인 확인 안 함`, { x: bx + 0.2, y: sy + 1.55, w: tw - 0.4, h: 0.28, fontSize: 13, bold: true, color: C.accent1 });
