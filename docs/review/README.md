@@ -6,7 +6,7 @@
 
 | 파일 | 역할 |
 |---|---|
-| `docs/review/personas.md` | 페르소나 P1~P5(2학년 컴공, 3학년 컴공, 비전공, 정보보호 4학년, 백엔드 취준생) |
+| `docs/review/personas.md` | 페르소나 P1~P6(2학년 컴공, 3학년 컴공, 비전공, 정보보호 4학년, 백엔드 취준생, 컴공 4학년 기본 청중) |
 | `.claude/agents/lecture-persona-reviewer.md` | 페르소나 한 명이 되어 검토하는 에이전트 |
 | `scripts/prepare-review.sh` | 발표 자료를 장마다 PNG로 그리고 발표자 노트를 모은다 |
 | `docs/review/rounds/` | 회차별 피드백 모음과 반영 내역 |

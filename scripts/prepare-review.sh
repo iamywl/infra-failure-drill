@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 페르소나 검토용 자료를 만든다: 발표 자료를 장마다 PNG로 그리고, 장별 화면 글자와 발표자 노트를 한 파일에 모은다.
 #
-#   scripts/prepare-review.sh <출력 폴더>
+#   scripts/prepare-review.sh <출력 폴더>              상세 발표 자료(gen_slides.js)
+#   DECK=early scripts/prepare-review.sh <출력 폴더>   포트폴리오 초기편(gen_portfolio.js), DECK=late는 후기편
 #
 # 결과: <출력 폴더>/deck/slide-NN.png, <출력 폴더>/deck-notes.md
 # 검토는 .claude/agents/lecture-persona-reviewer.md 에이전트가 이 폴더를 읽어서 한다(docs/review/README.md).
@@ -14,8 +15,10 @@ mkdir -p "${out}/deck"
 
 # 이 서버에는 맑은 고딕이 없어 검수 렌더는 Noto Sans CJK KR로 한다.
 theme="$(find "${HOME}/.claude/skills/synced" -path "*/pptx/scripts/apply_theme.js" 2>/dev/null | head -1 || true)"
+gen="gen_slides.js"
+[ -n "${DECK:-}" ] && gen="gen_portfolio.js"
 APPLY_THEME="${theme}" TI_FONT="Noto Sans CJK KR" TI_OUT="${out}/deck.pptx" \
-  NODE_PATH="${TOOLS}/node_modules" node "${ROOT}/docs/slides/gen_slides.js" >/dev/null
+  NODE_PATH="${TOOLS}/node_modules" node "${ROOT}/docs/slides/${gen}" >/dev/null
 deckcraft-cli render "${out}/deck.pptx" --all "${out}/deck" --scale 1.5 >/dev/null
 
 rm -rf "${out}/x" && mkdir -p "${out}/x"
