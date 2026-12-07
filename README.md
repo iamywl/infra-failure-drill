@@ -90,8 +90,8 @@ make down             # 전부 삭제
 
 | 문서 | 내용 |
 |---|---|
-| [초기편 1~7단계(12/1~2)](deliverables/infra-failure-drill-portfolio-early.pptx) | 포트폴리오 요약 16장. 개념 장 2개(백업과 손실, 감시와 알림), 문제 장 ①~⑥, 장마다 용어 띠 |
-| [후기편 8·9단계(12/3~4)](deliverables/infra-failure-drill-portfolio-late.pptx) | 포트폴리오 요약 15장. 개념 장 3개(복구와 승격, 복제 방식, 자동 전환), 문제 장 ①~⑦, 장마다 용어 띠 |
+| [초기편 1~7단계(12/1~2)](deliverables/infra-failure-drill-portfolio-early.pptx) | 포트폴리오 요약 17장. 개념 장 2개(백업과 손실, 감시와 알림), 문제 장 ①~⑥, 재해 복구 장(R1~R9), 장마다 용어 띠 |
+| [후기편 8·9단계(12/3~4)](deliverables/infra-failure-drill-portfolio-late.pptx) | 포트폴리오 요약 16장. 개념 장 3개(복구와 승격, 복제 방식, 자동 전환), 문제 장 ①~⑦, 재해 복구 장(R1~R9), 장마다 용어 띠 |
 | [상세 발표 자료](deliverables/infra-failure-drill-slides.pptx) | 76장 |
 | `docs/slides/` | 발표 자료 생성기(`gen_portfolio.js`, `gen_slides.js`, `build_portfolio.sh`). 수치는 결과 파일·보고서에서 읽는다 |
 

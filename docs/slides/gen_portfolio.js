@@ -253,7 +253,7 @@ content("프로젝트 개요: 공고의 일을 작게 직접 해 본다",
 {
   const lw = 5.6, x = M, g = 0.1, h = 0.64;
   txt("공고의 업무 → 이 프로젝트에서 한 것", { x, y: Y0, w: lw, h: 0.4, fontSize: 17, bold: true, color: C.accent3 });
-  [["서버 · 가상화 운영", "VM 6대를 코드로 생성 · 구성"], ["백업 · 복구 테스트", "매일 백업을 실제로 되살려 비교"],
+  [["서버 · 가상화 운영", "VM 6대를 코드로 생성 · 구성"], ["데이터 보호 · 복구 테스트 · DR", "매일 실제로 되살림 · 장애 범위 ①~⑦"],
    ["이상 징후 · 재발 방지", "장애 주입 · 알림 · 문제 기록 18건"], ["반복 업무 자동화", "make up 한 줄 · 장애 · 점검 스크립트"],
    ["보안 · 패치", "하드닝 · 감사 로그 · 무중단 패치"]].forEach(([a, b], i) =>
     chip(x, Y0 + 0.5 + i * (h + g), lw, h, a, null, { sub: b, pt: 15, subPt: 13 }));
@@ -508,7 +508,7 @@ dive(`④ 감사 규칙: 파일엔 ${V.audit[0]}개, 커널엔 ${V.audit[1]}개`
   + "원인: 첫 실행에서 그 VM에 없는 디렉터리를 가리키는 규칙 때문에 적재가 중간에 멈췄고, 그 뒤 실행에서는 파일이 이미 맞아 Ansible의 후속 작업(핸들러)이 다시 적재하지 않았다. "
   + "해결: 파일 변경에 기대지 않고 매번 커널의 실제 규칙 수를 세어 다르면 다시 적재하고, 그래도 다르면 실패시킨다. 적용 뒤 커널 규칙 14개, 키 읽기가 로그 저장소에서 검색됐다. 실행과 실행 사이에 규칙이 지워지는 경우는 매일 05:30의 드리프트 점검이 잡는다(드리프트 훈련에서 확인).",
   [["현상", "백업 키를 읽었는데\n기록 없음", "파일 · Ansible · 서비스 · 멱등성\n모두 정상 → 사고 뒤 추적 불가", "ng"],
-   ["원인", `커널엔 ${V.audit[1]}개만`, "적재가 중간에 멈춤 →\n뒤 실행은 다시 안 함", null],
+   ["원인", `커널엔 ${V.audit[1]}개만`, "그 VM에 없는 디렉터리 규칙에서\n적재가 멈춤 → 뒤 실행은 안 함", null],
    ["해결", "커널의 실제 수를 셈", "다르면 다시 적재\n그래도 다르면 실패", "ok"],
    ["재검증", `커널 ${V.audit[0]}개 · 기록 검색됨`, "규칙 삭제는 야간\n드리프트 점검이 잡음", "ok"]],
   "설정 파일이 맞아도 실행 중인 상태는 다를 수 있다",
@@ -590,7 +590,7 @@ content("교차 검토: 결론을 모르는 AI 검토 세션 4개",
   const x1 = M, w1 = 2.9, h = 0.8, g = 0.22;
   ["코드", "문서", "결과 파일", "실행 중 시스템"].forEach((t, i) => chip(x1, Y0 + 0.1 + i * (h + g), w1, h, t, null, { pt: 16 }));
   const x2 = M + 3.6, w2 = 3.3, mid = Y0 + 0.1 + 1.5 * (h + g) + h / 2 - 0.4;
-  chip(x2, mid - 0.5, w2, 1.8, "AI 검토 세션 4개", null, { sub: "결론을 모름 · 읽기 전용\n제3자 감사 아님", pt: 18 });
+  chip(x2, mid - 0.5, w2, 1.8, "AI 검토 세션 4개", null, { sub: "만든 쪽은 자기 가정을 못 의심함\n결론을 모름 · 읽기 전용 · 감사 아님", pt: 18 });
   arrow(x1 + w1, mid + 0.4, x2, mid + 0.4, "대조");
   const x3 = M + 7.6, w3 = CW - 7.6;
   chip(x3, Y0 + 0.1, w3, 0.85, "측정값 일치", "ok", { sub: "장애 · 알림 · 패치 실행", pt: 16 });
@@ -648,7 +648,7 @@ dive("① 복원 도중 저장소가 끊기자 데이터 일부만으로 승격"
   [["현상", "데이터 일부만으로 승격", "빠진 채로 쓰기를 받기 시작\n(고치기 전 · 끊은 실행)", "ng"],
    ["원인", "'닿지 못함'을\n'없음'으로 처리", "WAL 받기 명령이 실패하면\nPostgreSQL은 재생 끝으로 봄", null],
    ["해결", "실패를 둘로 나눔", "정말 없음 → 재생 끝\n닿지 못함 → 복구 중단", "ok"],
-   ["재검증", "반쪽 승격 0 / 3", `고친 뒤 자동 3회 · 스스로 멈춤\n그대로 두면 60.9초(60초 제한)\n멈춘 받기를 끊으면 ${V.cutStop}초`, "ok"]],
+   ["재검증", "반쪽 승격 0 / 3", `고친 뒤 자동 3회 · 차단 → 스스로 멈춤:\n기다리면 60.9초(받기 제한 60초)\n멈춘 받기를 끊으면 ${V.cutStop}초`, "ok"]],
   "복구가 멈춰야 할 때 성공처럼 끝나는 것이 가장 위험하다",
   [["반쪽 승격", "WAL 일부만 재생한 채 승격"], ["restore_command", "PostgreSQL이 WAL 하나를 받을 때 부르는 명령"], ["래퍼", "명령을 감싸 결과를 바꿔 넘기는 작은 스크립트"]]);
 
@@ -660,7 +660,7 @@ dive("② 키를 바꾼 뒤, 새 백업도 복구가 시작되지 않음",
   [["현상", "새 키 · 새 백업인데\n복구 중단", "재생 시작 전에 멈춤\n→ 매일 복구 검증이 막힘", "ng"],
    ["원인", "옛 키로 잠긴\n이력 파일", "교체 전에 올라간\n타임라인 이력(.history)", null],
    ["해결", "옛 키 목록으로 재시도", "새 키로 못 풀면 옛 키로\n대가: 옛 키가 서버에 남음", "ok"],
-   ["재검증", `${f1(keyR1.restore_seconds)}초 · ${keyR1.restored.total_rows.toLocaleString()}건 일치`, "남은 한계: 교체 전 백업의\n직접 복원", "ok"]],
+   ["재검증", `${f1(keyR1.restore_seconds)}초 · ${keyR1.restored.total_rows.toLocaleString()}건 일치`, "복원 시작 → 쓰기 가능 · 기준점과\n건수 · 요약값 일치 (1회)", "ok"]],
   "키를 바꾸면 옛 키도 복구 경로에 남는다",
   [["키 교체", "백업 암호화 키를 옛 키(V1)에서 새 키(V2)로"], ["keyring", "옛 키들을 모아 둔 파일"]]);
 
@@ -708,17 +708,18 @@ content(`⑤ 비동기는 ${part.async.lost}건을 잃고, 동기는 더 오래 
 {
   const x0 = M + 1.7, x1 = M + CW - 0.2, tmax = 36, sx = (t) => x0 + (x1 - x0) * t / tmax, bh = 0.62;
   const ya = Y0 + 0.3, ys = Y0 + 1.6;
-  txt(`응답 352건 = 남음 269 + 사라짐 ${part.async.lost} · 경계 +13.5초가 0초가 아닌 까닭은 확인하지 않음`, { x: x0, y: Y0 - 0.08, w: x1 - x0, h: 0.3, fontSize: 12, color: C.accent3 });
+  txt(`응답 352건 = 남음 269 + 사라짐 ${part.async.lost} · 고립 뒤 +13.5초까지의 응답은 대기 서버에 닿았음(이유는 확인 안 함)`, { x: x0, y: Y0 - 0.08, w: x1 - x0, h: 0.3, fontSize: 12, color: C.accent3 });
   txt("비동기", { x: M, y: ya, w: 1.6, h: bh, fontSize: 17, bold: true, color: C.accent1, valign: "middle" });
   txt("동기", { x: M, y: ys, w: 1.6, h: bh, fontSize: 17, bold: true, color: C.accent2, valign: "middle" });
   seg(x0, x1, tmax, ya, bh, 0, 13.5, C.background1, THEME.colors.dk2, "응답 269건 · 남음");
   seg(x0, x1, tmax, ya, bh, 13.5, 17.6, C.accent5, THEME.colors.accent1, `${part.async.lost}건 사라짐`);
   seg(x0, x1, tmax, ya, bh, 17.6, 34.0, C.background2, THEME.colors.accent4, `쓰기 중단 ${f1(part.async.write_outage_seconds)}초`);
-  seg(x0, x1, tmax, ys, bh, 0, 34.7, C.background2, THEME.colors.accent4, `쓰기 중단 ${f1(part.sync.write_outage_seconds)}초 · 손실 ${part.sync.lost}건`);
+  seg(x0, x1, tmax, ys, bh, 0, 34.7, C.background2, THEME.colors.accent4, null);
+  txt(`쓰기 중단 ${f1(part.sync.write_outage_seconds)}초 · 손실 ${part.sync.lost}건 (0초부터 답하지 않음)`, { x: sx(0) + 0.1, y: ys, w: sx(17.9) - sx(0) - 0.2, h: bh, fontSize: 13, align: "center", valign: "middle", color: C.text1 });
   // 사건 시각(보고서 그림 120): 물러나기 시작 · 승격 · 다시 성공
   const tick = (t, y, lab, col) => { vline(sx(t), y - 0.05, y + bh + 0.05, col); txt(lab, { x: sx(t) - 0.8, y: y + bh + 0.06, w: 1.6, h: 0.26, fontSize: 12, color: C.text2, align: "center" }); };
-  tick(17.6, ya, "물러남 17.6", THEME.colors.dk2); tick(28.4, ya, "승격 28.4", THEME.colors.accent2); tick(34.0, ya, "성공 34.0", THEME.colors.accent2);
-  tick(17.9, ys, "물러남 17.9", THEME.colors.dk2); tick(30.9, ys, "승격 30.9", THEME.colors.accent2); tick(34.7, ys, "성공 34.7", THEME.colors.accent2);
+  tick(0, ya, "고립 0초", THEME.colors.accent1); tick(17.6, ya, "물러남 17.6초", THEME.colors.dk2); tick(28.4, ya, "승격 28.4초", THEME.colors.accent2); tick(34.0, ya, "성공 34.0초", THEME.colors.accent2);
+  tick(0, ys, "고립 0초", THEME.colors.accent1); tick(17.9, ys, "물러남 17.9초", THEME.colors.dk2); tick(30.9, ys, "승격 30.9초", THEME.colors.accent2); tick(34.7, ys, "성공 34.7초", THEME.colors.accent2);
   txt("장애(고립) = 0초 · 두 방식 모두 약 34초에 다시 성공 · 차이는 그 전에 답했다가 잃느냐, 처음부터 답하지 않느냐", { x: x0, y: ys + bh + 0.36, w: x1 - x0, h: 0.28, fontSize: 12, color: C.accent3 });
   const cy = Y0 + 3.0, cw = (CW - 0.6) / 3;
   chip(M, cy, cw, 1.15, "결정: 동기 + 강등 허용", "ok", { sub: "이유: '접수됨'이라 답한\n주문을 잃으면 안 됨", pt: 16 });
@@ -734,14 +735,14 @@ content("⑥ 복제는 실수까지 복제한다: 백업을 대신하지 못한�
   + `대가: 삭제 직전으로 되돌리므로 삭제 뒤에 응답한 849건(응답 1,002 − 삭제 전 153으로 계산) 중 ${del9.acked_missing_total}건(설계상 버림 ${del9.acked_after_boundary_discarded_by_design} + 복구 시작 뒤 ${del9.acked_missing_after_recover_start}, 24건의 원인은 확인하지 않음)이 함께 사라졌다. `
   + `서비스 중단(첫 실패 → 다시 성공)은 ${f1(del9.service_outage_seconds)}초, 삭제부터 다시 성공까지(RTO)는 ${f1(del9.measured_rto_seconds)}초였다. 복구를 시작하기까지 사람이 판단하는 시간은 들어 있지 않다.`);
 {
-  const x0 = M + 0.2, x1 = M + CW - 0.2, tmax = 118, sx = (t) => x0 + (x1 - x0) * t / tmax, y = Y0 + 0.75, bh = 0.7;
+  const x0 = M + 0.2, x1 = M + CW - 0.2, tmax = 130, sx = (t) => x0 + (x1 - x0) * t / tmax, y = Y0 + 0.75, bh = 0.7;
   const ev = [[0, "삭제", THEME.colors.accent1], [2, "", THEME.colors.accent1], [73.1, "복구 시작", THEME.colors.dk2], [77.9, "", THEME.colors.dk2], [110.5, "다시 성공", THEME.colors.accent2]];
   seg(x0, x1, tmax, y, bh, 0, 73.1, C.accent5, THEME.colors.accent1, `지운 DB로 계속 주문을 받음 → ${del9.acked_after_boundary_discarded_by_design}건 버림(삭제 직전으로 되돌린 대가)`);
-  seg(x0, x1, tmax, y, bh, 73.1, 77.9, C.accent5, THEME.colors.accent1, null);
+  seg(x0, x1, tmax, y, bh, 73.1, 77.9, C.accent5, THEME.colors.accent1, `${del9.acked_missing_after_recover_start}`);
   seg(x0, x1, tmax, y, bh, 77.9, 110.5, C.background2, THEME.colors.accent4, `서비스 중단 ${f1(del9.service_outage_seconds)}초`);
-  seg(x0, x1, tmax, y, bh, 110.5, 118, C.accent6, THEME.colors.accent2, null);
+  seg(x0, x1, tmax, y, bh, 110.5, 130, C.accent6, THEME.colors.accent2, "460건 남음");
   ev.forEach(([t, lab, col]) => { vline(sx(t), y - 0.12, y + bh + 0.08, col); if (lab) txt(`${lab} ${t === 0 ? "0" : "+" + f1(t)}초`, { x: sx(t) - (t === 0 ? 0 : t > 100 ? 1.9 : 0.95), y: y - 0.45, w: 1.9, h: 0.28, fontSize: 12, bold: true, color: C.text1, align: t === 0 ? "left" : t > 100 ? "right" : "center" }); });
-  txt(`+2초: 대기 서버도 322건만 남음(복제가 삭제도 따라 적음) · 복구 시작 뒤 ${del9.acked_missing_after_recover_start}건 사라짐(원인 확인 안 함)`, { x: x0, y: y + bh + 0.12, w: x1 - x0, h: 0.28, fontSize: 12, color: C.accent1 });
+  txt(`+2초: 대기 서버 주문 테이블도 322행만(삭제도 복제됨) · 0~73.1초 = 복구 시작 전 · 복구 시작 뒤 ${del9.acked_missing_after_recover_start}건 사라짐(원인 확인 안 함)`, { x: x0, y: y + bh + 0.12, w: x1 - x0, h: 0.28, fontSize: 12, color: C.accent1 });
   txt(`RTO ${f1(del9.measured_rto_seconds)}초 = 삭제 → 다시 성공 (사람의 판단 시간 제외 · 목표값 없음)`, { x: x0, y: y + bh + 0.42, w: x1 - x0, h: 0.28, fontSize: 12, color: C.accent3 });
   const y2 = y + bh + 0.95, cw = (CW - 0.6) / 3;
   chip(M, y2, cw, 1.15, `삭제 전 응답 ${del9.acked_before_boundary}건`, "ok", { sub: "손실 0건 · 지키려던 것", pt: 17 });
@@ -762,7 +763,7 @@ content("⑦ 전환 뒤 옛 주 서버가 다시 대기 서버로 돌아오지 �
     if (i < 2) arrow(M + i * (w + g) + w, y + h / 2, M + (i + 1) * (w + g), y + h / 2);
   });
   const y2 = y + h + 0.45, cw = (CW - 0.9) / 4;
-  [["고치기 전", `${f1(rejoin1st)}초(약 ${Math.round(rejoin1st / 60)}분)`, "사람이 개입해서야", "ng"], ["원인", "필요한 WAL이\n새 주 서버에서 지워짐", "저장소에는 있었음", null],
+  [["고치기 전", `${f1(rejoin1st)}초(약 ${Math.round(rejoin1st / 60)}분)`, "장애를 푼 뒤 → 다시 복제\n사람이 개입해서야", "ng"], ["원인", "필요한 WAL이\n새 주 서버에서 지워짐", "저장소에는 있었음", null],
    ["해결", "대기 서버도\n저장소에서 WAL 받음", "restore_command", "ok"], ["고친 뒤", `${f1(Math.min(...rejoinOld))}~${f1(Math.max(...rejoinOld))}초`, "전환 7회 · 스스로", "ok"]].forEach(([hd, a, b, k], i) => {
     const x = M + i * (cw + 0.3);
     txt(hd, { x, y: y2, w: cw, h: 0.32, fontSize: 15, bold: true, color: k === "ng" ? C.accent1 : k === "ok" ? C.accent2 : C.accent3 });
@@ -771,6 +772,47 @@ content("⑦ 전환 뒤 옛 주 서버가 다시 대기 서버로 돌아오지 �
   });
   terms([["되붙기", "옛 주 서버가 새 주 서버의 대기 서버로 돌아옴"], ["pg_rewind", "갈라지기 전 지점으로 되감는 도구"]]);
 }
+}
+
+// ══ 재해 복구: 망가지는 범위별로 (공고: "보안·감사·재해복구 요구사항 이해", 우대 "복구 검증이나 DR 훈련") ══
+// 범위 기호는 R1~R9(문제 장 번호 ①~⑦과 겹치지 않게). 값의 출처: R1 보고서 5.3절, R2 chaos/*-disk-loss(10초 주기 6회),
+// R3 초기편 chaos/20261202-021248-accidental-delete · 후기편 20261204-035646, R4 보고서 그림 97(osd-failure 12/2), R5 replication 050827 · 051148.
+const del2 = readJson("chaos/20261202-021248-accidental-delete/result.json");
+if (del2.acked_before_boundary !== 380 || del2.lost_acked_orders !== 0) throw new Error("12/2 삭제 실험 값이 예상과 다르다");
+content("재해 복구: 어디까지 망가지면 무엇이 남고, 무엇을 해 봤나",
+  "토스뱅크 공고는 업무로 '금융 서비스에 필요한 보안·감사·재해복구 요구사항을 이해'를, 우대로 '데이터 보호 체계를 운영하며 복구 검증이나 DR 훈련을 수행해본 분'을 든다. 이 장은 그 질문에 범위별로 답한다(보고서 그림 54·55를 범위 R1~R9로 다시 정리). "
+  + "R1~R5는 백업 저장소가 다른 VM에 있고 Ceph 안에서 디스크 3개에 3벌로 복제되므로 백업이 남는다. 그래서 실제로 망가뜨려 되살리기까지 쟀다. 숫자는 조건이 달라 서로 줄 세우면 안 된다. "
+  + `R2의 RTO 12.2~13.6초는 데이터 수천 건에서, 스크립트가 장애 직후 바로 복구를 시작해 잰 값이다(사람이 알아채는 시간 제외). 데이터가 크면 길어진다. 5GB 전체 삭제 복구는 삭제부터 다시 성공까지 ${f1(del9.measured_rto_seconds)}초였다. `
+  + (DECK === "early" ? `R3은 12/2에 삭제 직전 시각으로 되돌려 그 전에 응답한 ${del2.acked_before_boundary}건을 하나도 잃지 않았다. R5(DB 서버 전체)는 이 편에서는 원인 알림이 오는 것까지만 확인했고, 자동으로 넘겨받는 것은 12/4에 확인했다(후기편). `
+                      : `R5(DB 서버 전체)는 대기 서버가 사람 없이 넘겨받아 손실 없이 쓰기가 다시 됐다(비동기 ${f1(crash[0].write_outage_seconds)}초, 동기 ${f1(crash[1].write_outage_seconds)}초, 각 1회). 백업 복구와 달리 사람이 알아채는 시간이 필요 없다. `)
+  + "R4는 저장 디스크 하나를 강제로 내렸다. 사본 2개로 백업과 복구 검증이 계속 통과했고, 147.3초 뒤 스크립트가 디스크를 되살리자 12.3초 뒤 정상(HEALTH_OK)이 됐다. 디스크 3개는 한 VM 안에 있다. "
+  + "R6 백업 VM 전체와 R7 호스트를 잃으면 백업도 함께 사라진다. R6은 운영 DB가 살아 있으므로 백업 VM을 다시 만들고 새 전체 백업을 받으면 되지만, 그 전의 시점으로는 돌아갈 수 없다(해 보지 않음). R8 암호화 키를 잃으면 백업이 있어도 풀 수 없고, 키 사본을 다른 곳에 두는 절차가 없다(틀린 키로 복구가 실패하는 것만 확인). R9 DB 서버가 뚫리거나 실수로 백업을 지우는 경우, 객체 잠금을 켜지 않아 막지 못한다. RPO · RTO 목표값을 업무 기준으로 정하지 않았고, 설계상 목표는 'RPO ≤ WAL 보관 주기 10초' 하나다.");
+{
+  const cols = [[M, 2.3, "범위"], [M + 2.35, 1.4, "백업"], [M + 3.8, 2.55, "되살리는 길"], [M + 6.4, 3.45, "결과"], [M + 9.9, CW - 9.9, "조건"]];
+  cols.forEach(([x, w, h]) => txt(h, { x: x + 0.05, y: Y0 - 0.08, w, h: 0.28, fontSize: 13, bold: true, color: C.accent3 }));
+  const L = DECK === "late";
+  const rows = [
+    ["R1 DB 프로세스", "남음", "다시 시작", "57초에 복귀", "손으로 · 보고서 5.3절", "ok"],
+    ["R2 데이터 디스크", "남음", "전체 백업 + WAL → 최신", `RPO ${rpoRange}초 · RTO 12.2~13.6초`, "수천 건 · 6회", "ok"],
+    ["R3 실수로 전체 삭제", "남음", "시점 복구 → 삭제 직전", L ? `삭제 전 ${del9.acked_before_boundary}건 손실 0` : `삭제 전 ${del2.acked_before_boundary}건 손실 0`, L ? "5GB · 후기 ⑥" : "12/2 · 수천 건", "ok"],
+    ["R4 저장 디스크 1개", "남음(사본 2)", "디스크를 되살리면 다시 맞춤", "그동안 백업 · 검증 통과", "한 VM 안 디스크 3개", "ok"],
+    ["R5 DB VM 전체", "남음", L ? "대기 서버가 자동 승격" : "다시 만들고 백업에서 복구", L ? `손실 0 · ${f1(crash[0].write_outage_seconds)} / ${f1(crash[1].write_outage_seconds)}초` : "원인 알림만 확인", L ? "자동 · 각 1회" : "후기편(12/4)", L ? "ok" : "grey"],
+    ["R6 백업 VM 전체", "잃음", "다시 만들고 새 전체 백업", "안 해 봄", "이전 시점은 잃음", "ng"],
+    ["R7 호스트(사이트)", "잃음", "없음", "안 해 봄", "떨어진 사본 없음", "ng"],
+    ["R8 암호화 키 분실", "있어도 못 씀", "없음", "틀린 키 실패만 확인", "키 사본 절차 없음", "ng"],
+    ["R9 백업이 지워짐", "지울 수 있음", "없음", "안 해 봄", "객체 잠금 꺼짐", "ng"],
+  ];
+  const rh = 0.4, rg = 0.06, y0 = Y0 + 0.25;
+  rows.forEach(([a, b, c, d, e, k], i) => {
+    const y = y0 + i * (rh + rg);
+    node(cols[0][0], y, cols[0][1], rh, a, null, { titlePt: 13, align: "left" });
+    chip(cols[1][0], y, cols[1][1], rh, b, b.startsWith("남음") ? null : "ng", { pt: 12 });
+    node(cols[2][0], y, cols[2][1], rh, c, null, { titlePt: 12 });
+    if (k === "grey") node(cols[3][0], y, cols[3][1], rh, d, null, { titlePt: 12, fill: C.background2 });
+    else chip(cols[3][0], y, cols[3][1], rh, d, k, { pt: 12 });
+    txt(e, { x: cols[4][0] + 0.05, y, w: cols[4][1] - 0.05, h: rh, fontSize: 12, color: C.text2, valign: "middle" });
+  });
+  terms([["결과 색", "청록 = 망가뜨려 되살려 봄 · 주황 = 빈칸" + (L ? "" : " · 회색 = 후기편에서 해 봄")], ["R1~R5", "서버 · 데이터 단위"], ["R6~R9", "사이트 · 보안 사고 = 빈칸"], ["RTO", "사람이 알아채는 시간 제외"], ["목표값", "'RPO ≤ 10초' 하나"]]);
 }
 
 // ══ 핵심 성과(요약) ══
@@ -786,17 +828,17 @@ content("핵심 성과: 무엇을 무엇과 비교했나",
   const g = 0.3, w = (CW - g * 2) / 3, h = (5.85 - Y0 - g) / 2;
   const t = DECK === "early" ? [
     ["격리 복구 검증", `${V.restoreN} / ${V.restoreN} 통과`, "6개 항목 · 매일 실제로 되살림 · 5장", "ok"],
-    ["잃는 데이터(RPO)", `${rpoRange}초`, `목표 10초 이내 · 고치기 전 ${f1(dlBefore10.measured_rpo_seconds)}초 · ①`, null],
-    ["원인 알림(DB 서버 꺼짐)", `안 옴 → ${V.dbDownAlert}초`, "고치기 전 → 고친 뒤 · ②", null],
-    ["알림 통지", `${V.notify[0]} → ${V.notify[1]}건`, "시나리오 6개 합계 · 원인 누락 0 · ③", null],
+    ["잃는 데이터(RPO)", `${rpoRange}초`, `목표 10초 이내 · 고치기 전 ${f1(dlBefore10.measured_rpo_seconds)}초 · ①`, "ok"],
+    ["원인 알림(DB 서버 꺼짐)", `안 옴 → ${V.dbDownAlert}초`, "고치기 전 → 고친 뒤 · ②", "ok"],
+    ["알림 통지", `${V.notify[0]} → ${V.notify[1]}건`, "시나리오 6개 합계 · 원인 누락 0 · ③", "ok"],
     ["무중단 보안 패치", `0 / ${patchRolling.requests_total.toLocaleString()} 실패`, `비우지 않으면 ${patchNaive.requests_failed} / ${patchNaive.requests_total} · ⑤`, "ok"],
     ["드리프트 점검", `${V.drift[0]} / ${V.drift[1]} 탐지`, "놓친 1건은 동작 확인이 잡음", null],
   ] : [
-    ["반쪽 승격(복원 중 단절)", "0 / 3", "고치기 전: 발생 → 고친 뒤 자동 3회 · ①", "ok"],
+    ["복원 중 저장소 단절", "반쪽 승격 0회", "고치기 전: 발생 → 고친 뒤 자동 3회 · ①", "ok"],
     ["키 교체 뒤 복원", `${f1(keyR1.restore_seconds)}초 · 일치`, `고치기 전: 시작 못 함 · ${keyR1.restored.total_rows.toLocaleString()}건 · ②`, "ok"],
-    ["주 서버 강제 종료", "손실 0", `쓰기 중단 ${crashRange}초 · 대부분 TTL 30초 · ④`, null],
+    ["주 서버 강제 종료", "손실 0", `쓰기 재개 비동기 ${f1(crash[0].write_outage_seconds)} · 동기 ${f1(crash[1].write_outage_seconds)}초 · 대부분 TTL · ④`, null],
     ["주 서버 고립: 비동기 대 동기", `손실 ${part.async.lost} 대 ${part.sync.lost}건`, `응답 352건 중 · 대가: 중단 ${f1(part.async.write_outage_seconds)} 대 ${f1(part.sync.write_outage_seconds)}초 · ⑤`, null],
-    ["전체 삭제 → 시점 복구", `${del9.acked_missing_total}건 사라짐`, `삭제 뒤 응답 849건 중 · 삭제 전 ${del9.acked_before_boundary}건은 손실 0 · ⑥`, null],
+    ["전체 삭제 → 시점 복구", "손실 0건", `삭제 전 응답 ${del9.acked_before_boundary}건 · 대가: 삭제 뒤 849건 중 ${del9.acked_missing_total}건 사라짐 · ⑥`, null],
     ["옛 주 서버 되붙기", `${f1(Math.min(...rejoinOld))}~${f1(Math.max(...rejoinOld))}초`, `고치기 전 ${f1(rejoin1st)}초(사람 개입) · ⑦`, "ok"],
   ];
   t.forEach(([a, b, c, k], i) => stat(M + (i % 3) * (w + g), Y0 + Math.floor(i / 3) * (h + g), w, h, a, b, c, k));
@@ -818,13 +860,13 @@ content("한계와 원본 자료",
   const cw = (CW - 0.6) / 2;
   txt("한계 → 그래서 생길 수 있는 일", { x: M, y: Y0, w: cw, h: 0.45, fontSize: 20, bold: true, color: C.accent1 });
   const lim = DECK === "early"
-    ? [["호스트 1대", "호스트가 죽으면 서비스 · 백업 · 관측이 함께 멈춤"], ["백업 사본 1곳(같은 호스트)", "호스트 디스크를 잃으면 백업도 잃음 · 건물 단위 사고엔 대비 못 함"],
+    ? [["호스트 1대", "호스트가 죽으면 서비스 · 백업 · 관측이 함께 멈춤"], ["사이트 단위 DR 빈칸", "백업 사본이 같은 호스트 한 곳 → 호스트를 잃으면 백업도 잃음"],
        ["지울 수 없는 백업 없음", "DB 서버가 뚫리면 그 계정으로 백업을 지울 수 있음"], ["S3 통신 HTTP", "백업 내용은 암호화 · 같은 망에서 통신 정보는 엿볼 수 있음"],
        ["실습 규모 · 조건마다 1~6회", "값이 우연에 따라 달라질 수 있음 · 분포는 모름"], ["알림은 파일로만", "실제로는 사람이 알아채는 시간이 더해짐(재지 않음)"]]
     : [["워치독 없음", "Patroni가 멈추면 쓰기 받는 DB 둘 → 데이터 갈라짐 위험"], ["etcd · Patroni 관리 API 무인증", "방화벽이 허용한 서버가 뚫리면 주 서버 기록 조작 가능"],
-       ["앱 → DB 연결 TLS 확인 안 함", "평문이면 같은 망에서 주문 내용을 엿볼 수 있음"], ["조건마다 대부분 1회 · 5GB까지", "값이 우연일 수 있음 · 큰 데이터의 복구 시간은 모름"],
-       ["Patroni 구성 빈 상태 재현 안 함", "처음부터 다시 만들 때 막힐 수 있음"]];
-  const rh = DECK === "early" ? 0.66 : 0.62, rs = DECK === "early" ? 0.76 : 0.72;
+       ["앱 → DB 연결 TLS 확인 안 함", "평문이면 같은 망에서 주문 내용을 엿볼 수 있음"], ["지울 수 없는 백업 없음 · S3 HTTP", "DB 서버가 뚫리면 백업 삭제 가능 · 통신 정보 노출"],
+       ["Patroni 구성 빈 상태 재현 안 함", "처음부터 다시 만들 때 막힐 수 있음"], ["사이트 단위 DR 빈칸", "백업 VM · 호스트를 잃으면 백업도 잃음(재해 복구 장 R6 · R7)"]];
+  const rh = DECK === "early" ? 0.66 : 0.56, rs = DECK === "early" ? 0.76 : 0.64;
   lim.forEach(([a, b], i) => chip(M, Y0 + 0.55 + i * rs, cw, rh, a, "ng", { sub: b, pt: 14, subPt: 12 }));
   const x = M + cw + 0.6;
   txt("원본 자료", { x, y: Y0, w: cw, h: 0.45, fontSize: 20, bold: true, color: C.accent2 });
