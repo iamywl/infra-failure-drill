@@ -76,6 +76,7 @@ make down             # 전부 삭제
 
 ## 문서
 
+- **이야기로 읽기: [docs/story/](docs/story/README.md)** (배경 → 문제의식 → 인프라 선택 → 고장 낸 시나리오와 부딪힌 문제 18건 → 해결 → 남은 것. 그림 27개, 세부 표는 부록)
 - **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (초록, 배경 개념, 배경 지식 → 문제 인식 → 솔루션 → 평가의 순서, 참고 문헌, 부록. 도해 위주로 쓴 본문에 그림 129개, 세부 표와 설명은 부록 E)
 - **포트폴리오 발표 자료 두 편(각 10장, 3분 요약본)**: [초기편 1~7단계(12/1~2)](deliverables/infra-failure-drill-portfolio-early.pptx), [후기편 8·9단계(12/3~4)](deliverables/infra-failure-drill-portfolio-late.pptx). 수치는 결과 파일·보고서에서 읽는다(`docs/slides/gen_portfolio.js`, `docs/slides/build_portfolio.sh`)
 - 상세 발표 자료: [deliverables/infra-failure-drill-slides.pptx](deliverables/infra-failure-drill-slides.pptx) (76장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
