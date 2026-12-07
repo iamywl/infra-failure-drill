@@ -35,3 +35,6 @@ docs/reports/**/*.log
 
 # 페르소나 검토 워크플로의 임시 파일(렌더 이미지 등)
 .review-tmp/
+
+# 남이 쓴 원문 사본(공개 레포에 올리지 않음)
+docs/reference/
