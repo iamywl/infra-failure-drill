@@ -76,15 +76,80 @@ make down             # 전부 삭제
 
 ## 문서
 
-- **이야기로 읽기: [docs/story/](docs/story/README.md)** (배경 → 문제의식 → 인프라 선택 → 고장 낸 시나리오와 부딪힌 문제 18건 → 해결 → 남은 것. 그림 27개, 세부 표는 부록)
-- **한 편으로 읽기: [docs/paper.md](docs/paper.md)** (초록, 배경 개념, 배경 지식 → 문제 인식 → 솔루션 → 평가의 순서, 참고 문헌, 부록. 도해 위주로 쓴 본문에 그림 129개, 세부 표와 설명은 부록 E)
-- **포트폴리오 발표 자료 두 편(각 10장, 3분 요약본)**: [초기편 1~7단계(12/1~2)](deliverables/infra-failure-drill-portfolio-early.pptx), [후기편 8·9단계(12/3~4)](deliverables/infra-failure-drill-portfolio-late.pptx). 수치는 결과 파일·보고서에서 읽는다(`docs/slides/gen_portfolio.js`, `docs/slides/build_portfolio.sh`)
-- 상세 발표 자료: [deliverables/infra-failure-drill-slides.pptx](deliverables/infra-failure-drill-slides.pptx) (76장. `docs/slides/gen_slides.js`가 결과 파일에서 수치를 읽어 만든다)
-- 단계별 기록: [docs/stages/](docs/stages/README.md)
-- **결정 기록(왜 그렇게 했고 무엇과 맞바꿨나)**: [docs/decisions/09-replication.md](docs/decisions/09-replication.md) (9단계)
-- 트러블슈팅: `docs/troubleshooting/`
-- 그림(생성 코드 포함): [docs/figures/](docs/figures/README.md)
-- 측정 결과 원자료: `docs/reports/`
+처음 읽는다면 **이야기(docs/story) → 보고서(docs/paper.md) → 단계 문서** 순서가 쉽다. 발표 자료는 요약본부터 본다.
+
+### 처음 읽을 것
+
+| 문서 | 내용 |
+|---|---|
+| **[docs/story/](docs/story/README.md)** | 이야기로 읽기. 배경 → 문제의식 → 인프라 선택 → 고장 낸 시나리오와 부딪힌 문제 18건 → 해결 → 남은 것. 그림 27개, 세부 표는 부록 |
+| **[docs/paper.md](docs/paper.md)** | 제출 보고서. 배경 지식 → 문제 인식 → 솔루션 → 평가의 순서. 본문에 그림 129개, 세부 표와 설명은 부록 E |
+| [USAGE.md](USAGE.md) | 사용 설명서. 직접 돌려 보고 고장 내 보기 |
+
+### 발표 자료
+
+| 문서 | 내용 |
+|---|---|
+| [초기편 1~7단계(12/1~2)](deliverables/infra-failure-drill-portfolio-early.pptx) | 포트폴리오 요약 10장(3분) |
+| [후기편 8·9단계(12/3~4)](deliverables/infra-failure-drill-portfolio-late.pptx) | 포트폴리오 요약 10장(3분) |
+| [상세 발표 자료](deliverables/infra-failure-drill-slides.pptx) | 76장 |
+| `docs/slides/` | 발표 자료 생성기(`gen_portfolio.js`, `gen_slides.js`, `build_portfolio.sh`). 수치는 결과 파일·보고서에서 읽는다 |
+
+### 단계 문서
+
+목표 → 구성 → 결정과 근거 → 검증 → 겪은 문제 → 한계 → 직접 해보기 → 그림의 같은 틀로 쓴다. 표와 상태는 [docs/stages/README.md](docs/stages/README.md).
+
+| 단계 | 문서 | 날짜 |
+|---|---|---|
+| 1 | [프로비저닝과 기본 구성](docs/stages/01-provisioning.md) | 12/1 |
+| 2 | [백업](docs/stages/02-backup.md) | 12/1 |
+| 3 | [복구 검증과 장애 주입](docs/stages/03-restore-verification.md) | 12/1(12/2 재현 확인) |
+| 4 | [관측성](docs/stages/04-observability.md) | 12/1 |
+| 5 | [알림 개선](docs/stages/05-alert-tuning.md) | 12/1 |
+| 6 | [보안 하드닝과 드리프트 점검](docs/stages/06-hardening.md) | 12/1 |
+| 7 | [롤링 패치 무중단 검증](docs/stages/07-rolling-patch.md) | 12/1 |
+| 8 | [추가 복구 시나리오 h~k](docs/stages/08-additional-recovery-scenarios.md) | 12/3 |
+| 9 | [복제와 자동 전환, 데이터 규모](docs/stages/09-replication-failover.md) | 12/4 |
+
+### 결정 기록
+
+| 문서 | 내용 |
+|---|---|
+| [docs/decisions/09-replication.md](docs/decisions/09-replication.md) | 9단계 결정 13개: 문제 → 선택지 → 택한 것과 이유 → 대가 → 근거 |
+
+### 트러블슈팅 기록
+
+현상 → 확인한 것 → 원인 → 해결 → 배운 점의 순서로 쓴다.
+
+| 번호 | 날짜 | 제목 |
+|---|---|---|
+| [001](docs/troubleshooting/001-apparmor-volume-disk.md) | 12/1 | Terraform으로 만든 VM이 "Permission denied"로 시작하지 못함 |
+| [002](docs/troubleshooting/002-minio-discontinued.md) | 12/1 | 계획한 백업 저장소(MinIO)를 설치할 수 없어 Ceph로 교체 |
+| [003](docs/troubleshooting/003-restore-image-build-no-network.md) | 12/1 | 복구용 이미지 빌드에서 패키지를 받지 못함 |
+| [004](docs/troubleshooting/004-recovery-target-time-format.md) | 12/1 | 시점 복구가 `recovery_target_time` 형식 때문에 실패해 운영 DB가 약 45초 멈춤 |
+| [005](docs/troubleshooting/005-archive-timeout-after-restart.md) | 12/1 | PostgreSQL 재시작 후 약 5분간 WAL 자동 전환이 일어나지 않음 |
+| [006](docs/troubleshooting/006-backup-hangs-when-storage-unreachable.md) | 12/1 | 저장소에 닿지 못하거나 키가 틀리면 WAL-G가 실패하지 않고 멈춰 있음 |
+| [007](docs/troubleshooting/007-audit-rules-not-loaded.md) | 12/1 | 감사 규칙 파일은 맞는데 커널에는 옛 규칙이 올라가 있었음 |
+| [008](docs/troubleshooting/008-ubuntu-archive-outage.md) | 12/1 | 기본 패키지 저장소가 응답하지 않아 새 VM 구성이 멈춤 |
+| [009](docs/troubleshooting/009-rename-working-directory-in-use.md) | 12/2 | 실행 중인 세션이 쓰고 있는 작업 디렉터리의 이름 변경 |
+| [010](docs/troubleshooting/010-haproxy-start-limit-after-config-restore.md) | 12/3 | 설정 파일을 되살렸는데 HAProxy가 다시 뜨지 않음(systemd 시작 횟수 제한) |
+| [011](docs/troubleshooting/011-recovery-time-probe-gap.md) | 12/3 | 정상화 시각이 늦게 잡힘(상태 점검을 명령 사이에만 돌림) |
+| [012](docs/troubleshooting/012-restore-command-cannot-tell-missing-from-unreachable.md) | 12/3 | 복구 중 저장소와 끊기면 "WAL이 없다"와 "닿지 못했다"를 구분하지 못함 |
+| [013](docs/troubleshooting/013-key-rotation-old-history-file.md) | 12/3 | 키 교체 뒤 새 키만으로는 복원되지 않음(옛 키로 암호화된 이력 파일) |
+| [014](docs/troubleshooting/014-terraform-volume-resize-replaces-disk.md) | 12/4 | 디스크 크기만 바꿨는데 Terraform이 볼륨을 다시 만들려 함 |
+| [015](docs/troubleshooting/015-ceph-bulk-pool-pg-overflow.md) | 12/4 | OSD를 교체한 뒤 Ceph가 HEALTH_WARN(OSD당 PG 수 초과) |
+| [016](docs/troubleshooting/016-patroni-adoption-pitfalls.md) | 12/4 | 운영 DB를 Patroni로 넘겨받을 때 만난 다섯 가지 |
+| [017](docs/troubleshooting/017-vm-domain-gone-after-xslt-and-disk-bloat.md) | 12/4 | 디스크 공간을 돌려받으려다 백업 VM이 사라짐, 얇은 볼륨의 부풀음 |
+| [018](docs/troubleshooting/018-rewound-replica-needs-archive.md) | 12/4 | 장애 전환 뒤 옛 주 서버가 되붙지 못함 |
+
+### 측정 원자료와 작업 기록
+
+| 위치 | 내용 |
+|---|---|
+| `docs/reports/` | 실험별 결과 파일(`alerts`, `audit`, `chaos`, `config-restore`, `drift`, `hardening`, `key-rotation`, `observability`, `patch`, `replication`, `restore-verify`, `storage`). 요약: [config-restore](docs/reports/config-restore/README.md), [key-rotation](docs/reports/key-rotation/README.md) |
+| [docs/figures/](docs/figures/README.md) | 그림 목록과 생성 코드(`make figures`) |
+| [docs/review/](docs/review/README.md) | 학부생 페르소나 검토 절차, [페르소나](docs/review/personas.md), 회차 기록(`docs/review/rounds/`) |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | 인계 문서(지금 상태와 다음 할 일) |
 
 ## 알려진 한계
 
