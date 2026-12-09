@@ -95,13 +95,13 @@ const W = 13.33, M = 0.6, CW = W - 2 * M;
 const Y0 = 1.5, YB = 6.8;
 pres.defineSlideMaster({
   title: "COVER", background: { color: THEME.colors.lt1 },
-  objects: [{ text: { text: `Infra Failure Drill · 포트폴리오 ${LABEL} · 2026-12-07`, options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: C.accent3, margin: 0 } } }],
+  objects: [{ text: { text: `Infra Failure Drill · 포트폴리오 ${LABEL} · 2026-12-09`, options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: C.accent3, margin: 0 } } }],
 });
 pres.defineSlideMaster({
   title: "CONTENT", background: { color: THEME.colors.lt1 }, margin: [0.5, M, 0.6, M],
   objects: [
     { placeholder: { options: { name: "title", type: "title", x: M, y: 0.4, w: CW, h: 0.9, fontSize: 28, bold: true, color: C.text1, align: "left", valign: "middle", margin: 0 }, text: "" } },
-    { text: { text: `Infra Failure Drill · 포트폴리오 ${LABEL} · 2026-12-07`, options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: C.accent3, margin: 0 } } },
+    { text: { text: `Infra Failure Drill · 포트폴리오 ${LABEL} · 2026-12-09`, options: { x: M, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: C.accent3, margin: 0 } } },
   ],
   slideNumber: { x: W - M - 0.6, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: THEME.colors.accent3, align: "right" },
 });
@@ -774,6 +774,54 @@ content("⑦ 전환 뒤 옛 주 서버가 다시 대기 서버로 돌아오지 �
 }
 }
 
+// ══ 키는 어디에 있나 (P4 9회차 1순위). 근거: ansible/group_vars/all/main.yml(walg_encryption_key, walg_keyring_files, restic_password, restic_excludes),
+// roles/walg/tasks/main.yml(/etc/wal-g/env · keyring root:postgres 0640), roles/restic(/etc/restic/env 0600), restore-verify.yml(restore 계정 + 키), auditd 50-ti.rules.j2 ══
+content("키는 어디에 있나: 원본은 호스트 한 곳, 서버에는 필요한 것만",
+  "백업은 저장소로 보내기 전에 각 서버에서 암호화한다. 그래서 저장소(Ceph)에는 암호문만 있고 키는 없다(전송은 HTTP라 TLS는 없다). 키의 원본은 호스트의 ansible/.secrets/ 한 곳에 평문 파일로 있다(폴더 700, 파일 600, git 제외, 디스크 암호화나 비밀 관리 도구는 쓰지 않음). Ansible이 SSH로 접속해 서버마다 필요한 키만 놓는다. "
+  + (DECK === "late"
+     ? "① DB 서버 2대에는 /etc/wal-g/env(현재 WAL-G 키와 DB 백업용 walg 계정, root:postgres 0640)와 /etc/wal-g/keyring(12/3 키 교체 전의 옛 키 V1)이 있다. 교체 뒤 복구에 옛 키가 필요해서 남겼다(트러블슈팅 013). 그래서 DB 서버가 뚫리면 옛 키와 새 키를 함께 잃는다. 키 교체는 옛 키로 잠긴 백업이 저장소에서 지워질 때까지 유출 대비 효과가 없다. "
+     : "① DB 서버에는 /etc/wal-g/env(WAL-G 키와 DB 백업용 walg 계정, root:postgres 0640)가 있다. 12/3에 키를 바꾼 뒤로는 옛 키 목록(/etc/wal-g/keyring)도 생겼다(후기편 ②). ")
+  + "② 모든 VM에는 /etc/restic/env(설정 파일 백업의 Restic 암호와 restic 계정, root 0600)가 있다. 이 암호와 계정은 모든 VM이 함께 쓴다. 웹 서버 한 대만 뚫려도 다른 VM의 설정 백업을 읽을 수 있고, 각 VM이 오래된 스냅숏을 지우므로 이 계정에는 지우기 권한도 있다. 그래서 비밀 파일(/etc/wal-g, /etc/restic, 앱 env, shadow, SSH 호스트 키)은 설정 백업에서 뺀다. "
+  + "③ 매일의 복구 검증 VM은 외부 통신이 막힌 격리망에 있다. 저장소로 가는 길은 호스트가 연 SSH 역방향 터널(ssh -R)로 S3 게이트웨이 한 곳에만, 검증하는 동안만 이어진다. 이 VM은 읽기만 되는 restore 계정(버킷 정책으로 Get · List만)과 키를 받고, 검증이 끝나면 VM째 지운다. 반면 운영 쪽 walg · restic 계정은 쓰고 지울 수 있다. 이것이 재해 복구 장 R9의 원인이다. "
+  + "감사 로그는 사람이 로그인한 세션에서 /etc/wal-g나 /etc/restic을 읽을 때만 남긴다(auid >= 1000). 뚫린 서비스 프로세스가 읽는 것은 남지 않는다. DB 서버의 root와 postgres 그룹은 키를 읽을 수 있다.");
+{
+  const L = DECK === "late";
+  const lx = M, lw = 3.2;
+  zone(lx, Y0, lw, 3.25, "호스트의 원본 · 평문 600 · git 제외");
+  const src = L ? [["WAL-G 키 V2 · V1", "현재 키 · 옛 키"], ["Restic 암호", "설정 파일 백업 암호화"], ["S3 계정 키", "walg · restic · restore 따로"]]
+                : [["WAL-G 키", "DB 백업 암호화"], ["Restic 암호", "설정 파일 백업 암호화"], ["S3 계정 키", "walg · restic · restore 따로"]];
+  src.forEach(([a, b], i) => chip(lx + 0.15, Y0 + 0.4 + i * 0.92, lw - 0.3, 0.7, a, null, { sub: b, pt: 14, subPt: 12 }));
+  const mx = M + 3.9, mw = 4.5;
+  zone(mx, Y0, mw, 1.5, L ? "DB 서버 2대" : "DB 서버");
+  chip(mx + 0.15, Y0 + 0.3, mw - 0.3, 0.55, "/etc/wal-g/env", null, { sub: "현재 키 + walg 계정(쓰기 · 지우기)", pt: 13, subPt: 12 });
+  if (L) chip(mx + 0.15, Y0 + 0.9, mw - 0.3, 0.55, "/etc/wal-g/keyring", "ng", { sub: "옛 키 V1도 그대로 남음", pt: 13, subPt: 12 });
+  else txt("12/3 키 교체 뒤 옛 키 목록이 생김(후기편 ②)", { x: mx + 0.15, y: Y0 + 0.9, w: mw - 0.3, h: 0.4, fontSize: 12, color: C.accent3, valign: "middle" });
+  zone(mx, Y0 + 1.58, mw, 0.88, "모든 VM");
+  chip(mx + 0.15, Y0 + 1.87, mw - 0.3, 0.55, "/etc/restic/env", "ng", { sub: "Restic 암호 + restic 계정 · 모든 VM 공용", pt: 13, subPt: 12 });
+  zone(mx, Y0 + 2.54, mw, 0.88, "격리망 · 복구 검증 VM(검증 때만)", { dash: true });
+  chip(mx + 0.15, Y0 + 2.83, mw - 0.3, 0.55, L ? "현재 · 옛 키 + restore 계정" : "키 + restore 계정", "ok", { sub: "읽기만 · 끝나면 VM째 삭제", pt: 13, subPt: 12, dash: true });
+  // 키별 화살표: ① WAL-G 키 → DB, ② Restic 암호 → 모든 VM, ③ restore 계정 + 키 → 복구 검증 VM
+  arrow(lx + lw - 0.15, Y0 + 0.75, mx, Y0 + 0.75, "①", {});
+  arrow(lx + lw - 0.15, Y0 + 1.67, mx, Y0 + 2.12, null);
+  txt("②", { x: lx + lw + 0.05, y: Y0 + 1.6, w: 0.4, h: 0.26, fontSize: 12, color: C.accent3 });
+  arrow(lx + lw - 0.15, Y0 + 2.6, mx, Y0 + 3.08, null);
+  txt("③", { x: lx + lw + 0.05, y: Y0 + 2.55, w: 0.4, h: 0.26, fontSize: 12, color: C.accent3 });
+  const rx = M + 9.0, rw = CW - 9.0;
+  txt("암호화한 뒤 올림 · HTTP", { x: rx, y: Y0 + 0.05, w: rw, h: 0.28, fontSize: 12, color: C.accent3, align: "center" });
+  cyl(rx, Y0 + 0.5, rw, 1.1, "백업 저장소(Ceph)", "암호문만 · 키 없음");
+  arrow(mx + mw, Y0 + 0.6, rx, Y0 + 0.9);
+  arrow(mx + mw, Y0 + 2.1, rx, Y0 + 1.4);
+  chip(rx, Y0 + 2.0, rw, 0.85, "호스트 SSH 터널", null, { sub: "검증 동안 게이트웨이 한 곳만", pt: 14, subPt: 12 });
+  arrow(rx + rw / 2, Y0 + 1.6, rx + rw / 2, Y0 + 2.0);
+  arrow(rx, Y0 + 2.6, mx + mw, Y0 + 3.08);
+  txt("암호문만 받음", { x: rx, y: Y0 + 2.95, w: rw, h: 0.26, fontSize: 12, color: C.accent3, align: "center" });
+  const by = Y0 + 3.52, bw = (CW - 0.6) / 3, bh = 0.8;
+  chip(M, by, bw, bh, "지키는 장치", "ok", { sub: "사람이 키 파일을 읽으면 감사 기록\n설정 백업에서 비밀 파일 제외", pt: 14, subPt: 12 });
+  chip(M + bw + 0.3, by, bw, bh, L ? "남는 키 · 공용 키" : "공용 키 · 감사의 빈틈", "ng", { sub: L ? "옛 키 V1이 DB 서버에 남음\nRestic 암호 · 계정은 모든 VM 공용" : "Restic 암호 · 계정은 모든 VM 공용\n서비스 프로세스가 읽으면 안 남음", pt: 14, subPt: 12 });
+  chip(M + 2 * (bw + 0.3), by, bw, bh, "원본 한 곳 · 지우기 권한", "ng", { sub: "호스트를 잃으면 키도 잃음(R7 · R8)\nwalg · restic 계정은 지울 수 있음(R9)", pt: 14, subPt: 12 });
+  terms([["암호화 키", "백업 내용을 잠그고 푸는 열쇠"], ["S3 계정 키", "저장소에 들어가는 열쇠(암호화 키와 다름)"], ["SSH 터널", "SSH 연결 안으로 다른 연결을 통과시키는 길"]]);
+}
+
 // ══ 재해 복구: 망가지는 범위별로 (공고: "보안·감사·재해복구 요구사항 이해", 우대 "복구 검증이나 DR 훈련") ══
 // 범위 기호는 R1~R9(문제 장 번호 ①~⑦과 겹치지 않게). 값의 출처: R1 보고서 5.3절, R2 chaos/*-disk-loss(10초 주기 6회),
 // R3 초기편 chaos/20261202-021248-accidental-delete · 후기편 20261204-035646, R4 보고서 그림 97(osd-failure 12/2), R5 replication 050827 · 051148.
@@ -786,7 +834,7 @@ content("재해 복구: 어디까지 망가지면 무엇이 남고, 무엇을 �
   + (DECK === "early" ? `R3은 12/2에 삭제 직전 시각으로 되돌려 그 전에 응답한 ${del2.acked_before_boundary}건을 하나도 잃지 않았다. R5(DB 서버 전체)는 이 편에서는 원인 알림이 오는 것까지만 확인했고, 자동으로 넘겨받는 것은 12/4에 확인했다(후기편). `
                       : `R5(DB 서버 전체)는 대기 서버가 사람 없이 넘겨받아 손실 없이 쓰기가 다시 됐다(비동기 ${f1(crash[0].write_outage_seconds)}초, 동기 ${f1(crash[1].write_outage_seconds)}초, 각 1회). 백업 복구와 달리 사람이 알아채는 시간이 필요 없다. `)
   + "R4는 저장 디스크 하나를 강제로 내렸다. 사본 2개로 백업과 복구 검증이 계속 통과했고, 147.3초 뒤 스크립트가 디스크를 되살리자 12.3초 뒤 정상(HEALTH_OK)이 됐다. 디스크 3개는 한 VM 안에 있다. "
-  + "R6 백업 VM 전체와 R7 호스트를 잃으면 백업도 함께 사라진다. R6은 운영 DB가 살아 있으므로 백업 VM을 다시 만들고 새 전체 백업을 받으면 되지만, 그 전의 시점으로는 돌아갈 수 없다(해 보지 않음). R8 암호화 키를 잃으면 백업이 있어도 풀 수 없고, 키 사본을 다른 곳에 두는 절차가 없다(틀린 키로 복구가 실패하는 것만 확인). R9 DB 서버가 뚫리거나 실수로 백업을 지우는 경우, 객체 잠금을 켜지 않아 막지 못한다. RPO · RTO 목표값을 업무 기준으로 정하지 않았고, 설계상 목표는 'RPO ≤ WAL 보관 주기 10초' 하나다.");
+  + "R6 백업 VM 전체와 R7 호스트를 잃으면 백업도 함께 사라진다. R6은 운영 DB가 살아 있으므로 백업 VM을 다시 만들고 새 전체 백업을 받으면 되지만, 그 전의 시점으로는 돌아갈 수 없다(해 보지 않음). R8 암호화 키를 잃으면 백업이 있어도 풀 수 없고, 키 사본을 다른 곳에 두는 절차가 없다(틀린 키로 복구가 실패하는 것만 확인). R9 백업 계정이 있는 서버(DB 백업은 DB 서버, 설정 백업은 모든 VM)가 뚫리거나 실수로 백업을 지우는 경우, 객체 잠금을 켜지 않았고 운영 계정에 지우기 권한이 있어 막지 못한다(키 장 참고). RPO · RTO 목표값을 업무 기준으로 정하지 않았고, 설계상 목표는 'RPO ≤ WAL 보관 주기 10초' 하나다.");
 {
   const cols = [[M, 2.3, "범위"], [M + 2.35, 1.4, "백업"], [M + 3.8, 2.55, "되살리는 길"], [M + 6.4, 3.45, "결과"], [M + 9.9, CW - 9.9, "조건"]];
   cols.forEach(([x, w, h]) => txt(h, { x: x + 0.05, y: Y0 - 0.08, w, h: 0.28, fontSize: 13, bold: true, color: C.accent3 }));
@@ -794,13 +842,13 @@ content("재해 복구: 어디까지 망가지면 무엇이 남고, 무엇을 �
   const rows = [
     ["R1 DB 프로세스", "남음", "다시 시작", "57초에 복귀", "손으로 · 보고서 5.3절", "ok"],
     ["R2 데이터 디스크", "남음", "전체 백업 + WAL → 최신", `RPO ${rpoRange}초 · RTO 12.2~13.6초`, "수천 건 · 6회", "ok"],
-    ["R3 실수로 전체 삭제", "남음", "시점 복구 → 삭제 직전", L ? `삭제 전 ${del9.acked_before_boundary}건 손실 0` : `삭제 전 ${del2.acked_before_boundary}건 손실 0`, L ? "5GB · 후기 ⑥" : "12/2 · 수천 건", "ok"],
+    ["R3 실수로 전체 삭제", "남음", "시점 복구 → 삭제 직전", L ? `삭제 전 ${del9.acked_before_boundary}건 손실 0` : `삭제 전 ${del2.acked_before_boundary}건 손실 0`, L ? "5GB · 대가 389건(⑥)" : "12/2 · 수천 건", "ok"],
     ["R4 저장 디스크 1개", "남음(사본 2)", "디스크를 되살리면 다시 맞춤", "그동안 백업 · 검증 통과", "한 VM 안 디스크 3개", "ok"],
-    ["R5 DB VM 전체", "남음", L ? "대기 서버가 자동 승격" : "다시 만들고 백업에서 복구", L ? `손실 0 · ${f1(crash[0].write_outage_seconds)} / ${f1(crash[1].write_outage_seconds)}초` : "원인 알림만 확인", L ? "자동 · 각 1회" : "후기편(12/4)", L ? "ok" : "grey"],
+    ["R5 DB VM 전체", "남음", L ? "대기 서버가 자동 승격" : "알림까지만 확인", L ? `손실 0 · ${f1(crash[0].write_outage_seconds)} / ${f1(crash[1].write_outage_seconds)}초` : "원인 알림만 확인", L ? "자동 · 각 1회" : "자동 승격은 후기편", L ? "ok" : "grey"],
     ["R6 백업 VM 전체", "잃음", "다시 만들고 새 전체 백업", "안 해 봄", "이전 시점은 잃음", "ng"],
     ["R7 호스트(사이트)", "잃음", "없음", "안 해 봄", "떨어진 사본 없음", "ng"],
     ["R8 암호화 키 분실", "있어도 못 씀", "없음", "틀린 키 실패만 확인", "키 사본 절차 없음", "ng"],
-    ["R9 백업이 지워짐", "지울 수 있음", "없음", "안 해 봄", "객체 잠금 꺼짐", "ng"],
+    ["R9 백업이 지워짐", "지울 수 있음", "없음", "안 해 봄", "잠금 꺼짐 · 계정 공용", "ng"],
   ];
   const rh = 0.4, rg = 0.06, y0 = Y0 + 0.25;
   rows.forEach(([a, b, c, d, e, k], i) => {
