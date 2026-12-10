@@ -168,7 +168,8 @@
   # 읽기만 하는 GET이라 비교 모드(드리프트 점검)에서도 실행한다. 건너뛰면 status가 없어 점검이 여기서 멈췄다(12/4~12/9, 트러블슈팅 020).
   check_mode: false
   until: patroni_health.status == 200
-  retries: 720
+  # 점검 모드에서는 기다리지 않는다. Patroni가 꺼진 날 점검이 DB 서버마다 2시간 매달리지 않게(트러블슈팅 020).
+  retries: "{{ 1 if ansible_check_mode else 720 }}"
   delay: 10
 
 - name: 설정 변경 반영

@@ -31,7 +31,8 @@ The conditional check 'patroni_health.status == 200' failed. ... 'dict object' h
 ## 해결
 
 - `ansible/roles/patroni/tasks/main.yml`의 `uri` 작업 둘에 `check_mode: false`를 붙였다. 둘 다 읽기만 하는 GET이라 확인 모드에서 실행해도 아무것도 바꾸지 않는다.
-- `make config`로 스키마 파일 어긋남과 019의 제외 목록을 반영했다.
+- 고친 상태 확인 작업은 Patroni가 내려가 있으면 최대 2시간(720회 × 10초) 기다린다. 점검 모드에서는 재시도를 1회로 줄였다(`retries: "{{ 1 if ansible_check_mode else 720 }}"`). 자체 모의 검토(SRE 관점)에서 지적받았다.
+- `make config`로 스키마 파일 어긋남과 019의 제외 목록을 반영했다. 스키마 파일이 누가 언제 왜 달라졌는지는 추적하지 않고 맞췄다. 변경 통제 관점에서는 출처를 먼저 확인했어야 한다.
 - `make drift`를 다시 돌려 모든 VM에서 어긋남 0, 실패 0을 확인했다(`docs/reports/drift/` 2026-12-10 실행).
 
 ## 배운 점

@@ -3,6 +3,7 @@
 #
 #   scripts/prepare-review.sh <출력 폴더>              상세 발표 자료(gen_slides.js)
 #   DECK=early scripts/prepare-review.sh <출력 폴더>   포트폴리오 초기편(gen_portfolio.js), DECK=late는 후기편
+#   DECK=report scripts/prepare-review.sh <출력 폴더>  포트폴리오 결과 보고(gen_report.js)
 #
 # 결과: <출력 폴더>/deck/slide-NN.png, <출력 폴더>/deck-notes.md
 # 검토는 .claude/agents/lecture-persona-reviewer.md 에이전트가 이 폴더를 읽어서 한다(docs/review/README.md).
@@ -17,6 +18,7 @@ mkdir -p "${out}/deck"
 theme="$(find "${HOME}/.claude/skills/synced" -path "*/pptx/scripts/apply_theme.js" 2>/dev/null | head -1 || true)"
 gen="gen_slides.js"
 [ -n "${DECK:-}" ] && gen="gen_portfolio.js"
+[ "${DECK:-}" = "report" ] && gen="gen_report.js"   # 포트폴리오(결과 보고) 최신 버전
 APPLY_THEME="${theme}" TI_FONT="Noto Sans CJK KR" TI_OUT="${out}/deck.pptx" \
   NODE_PATH="${TOOLS}/node_modules" node "${ROOT}/docs/slides/${gen}" >/dev/null
 deckcraft-cli render "${out}/deck.pptx" --all "${out}/deck" --scale 1.5 >/dev/null
