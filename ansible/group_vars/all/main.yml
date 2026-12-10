@@ -155,6 +155,10 @@ restic_excludes:
   - /etc/gshadow
   - /etc/gshadow-
   - /etc/ssh/ssh_host_*_key
+  # 12/10 검토(I4)에서 발견: 9단계에서 생긴 비밀 파일이 빠져 있었다(트러블슈팅 019).
+  - /etc/patroni              # PostgreSQL superuser · 복제 비밀번호(평문)
+  - /etc/grafana/grafana.ini  # Grafana 관리자 비밀번호
+  - /etc/ssl/private          # TLS 개인 키
 restic_keep_daily: 7
 restic_keep_weekly: 4
 restic_backup_timeout: 300

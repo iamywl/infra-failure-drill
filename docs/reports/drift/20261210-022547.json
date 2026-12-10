@@ -1,0 +1,45 @@
+{
+  "run_id": "20261210-022547",
+  "ansible_exit_code": 2,
+  "drift": true,
+  "hosts": {
+    "ti-backup-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-db-1": {
+      "changed": [],
+      "failed": [
+        {
+          "task": "patroni : 역할 정리",
+          "msg": "The task includes an option with an undefined variable. The error was: 'dict object' has no attribute 'status'. 'dict object' has no attribute 'status'\n\nThe error appears to be in '/home/ywlee/infra-failure-drill/ansible/roles/patroni/tasks/main.yml': line 183, column 3, but may\nbe elsewhere in the "
+        }
+      ]
+    },
+    "ti-db-2": {
+      "changed": [],
+      "failed": [
+        {
+          "task": "patroni : 역할 정리",
+          "msg": "The task includes an option with an undefined variable. The error was: 'dict object' has no attribute 'status'. 'dict object' has no attribute 'status'\n\nThe error appears to be in '/home/ywlee/infra-failure-drill/ansible/roles/patroni/tasks/main.yml': line 183, column 3, but may\nbe elsewhere in the "
+        }
+      ]
+    },
+    "ti-lb-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-obs-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-web-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-web-2": {
+      "changed": [],
+      "failed": []
+    }
+  }
+}

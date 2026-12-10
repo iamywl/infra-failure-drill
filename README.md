@@ -44,6 +44,8 @@
 | [016](docs/troubleshooting/016-patroni-adoption-pitfalls.md) | 운영 DB를 Patroni로 넘겨받을 때 만난 다섯 가지 |
 | [017](docs/troubleshooting/017-vm-domain-gone-after-xslt-and-disk-bloat.md) | 디스크 공간을 돌려받으려다 백업 VM 정의가 사라짐, 얇은 볼륨의 부풀음 |
 | [018](docs/troubleshooting/018-rewound-replica-needs-archive.md) | 장애 전환 뒤 옛 주 서버가 되붙지 못함(되감은 지점의 WAL이 없음) |
+| [019](docs/troubleshooting/019-db-password-in-shared-file-backup.md) | DB 관리자 비밀번호가 모든 VM이 함께 쓰는 설정 백업에 들어감 |
+| [020](docs/troubleshooting/020-drift-check-stopped-at-patroni-health.md) | 매일 드리프트 점검이 6일 동안 DB 서버에서 중간에 멈춤 |
 
 ## 교차 검토와 수정
 
@@ -143,6 +145,8 @@ make down             # 전부 삭제
 | [016](docs/troubleshooting/016-patroni-adoption-pitfalls.md) | 12/4 | 운영 DB를 Patroni로 넘겨받을 때 만난 다섯 가지 |
 | [017](docs/troubleshooting/017-vm-domain-gone-after-xslt-and-disk-bloat.md) | 12/4 | 디스크 공간을 돌려받으려다 백업 VM이 사라짐, 얇은 볼륨의 부풀음 |
 | [018](docs/troubleshooting/018-rewound-replica-needs-archive.md) | 12/4 | 장애 전환 뒤 옛 주 서버가 되붙지 못함 |
+| [019](docs/troubleshooting/019-db-password-in-shared-file-backup.md) | 12/10 | DB 관리자 비밀번호가 공용 설정 백업에 들어감(면접관 검토에서 발견) |
+| [020](docs/troubleshooting/020-drift-check-stopped-at-patroni-health.md) | 12/10 | 매일 드리프트 점검이 6일 동안 DB 서버에서 멈춤(알림은 파일에만) |
 
 ### 측정 원자료와 작업 기록
 
