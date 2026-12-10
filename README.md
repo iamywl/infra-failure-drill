@@ -90,7 +90,7 @@ make down             # 전부 삭제
 
 | 문서 | 내용 |
 |---|---|
-| [**결과 보고 v1.0**](deliverables/report/infra-failure-drill-report-v1.0.pptx) | 보고 형식 12장. 요약(확인한 것 · 남은 위험) → 지금 구조 → 목표와 잰 값 → 매일 복구 검증 → 장애 범위별 판정 → 가장 위험했던 결함 → 동기 복제 결정과 대가 → 보고 준비 중 발견 → 다음 조치 우선순위 → 믿을 수 있는 범위. 버전 이력은 [VERSIONS.md](deliverables/report/VERSIONS.md) |
+| [**포트폴리오 v2.0**](deliverables/report/infra-failure-drill-report-v2.0.pptx) | 처음 보는 사람용 25장. 배경(가정한 상황 · 문제의식 · 개념 4장) → 인프라(구조 · 기술마다 맡은 일 · 고른 것과 버린 것 · 평상시 흐름) → 재해 복구(범위별 대응 · 자동 전환과 시점 복구의 실제 흐름 · 매일 복구 검증) → 고장 내서 찾은 것(결함 3건 · 동기 복제 판단 · 패치와 드리프트) → 공고 대응 · 한계. 이전 판과 버전 규칙은 [VERSIONS.md](deliverables/report/VERSIONS.md) |
 | [**외부 소개용**](deliverables/external/) | 처음 보는 사람용 24장. 다섯 관점: 왜 → 배경 개념 5개 → 왜 이 인프라인가(고른 기준, 고른 것과 버린 것, 고려한 점) → 검증 결과와 사례 3개 → 트레이드오프 · 한계 |
 | [초기편 1~7단계(12/1~2)](deliverables/infra-failure-drill-portfolio-early.pptx) | 포트폴리오 요약 18장. 개념 장 2개(백업과 손실, 감시와 알림), 문제 장 ①~⑥, 키 위치 장, 재해 복구 장(R1~R9), 장마다 용어 띠 |
 | [후기편 8·9단계(12/3~4)](deliverables/infra-failure-drill-portfolio-late.pptx) | 포트폴리오 요약 17장. 개념 장 3개(복구와 승격, 복제 방식, 자동 전환), 문제 장 ①~⑦, 키 위치 장, 재해 복구 장(R1~R9), 장마다 용어 띠 |
