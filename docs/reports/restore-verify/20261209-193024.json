@@ -1,0 +1,67 @@
+{
+  "backup_finished_at": "2026-12-09T17:00:06.988Z",
+  "backup_used": "base_000000200000000A00000085_D_000000200000000A0000007C",
+  "backups_available": "7",
+  "checks": [
+    {
+      "actual": "1",
+      "detail": "\uac80\uc99d \uc2dc\uc791 \ub54c \uc6b4\uc601 DB\uc5d0 \ub123\uc740 \ud45c\uc2dd\uc774 \ubcf5\uc6d0\ubcf8\uc5d0 \uc788\ub2e4",
+      "expected": "1",
+      "name": "\ud45c\uc2dd \ubcf5\uc6d0"
+    },
+    {
+      "actual": "26084040",
+      "detail": "id 26084476 \uc774\ud558 \uc8fc\ubb38 \uac74\uc218\uac00 \uc6b4\uc601 DB\uc640 \uac19\ub2e4",
+      "expected": "26084040",
+      "name": "\uac74\uc218 \uc77c\uce58"
+    },
+    {
+      "actual": "15038307467950356849210008",
+      "detail": "\uac19\uc740 \ubc94\uc704\uc758 \ud589\ub9c8\ub2e4 id, \ud488\ubaa9, \uc218\ub7c9, \uccb4\ud06c\uc12c\uc758 MD5 \uc55e 60\ube44\ud2b8\ub97c \ub354\ud55c \uc694\uc57d\uac12\uc774 \uc6b4\uc601 DB\uc640 \uac19\ub2e4",
+      "expected": "15038307467950356849210008",
+      "name": "\ub0b4\uc6a9 \uc77c\uce58"
+    },
+    {
+      "actual": "0",
+      "detail": "\uc800\uc7a5\ub41c \uccb4\ud06c\uc12c\uc774 \ub0b4\uc6a9\uc73c\ub85c \ub2e4\uc2dc \uacc4\uc0b0\ud55c \uac12\uacfc \ub2e4\ub978 \ud589\uc758 \uc218",
+      "expected": "0",
+      "name": "\ud589 \ubb34\uacb0\uc131"
+    },
+    {
+      "actual": "0",
+      "detail": "pg_amcheck --heapallindexed \uc885\ub8cc \ucf54\ub4dc",
+      "expected": "0",
+      "name": "\ubb3c\ub9ac \uad6c\uc870"
+    },
+    {
+      "actual": "off",
+      "detail": "\ubcf5\uc6d0\ubcf8\uc758 archive_mode\uac00 \uaebc\uc838 \uc788\ub2e4",
+      "expected": "off",
+      "name": "\uc6b4\uc601 \ubc31\uc5c5 \ubcf4\ud638"
+    }
+  ],
+  "injected_fault": "",
+  "reference": {
+    "canary_token": "20261209-193024",
+    "count": "26084040",
+    "digest": "15038307467950356849210008",
+    "max_id": "26084476",
+    "wal_segment": "000000200000000A00000087"
+  },
+  "restore_host": "ti-restore-1 (192.168.81.10, \uaca9\ub9ac \ub124\ud2b8\uc6cc\ud06c)",
+  "restored": {
+    "timeline": "33",
+    "total_rows": "26084040"
+  },
+  "run_id": "20261209-193024",
+  "source_host": "ti-db-1",
+  "timings_seconds": {
+    "backup_fetch": "26.4",
+    "restore_start_to_writable": "31.0",
+    "verification": "93.5",
+    "vm_boot_until_ssh": "30.7",
+    "vm_create": "1.2",
+    "wal_archive_wait": "0.5",
+    "wal_replay_until_writable": "4.6"
+  }
+}

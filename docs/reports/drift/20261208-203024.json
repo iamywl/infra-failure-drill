@@ -1,0 +1,45 @@
+{
+  "run_id": "20261208-203024",
+  "ansible_exit_code": 2,
+  "drift": true,
+  "hosts": {
+    "ti-backup-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-db-1": {
+      "changed": [],
+      "failed": [
+        {
+          "task": "patroni : 노드가 실행 상태가 될 때까지 대기",
+          "msg": "The conditional check 'patroni_health.status == 200' failed. The error was: error while evaluating conditional (patroni_health.status == 200): 'dict object' has no attribute 'status'. 'dict object' has no attribute 'status'"
+        }
+      ]
+    },
+    "ti-db-2": {
+      "changed": [],
+      "failed": [
+        {
+          "task": "patroni : 노드가 실행 상태가 될 때까지 대기",
+          "msg": "The conditional check 'patroni_health.status == 200' failed. The error was: error while evaluating conditional (patroni_health.status == 200): 'dict object' has no attribute 'status'. 'dict object' has no attribute 'status'"
+        }
+      ]
+    },
+    "ti-lb-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-obs-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-web-1": {
+      "changed": [],
+      "failed": []
+    },
+    "ti-web-2": {
+      "changed": [],
+      "failed": []
+    }
+  }
+}
